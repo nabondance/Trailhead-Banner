@@ -587,6 +587,7 @@ export default function SnowGlobePage({
               isMvp={data.isMvp}
               activity={data.activity}
               stats={data.stats}
+              certFamilies={data.certFamilies}
               shakeNonce={shakeNonce}
               shakeSway={shakeSway}
               phoneMotion={phoneMotion}

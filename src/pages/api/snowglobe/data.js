@@ -10,6 +10,7 @@ import {
 import { waitUntil } from '@vercel/functions';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import SupabaseUtils from '../../../utils/supabaseUtils';
+import { buildProceduralData } from '../../../banner/procedural/data.js';
 import { REWIND_YEAR as YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
@@ -168,6 +169,9 @@ export default async function handler(req, res) {
         superbadges:
           responseMap.GET_TRAILHEAD_BADGES_SUPERBADGE?.data?.data?.profile?.trailheadStats?.superbadgeCount ?? null,
       },
+      // night sky constellations: active certifications grouped by product
+      // (all-time, expired and retired left out), each in its family color
+      certFamilies: buildProceduralData(username, { certificationsData }).certs,
       // MVP ribbon around the base
       isMvp: responseMap.GET_MVP_STATUS?.data?.data?.profileData?.isMvp === true,
       // aurora: achievements per month of the Rewind year (Jan..Dec)

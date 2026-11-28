@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { resetCtx, setFrame } from '../../banner/procedural/canvas.js';
+import { palette } from '../../banner/procedural/color.js';
+import { drawSky } from '../../banner/procedural/sky.js';
 
 /* Canvas-generated textures and font/image loaders for the snow globe */
 
@@ -775,12 +778,23 @@ function fillSpacedTextRight(ctx, text, right, baseline, spacing) {
   });
 }
 
-/* Seeded scene backdrop in the rewind style: #181818 base with flowing
-   rank-colored curves, deterministic per username — same recipe as
-   drawGeometricElements (seed = char codes, random via sin). Baked into
-   scene.background so it shows through the glass AND lands in captures,
-   which are otherwise composited on black. */
-function makeBackdropTexture(username, rankTitle, year) {
+// Where the night sky stays calm (768×960 backdrop): the title, the year,
+// the globe (glass and base), and the bottom quarter, the ground under the
+// globe with the link pill. Stars only dim there; constellations and
+// superbadge stars are placed outside.
+const SKY_FADE_ZONES = [
+  { x0: 0, y0: 0, x1: 340, y1: 180, w: 0.8 },
+  { x0: 470, y0: 0, x1: 768, y1: 200, w: 0.8 },
+  { x0: 110, y0: 185, x1: 660, y1: 840, w: 1 },
+  { x0: 0, y0: 720, x1: 768, y1: 960, w: 1 },
+];
+
+/* Scene backdrop: the banner's Night Sky procedural style, seeded by the
+   username in the rank's colors. One star per badge, a constellation per
+   certification family, superbadges as the brightest stars, a shooting star
+   every 20 trails. Baked into scene.background so it shows through the glass
+   AND lands in captures, which are otherwise composited on black. */
+function makeBackdropTexture(username, rankTitle, year, sky = {}) {
   // 4:5 portrait design space, matching the globe box so nothing stretches.
   // The texture itself is supersampled to the snapshot resolution (2160×2700)
   // — at 1× it upscales ~2.8× onto the render buffer and everything in the
@@ -793,176 +807,26 @@ function makeBackdropTexture(username, rankTitle, year) {
   canvas.height = H * SS;
   const ctx = canvas.getContext('2d');
   ctx.scale(SS, SS);
-  const accent = RANK_ACCENTS[rankTitle] || '#22C3B5';
-  const seed = (username || 'default').split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
-  const random = (index) => (Math.sin(seed + index * 1.414) + 1) / 2;
+  const rankColor = RANK_ACCENTS[rankTitle] || '#22C3B5';
+  setFrame(W, H, SKY_FADE_ZONES);
+  drawSky(ctx, {
+    seed: username || 'default',
+    rank: rankTitle,
+    rankColor,
+    badges: sky.badges ?? 0,
+    superbadges: sky.superbadges ?? 0,
+    trails: sky.trails ?? 0,
+    certs: sky.certs ?? [],
+  });
+  resetCtx(ctx);
 
-  const base = ctx.createLinearGradient(0, 0, 0, H);
-  base.addColorStop(0, '#1d1d22');
-  base.addColorStop(1, '#141418');
-  ctx.fillStyle = base;
-  ctx.fillRect(0, 0, W, H);
-
-  // flowing quadratic curves, rewind-style, kept clear of the globe center
-  ctx.strokeStyle = accent;
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 5; i++) {
-    const y0 = random(i * 7 + 1) * H;
-    ctx.globalAlpha = 0.12 + random(i * 7 + 2) * 0.16;
-    ctx.lineWidth = 3 + random(i * 7 + 3) * 8;
-    ctx.beginPath();
-    ctx.moveTo(-60, y0);
-    ctx.quadraticCurveTo(
-      W * (0.2 + random(i * 7 + 4) * 0.3),
-      y0 - 150 + random(i * 7 + 5) * 300,
-      W * (0.5 + random(i * 7 + 6) * 0.2),
-      y0 + 100 - random(i * 7 + 7) * 200
-    );
-    ctx.quadraticCurveTo(W * 0.85, y0 - 120 + random(i * 7 + 8) * 240, W + 60, y0 + 60 - random(i * 7 + 9) * 120);
-    ctx.stroke();
-  }
-
-  // rewind-style flowing wave groups (drawFullFlowingPattern): bundles of
-  // parallel sine lines sweeping the frame — a horizontal band, a diagonal,
-  // and a vertical band, coordinates scaled from the 2160×2700 poster
-  const wave = (type, seedOffset, base) => {
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.13;
-    for (let i = 0; i < 4; i++) {
-      const amplitude = 22 + random(seedOffset + i) * 14;
-      const phase = random(seedOffset + i + 20) * 6;
-      ctx.beginPath();
-      if (type === 'horizontal') {
-        const baseY = base + i * 11;
-        for (let x = -40; x <= W + 40; x += 8) {
-          const progress = (x + 40) / (W + 80);
-          const y = baseY + Math.sin(progress * Math.PI * 4 + phase) * amplitude;
-          if (x === -40) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-      } else if (type === 'vertical') {
-        const baseX = base + i * 11;
-        for (let y = -40; y <= H + 40; y += 8) {
-          const progress = (y + 40) / (H + 80);
-          const x = baseX + Math.sin(progress * Math.PI * 3 + phase) * amplitude;
-          if (y === -40) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-      } else {
-        const angle = Math.atan2(H + 200, W + 200);
-        const distance = Math.hypot(W + 200, H + 200);
-        const perpX = Math.cos(angle + Math.PI / 2) * 11 * i;
-        const perpY = Math.sin(angle + Math.PI / 2) * 11 * i;
-        for (let dd = 0; dd <= distance; dd += 8) {
-          const progress = dd / distance;
-          const waveOffset = Math.sin(progress * Math.PI * 3 + phase) * amplitude;
-          const x = -100 + Math.cos(angle) * dd + perpX + Math.cos(angle + Math.PI / 2) * waveOffset;
-          const y = -100 + Math.sin(angle) * dd + perpY + Math.sin(angle + Math.PI / 2) * waveOffset;
-          if (dd === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-      }
-      ctx.stroke();
-    }
-  };
-  wave('horizontal', 40, 120 + random(45) * 140);
-  wave('diagonal', 50);
-  wave('vertical', 70, 500 + random(75) * 180);
-
-  // looping lines that swing out and back (drawLoopingPattern), lower third
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 2;
-  ctx.globalAlpha = 0.11;
-  for (let i = 0; i < 3; i++) {
-    const amplitude = 36 + random(60 + i) * 28;
-    const centerY = H * 0.6 + i * 75;
-    ctx.beginPath();
-    for (let x = -40; x <= W + 40; x += 6) {
-      const progress = (x + 40) / (W + 80);
-      const loop = Math.sin(progress * Math.PI);
-      const y = centerY + Math.sin(progress * Math.PI * 6 + random(62 + i) * 6) * amplitude * loop + loop * 70;
-      if (x === -40) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-
-  // one organic zigzag (drawZigzagPattern), seeded position and direction
-  ctx.lineWidth = 1.5;
-  ctx.globalAlpha = 0.16;
-  {
-    const segments = 8 + Math.floor(random(112) * 10);
-    const zigLength = 280 + random(113) * 220;
-    const zigAmp = 22 + random(114) * 28;
-    const zigAngle = random(115) * Math.PI * 2;
-    let zx = 110 + random(116) * 430;
-    let zy = H * 0.3 + random(117) * 480;
-    ctx.beginPath();
-    ctx.moveTo(zx, zy);
-    for (let i = 0; i < segments; i++) {
-      const segmentLength = (zigLength / segments) * (0.2 + random(120 + i) * 1.6);
-      const perpAngle = zigAngle + Math.PI / 2 + ((random(140 + i) - 0.5) * Math.PI) / 3;
-      const direction = (i % 2 === 0 ? 1 : -1) * (0.7 + random(160 + i) * 0.6);
-      zx += Math.cos(zigAngle) * segmentLength + Math.cos(perpAngle) * zigAmp * direction;
-      zy += Math.sin(zigAngle) * segmentLength + Math.sin(perpAngle) * zigAmp * direction;
-      ctx.lineTo(zx, zy);
-    }
-    ctx.stroke();
-  }
-
-  // filled confetti shapes (drawGeometricShapes): circles, rotated
-  // triangles, rectangles — the vignette and the globe keep them peripheral
-  ctx.fillStyle = accent;
-  for (let i = 0; i < 5; i++) {
-    ctx.globalAlpha = 0.16 + random(i + 28) * 0.1;
-    ctx.beginPath();
-    ctx.arc(random(i * 2 + 25) * W, random(i * 2 + 26) * H, 5 + random(i * 3 + 27) * 15, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  for (let i = 0; i < 4; i++) {
-    const size = 9 + random(i * 3 + 32) * 13;
-    ctx.globalAlpha = 0.15 + random(i + 33) * 0.1;
-    ctx.save();
-    ctx.translate(random(i * 2 + 30) * W, random(i * 2 + 31) * H);
-    ctx.rotate(random(i + 40) * Math.PI * 2);
-    ctx.beginPath();
-    ctx.moveTo(0, -size * 0.6);
-    ctx.lineTo(-size * 0.8, size * 0.4);
-    ctx.lineTo(size * 0.8, size * 0.4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-  for (let i = 0; i < 3; i++) {
-    ctx.globalAlpha = 0.15 + random(i + 39) * 0.09;
-    ctx.fillRect(
-      random(i * 2 + 35) * W,
-      random(i * 2 + 36) * H,
-      14 + random(i * 3 + 37) * 29,
-      7 + random(i * 3 + 38) * 14
-    );
-  }
-
-  // a few faint accent circles in the corners
-  ctx.strokeStyle = accent;
-  for (let i = 0; i < 6; i++) {
-    const cx = (i % 2 === 0 ? 0.04 + random(50 + i) * 0.18 : 0.78 + random(50 + i) * 0.18) * W;
-    const cy = (i < 3 ? 0.05 + random(60 + i) * 0.25 : 0.7 + random(60 + i) * 0.25) * H;
-    ctx.globalAlpha = 0.08 + random(70 + i) * 0.1;
-    ctx.lineWidth = 2 + random(80 + i) * 3;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 12 + random(90 + i) * 46, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-
-  // vignette keeps the eye on the globe
-  ctx.globalAlpha = 1;
-  const vignette = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.85);
-  vignette.addColorStop(0, 'rgba(0,0,0,0)');
-  vignette.addColorStop(1, 'rgba(0,0,0,0.45)');
-  ctx.fillStyle = vignette;
-  ctx.fillRect(0, 0, W, H);
+  // quiet ground: the bottom quarter fades into the night's darkest tone
+  const night = palette(rankColor);
+  const ground = ctx.createLinearGradient(0, H * 0.7, 0, H * 0.86);
+  ground.addColorStop(0, night.c(10, 50, 5, 0));
+  ground.addColorStop(1, night.c(10, 50, 5, 0.85));
+  ctx.fillStyle = ground;
+  ctx.fillRect(0, H * 0.7, W, H * 0.3);
 
   // giant tilted year bleeding off the top-right corner — same treatment as
   // the rewind image's drawYearSection: huge chunky digits, tight negative

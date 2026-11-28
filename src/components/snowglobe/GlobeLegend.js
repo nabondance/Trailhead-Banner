@@ -75,6 +75,17 @@ function legendItems(data, year) {
     });
   }
 
+  // constellations in the night sky behind the globe, one per family
+  const families = (data.certFamilies || []).map((f) => f.product);
+  if (families.length) {
+    const list = families.length > 1 ? `${families.slice(0, -1).join(', ')} and ${families.at(-1)}` : families[0];
+    items.push({
+      icon: '✨',
+      title: `${families.length} constellation${families.length === 1 ? '' : 's'}`,
+      text: `your ${list} certifications`,
+    });
+  }
+
   // no line when there are no northern lights (no certification or stamp that year)
   const months = activeMonths(data.activity);
   if (months.length) {

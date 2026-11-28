@@ -24,6 +24,7 @@ export default function SnowGlobeScene({
   isMvp,
   activity,
   stats,
+  certFamilies, // active certifications by product: the night sky's constellations
   shakeNonce,
   shakeSway = true,
   phoneMotion = null,
@@ -66,6 +67,16 @@ export default function SnowGlobeScene({
   const sparkles = useMemo(() => getSparkles(snowStyle, topRank), [snowStyle, topRank]);
   // falling snow: more flakes for more badges (all-time)
   const snowfall = getSnowfall(stats?.badges);
+  // the night sky behind the globe: stars, constellations, shooting stars
+  const sky = useMemo(
+    () => ({
+      badges: stats?.badges,
+      superbadges: stats?.superbadges,
+      trails: stats?.trails,
+      certs: certFamilies || [],
+    }),
+    [stats?.badges, stats?.superbadges, stats?.trails, certFamilies]
+  );
   const bigFlakes = Number.isFinite(stats?.superbadges) ? Math.max(0, stats.superbadges) : 0;
   // supersample 1.5× beyond the display's pixel ratio (capped) for a crisper globe
   const dpr = Math.min(window.devicePixelRatio * 1.5, 3);
@@ -269,7 +280,7 @@ export default function SnowGlobeScene({
           });
         }}
       >
-        <SceneBackdrop username={username} rankTitle={rank?.title} year={year} onLoaded={backdropLoaded} />
+        <SceneBackdrop username={username} rankTitle={rank?.title} year={year} sky={sky} onLoaded={backdropLoaded} />
         <ambientLight intensity={1.1} />
         <directionalLight position={[4, 6, 3]} intensity={2.4} />
         <pointLight position={[0, 3, 2.5]} intensity={12} color='#bcd7ff' />
