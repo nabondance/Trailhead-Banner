@@ -2,9 +2,21 @@
  * Canvas size and background fit per banner type.
  * Shared by the server renderers and the client forms/previews (no server-only imports here).
  * fit: 'stretch' draws the background to the full canvas; 'cover' keeps its aspect ratio and crops the overflow.
+ * fadeZones: where procedural backgrounds fade so the banner content stays readable (w = fade strength).
+ *   The certification area is left out on purpose so the art fills the banner.
  */
 export const BANNER_SIZES = {
-  standard: { width: 1584, height: 396, fit: 'stretch' }, // LinkedIn profile banner
+  // LinkedIn profile banner: rank logo and counters, top badge row, watermark
+  standard: {
+    width: 1584,
+    height: 396,
+    fit: 'stretch',
+    fadeZones: [
+      { x0: 0, y0: 0, x1: 470, y1: 112, w: 0.75 },
+      { x0: 470, y0: 0, x1: 1584, y1: 102, w: 0.75 },
+      { x0: 1425, y0: 368, x1: 1584, y1: 396, w: 0.6 },
+    ],
+  },
   company: { width: 1128, height: 191, fit: 'cover' }, // LinkedIn company page header
 };
 

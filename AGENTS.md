@@ -92,7 +92,7 @@ The Rewind image is the exception: it is drawn by `src/utils/generateRewind.js`,
 src/
 ├── app/              # Next.js App Router pages
 ├── pages/api/        # API routes (Pages Router)
-├── banner/           # Banner generation: api/, components/, renderers/
+├── banner/           # Banner generation: api/, components/, renderers/, procedural/
 ├── components/       # React components
 ├── utils/            # Business logic & helpers
 ├── graphql/queries/  # GraphQL query definitions
@@ -194,6 +194,7 @@ Reusable skills and their direct commands:
 - **`dev-stop`** — `bash scripts/agent/dev-stop.sh`; stop the background dev server
 - **`img-test [username]`** — `bash scripts/agent/img-test.sh [username]`; test image generation
 - **`gallery-refresh [id...]`** — `bash scripts/agent/gallery-refresh.sh [id...]`; regenerate the `/gallery` example banners
+- **`procedural-style`** — add, change or tune a procedural background style (`src/banner/procedural/`), regenerate its form samples and check renders
 - **`verify [username...]`** — `bash scripts/agent/verify.sh [username...]`; run the full verification workflow
 - **`cold-review [pr]`** — zero-context review of a PR or the current branch by the `code-goldfish` agent, which sees only the diff, the code and the linked issue
 - **`check-dep-pins`** — audit the security-pinned `pnpm.overrides` in `package.json` and say which can be removed
@@ -247,7 +248,11 @@ Before starting work on an ongoing feature, look in `docs/` for an existing note
 
 ## Banner Component Architecture
 
-Banner code lives in `src/banner/`: `components/` holds reusable parts (background, counters, certifications, superbadges, stamps, company and sfdx-hardis parts…; list the folder for the full set), `renderers/` holds banner implementations (standardBanner.js, companyBanner.js).
+Banner code lives in `src/banner/`:
+
+- `components/` holds reusable parts (background, counters, certifications, superbadges, stamps, company and sfdx-hardis parts…; list the folder for the full set)
+- `renderers/` holds banner implementations (standardBanner.js, companyBanner.js)
+- `procedural/` holds the procedural background styles (one file per style, the list shown in the forms in `styles.js`); the `procedural-style` skill explains how to add or change one
 
 Every component exports 4 functions: `prepare*` (async — load assets, compute layout), `render*` (draw to canvas), `get*Warnings`, `get*Timings`. Renderers follow 3 phases: **prepare** (components in parallel via `Promise.all`) → **render** (sequential, for correct layering) → **collect** warnings and encode to base64.
 
