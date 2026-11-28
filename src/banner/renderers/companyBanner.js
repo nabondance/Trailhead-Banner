@@ -183,7 +183,8 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   // 1. Background
   await Background.renderBackground(ctx, backgroundPrep, CANVAS_WIDTH, CANVAS_HEIGHT, {
     fit: BACKGROUND_FIT,
-    fadeZones: FADE_ZONES,
+    // The art spreads over the whole short canvas; only Mountains keeps its sky clear under the top bar
+    fadeZones: options.proceduralStyle === 'mountains' ? FADE_ZONES : [],
   });
 
   // 2. Company Logo (top-left, same slot as rank logo)
