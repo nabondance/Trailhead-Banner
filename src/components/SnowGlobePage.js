@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faDownload, faLink, faShareNodes, faSnowflake, faVideo } from '@fortawesome/free-solid-svg-icons';
@@ -8,6 +8,7 @@ import { videoSupport, recordGlobeVideo, RECORD_SECONDS } from './snowglobe/reco
 import { extractUsernameFromUrl, validateUsernameFormat } from '../utils/usernameValidation';
 import GenerationCount from './GenerationCount';
 import GlobeLegend from './snowglobe/GlobeLegend';
+import { useIsClient } from '../utils/useIsClient';
 
 const SnowGlobeScene = dynamic(() => import('./SnowGlobeScene'), {
   ssr: false,
@@ -16,7 +17,8 @@ const SnowGlobeScene = dynamic(() => import('./SnowGlobeScene'), {
 
 const YEAR = 2026;
 
-function detectWebGL() {
+// `attempt` only makes a retry check again
+function detectWebGL(attempt = 0) {
   try {
     const canvas = document.createElement('canvas');
     return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
@@ -123,13 +125,32 @@ const personalUrl = (username) => `${window.location.origin}${personalPath(usern
 const FLURRY_THRESHOLD = 18; // m/s²: a hard shake also tumbles everything
 const FLURRY_COOLDOWN_MS = 700;
 
+/* What this browser can do, read once on the client (the server render
+   assumes nothing): video export, sharing image files, touch and motion */
+function browserCapabilities(isClient) {
+  if (!isClient) return { video: false, share: false, touch: false, motion: 'unknown' };
+  let share = false;
+  try {
+    const probe = new File([new Blob()], 'probe.png', { type: 'image/png' });
+    share = !!navigator.canShare?.({ files: [probe] });
+  } catch {
+    share = false;
+  }
+  const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  let motion = 'unknown';
+  if (touch && window.DeviceMotionEvent) motion = motionPermissionNeeded() ? 'needs-permission' : 'on';
+  return { video: videoSupport().supported, share, touch, motion };
+}
+
 function motionPermissionNeeded() {
   return typeof window !== 'undefined' && typeof window.DeviceMotionEvent?.requestPermission === 'function';
 }
 
 function useDeviceMotion(phoneMotion, onFlurry, enabled) {
   const onFlurryRef = useRef(onFlurry);
-  onFlurryRef.current = onFlurry;
+  useEffect(() => {
+    onFlurryRef.current = onFlurry;
+  }, [onFlurry]);
 
   useEffect(() => {
     if (!enabled || typeof window === 'undefined' || !window.DeviceMotionEvent) return undefined;
@@ -188,11 +209,13 @@ export default function SnowGlobePage({
   open = true,
 }) {
   const isLink = !!linkUsername;
-  // read after mount (localStorage), so the server render is the visitor view
-  const [isOwner, setIsOwner] = useState(false);
-  useEffect(() => {
-    if (isLink) setIsOwner(readOwn().includes(linkUsername));
-  }, [isLink, linkUsername]);
+  // the server render and hydration see no browser: visitor view, no
+  // capabilities; the client then reads localStorage and what the browser can do
+  const isClient = useIsClient();
+  const isOwner = useMemo(
+    () => isClient && isLink && readOwn().includes(linkUsername),
+    [isClient, isLink, linkUsername]
+  );
   // the visitor view of someone else's globe: no decoded block, no sharing
   const isVisitor = isLink && !isOwner;
   const [input, setInput] = useState('');
@@ -203,32 +226,23 @@ export default function SnowGlobePage({
   const [shakeNonce, setShakeNonce] = useState(0);
   const [shakeSway, setShakeSway] = useState(true); // false: the phone already moves the globe
   const phoneMotion = useRef({ x: 0, y: 0, t: 0 }); // live phone acceleration, screen axes
-  const [webglOk, setWebglOk] = useState(null); // null = not checked yet (SSR-safe)
-  const [videoOk, setVideoOk] = useState(false); // WebCodecs or MediaRecorder available
+  const [webglRetry, setWebglRetry] = useState(0);
+  // null = not checked yet (server render); the help panel's retry checks again
+  const webglOk = useMemo(() => (isClient ? detectWebGL(webglRetry) : null), [isClient, webglRetry]);
+  const caps = useMemo(() => browserCapabilities(isClient), [isClient]);
+  const videoOk = caps.video; // WebCodecs or MediaRecorder available
   const [busy, setBusy] = useState(''); // '' | 'image' | 'video' | 'share'
   const [linkCopied, setLinkCopied] = useState(false);
-  const [shareOk, setShareOk] = useState(false); // native share sheet can take image files
-  const [isTouch, setIsTouch] = useState(false);
-  const [motionState, setMotionState] = useState('unknown'); // 'unknown' | 'needs-permission' | 'on' | 'denied'
+  const shareOk = caps.share; // native share sheet can take image files
+  const isTouch = caps.touch;
+  // 'unknown' | 'needs-permission' | 'on' | 'denied'; the user's answer to the iOS prompt wins
+  const [motionAnswer, setMotionState] = useState(null);
+  const motionState = motionAnswer ?? caps.motion;
   const pendingShare = useRef(null); // image ready to share when the browser needed a second tap
   const glRef = useRef(null);
   const resultRef = useRef(null);
   const countRef = useRef(null);
   const autoBuilt = useRef(false);
-
-  useEffect(() => {
-    setWebglOk(detectWebGL());
-    setVideoOk(videoSupport().supported);
-    try {
-      const probe = new File([new Blob()], 'probe.png', { type: 'image/png' });
-      setShareOk(!!navigator.canShare?.({ files: [probe] }));
-    } catch {
-      setShareOk(false);
-    }
-    const touch = window.matchMedia?.('(pointer: coarse)').matches ?? false;
-    setIsTouch(touch);
-    if (touch && window.DeviceMotionEvent) setMotionState(motionPermissionNeeded() ? 'needs-permission' : 'on');
-  }, []);
 
   const lastShakeAt = useRef(0);
   const shake = (sway = true) => {
@@ -505,7 +519,7 @@ export default function SnowGlobePage({
       )}
 
       {webglOk === false ? (
-        <WebGLHelpPanel onRetry={() => setWebglOk(detectWebGL())} />
+        <WebGLHelpPanel onRetry={() => setWebglRetry((n) => n + 1)} />
       ) : isLink ? null : (
         // same form card as the home page: full-width input, big submit button
         <form className='form' onSubmit={loadGlobe}>

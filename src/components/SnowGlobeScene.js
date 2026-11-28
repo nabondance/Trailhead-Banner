@@ -69,7 +69,9 @@ export default function SnowGlobeScene({
      within 1.5 s of the last) turn the globe once around in that direction.
      Never while a video records, so it can't spoil the clip. */
   const spinLockedRef = useRef(spinLocked);
-  spinLockedRef.current = spinLocked;
+  useEffect(() => {
+    spinLockedRef.current = spinLocked;
+  }, [spinLocked]);
   const streak = useRef({ dir: 0, count: 0, last: 0 });
   const countMove = (dir) => {
     const w = world.current;
@@ -175,9 +177,11 @@ export default function SnowGlobeScene({
   // releasing springs it back with the same snow puff as letting go of the
   // mouse. Ignored while typing in a field.
   const endDragRef = useRef(endDrag);
-  endDragRef.current = endDrag;
   const countMoveRef = useRef(countMove);
-  countMoveRef.current = countMove;
+  useEffect(() => {
+    endDragRef.current = endDrag;
+    countMoveRef.current = countMove;
+  });
   useEffect(() => {
     const held = new Set();
     const isTyping = (target) => target?.closest?.('input, textarea, select, [contenteditable="true"]');

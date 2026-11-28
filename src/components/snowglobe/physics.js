@@ -90,6 +90,7 @@ function Achievements({ world, achievements, floor, keepOut = null }) {
   const tmp = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
+    const w = world.current;
     let cancelled = false;
     const loader = new THREE.TextureLoader();
     Promise.all(
@@ -146,12 +147,12 @@ function Achievements({ world, achievements, floor, keepOut = null }) {
           landedThisFrame: false,
         };
       });
-      world.current.items = built;
+      w.items = built;
       setItems(built);
     });
     return () => {
       cancelled = true;
-      world.current.items = [];
+      w.items = [];
     };
   }, [achievements, world, floor]);
 
@@ -488,9 +489,10 @@ function SnowSystem({
   useEffect(() => () => tex.dispose(), [tex]);
 
   useEffect(() => {
-    world.current.snowSystems.push(data);
+    const w = world.current;
+    w.snowSystems.push(data);
     return () => {
-      world.current.snowSystems = world.current.snowSystems.filter((s) => s !== data);
+      w.snowSystems = w.snowSystems.filter((s) => s !== data);
     };
   }, [world, data]);
 
