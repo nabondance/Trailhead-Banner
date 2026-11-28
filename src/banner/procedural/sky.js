@@ -33,7 +33,7 @@ function spanningTree(points) {
   return edges;
 }
 
-// "Badge Sky": one star per badge gathered along a seeded milky way, each certification
+// "Night Sky": one star per badge gathered along a seeded milky way, each certification
 // is a constellation in its color, superbadges are the brightest stars, every 20 trails a shooting star.
 export function drawSky(ctx, d) {
   const rng = seeded(d.username, 'sky');

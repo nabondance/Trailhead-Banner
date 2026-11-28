@@ -35,7 +35,7 @@ export const PROCEDURAL_STYLES = [
   },
   {
     id: 'sky',
-    name: 'Badge Sky',
+    name: 'Night Sky',
     description:
       'One star per badge; each certification family is a constellation, superbadges are the brightest stars.',
   },
