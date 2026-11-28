@@ -9,6 +9,7 @@ import ProductionWarning from './ProductionWarning';
 import GenerationCount from './GenerationCount';
 import AnnouncementBanner from './AnnouncementBanner';
 import Sponsors from './Sponsors';
+import BannerReveal from './BannerReveal';
 import packageJson from '../../package.json';
 
 const MainPage = ({ fallbackCount = null }) => {
@@ -129,15 +130,17 @@ const MainPage = ({ fallbackCount = null }) => {
       )}
       {imageUrl && !mainError && (
         <div className='image-container'>
-          <Image
-            src={imageUrl}
-            alt='Generated'
-            className='generated-image'
-            width={1584}
-            height={396}
-            unoptimized
-            onClick={() => handleImageClick(imageUrl)}
-          />
+          <BannerReveal>
+            <Image
+              src={imageUrl}
+              alt='Generated'
+              className='generated-image'
+              width={1584}
+              height={396}
+              unoptimized
+              onClick={() => handleImageClick(imageUrl)}
+            />
+          </BannerReveal>
           <a href={imageUrl} download={`trailhead-banner-${formOptions.username}.png`} className='download-link'>
             Download Banner
           </a>
