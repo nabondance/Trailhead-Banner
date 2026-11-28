@@ -2563,6 +2563,31 @@ select:focus {
   background: var(--secondary);
 }
 
+/* while the globe's items and lettering load: spinner on top, globe hidden,
+   then it fades in as the items start to fall */
+.snowglobe-box > canvas,
+.snowglobe-box > div:not(.snowglobe-building),
+.snowglobe-box > button {
+  transition: opacity 0.4s ease;
+}
+
+.snowglobe-box.is-building > :not(.snowglobe-building) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.snowglobe-building {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--text-faded);
+}
+
 .snowglobe-placeholder {
   height: 100%;
   display: flex;

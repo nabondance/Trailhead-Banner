@@ -6,7 +6,7 @@ import { loadFont, makeBackdropTexture } from './textures';
 
 /* Bakes the seeded branded backdrop into scene.background once its fonts
    (Dela Gothic One for the title/year, Anta for the watermark pill) load */
-function SceneBackdrop({ username, rankTitle, year }) {
+function SceneBackdrop({ username, rankTitle, year, onLoaded }) {
   const { scene } = useThree();
   useEffect(() => {
     let cancelled = false;
@@ -18,12 +18,15 @@ function SceneBackdrop({ username, rankTitle, year }) {
       if (cancelled) return;
       tex = makeBackdropTexture(username, rankTitle, year);
       scene.background = tex;
+      onLoaded?.();
     });
     return () => {
       cancelled = true;
       scene.background = null;
       tex?.dispose();
     };
+    // onLoaded only reports back: a new callback must not redraw the backdrop
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, username, rankTitle, year]);
   return null;
 }

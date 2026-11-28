@@ -83,7 +83,7 @@ function keepInFront(it, keepOut, ease) {
   if (it.vel.z < 0) it.vel.z = 0;
 }
 
-function Achievements({ world, achievements, floor, keepOut = null }) {
+function Achievements({ world, achievements, floor, keepOut = null, onLoaded }) {
   const [items, setItems] = useState(null);
   const spritesRef = useRef([]);
   const shadowsRef = useRef([]);
@@ -149,11 +149,14 @@ function Achievements({ world, achievements, floor, keepOut = null }) {
       });
       w.items = built;
       setItems(built);
+      onLoaded?.();
     });
     return () => {
       cancelled = true;
       w.items = [];
     };
+    // onLoaded only reports back: a new callback must not reload the items
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [achievements, world, floor]);
 
   useFrame((_, dt) => {

@@ -2,7 +2,7 @@
 
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { CENTER, DISPLAY_SCALE, makeSnowFloor } from './snowglobe/constants';
 import { getSnowStyle, getSparkles, getSnowfall } from './snowglobe/snowStyles';
 import { makeBigFlakeTexture, makeFlakeTexture, makePowderTexture } from './snowglobe/textures';
@@ -32,7 +32,34 @@ export default function SnowGlobeScene({
   viewAngle = 0,
   spinNonce = 0,
   onReady,
+  onContentReady, // everything that loads (items, backdrop, engraved name) is in place
 }) {
+  // The page keeps the globe hidden until the parts that load (item artwork,
+  // backdrop fonts, engraved name) are in place, so a slow phone never shows
+  // an empty globe; after 10 s it shows whatever is there
+  const pendingParts = useRef(new Set(['items', 'backdrop', 'name']));
+  const readySent = useRef(false);
+  const onContentReadyRef = useRef(onContentReady);
+  useEffect(() => {
+    onContentReadyRef.current = onContentReady;
+  });
+  const partLoaded = useCallback((part) => {
+    pendingParts.current.delete(part);
+    if (pendingParts.current.size || readySent.current) return;
+    readySent.current = true;
+    onContentReadyRef.current?.();
+  }, []);
+  const itemsLoaded = useCallback(() => partLoaded('items'), [partLoaded]);
+  const backdropLoaded = useCallback(() => partLoaded('backdrop'), [partLoaded]);
+  const nameLoaded = useCallback(() => partLoaded('name'), [partLoaded]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      pendingParts.current.clear();
+      partLoaded('timeout');
+    }, 10000);
+    return () => clearTimeout(timer);
+  }, [partLoaded]);
+
   // floor depth from rank progress, snow kind from the year's Agentblazer rank
   const floor = useMemo(() => makeSnowFloor(snowLevel), [snowLevel]);
   const snowStyle = getSnowStyle(agentblazerTitle);
@@ -242,7 +269,7 @@ export default function SnowGlobeScene({
           });
         }}
       >
-        <SceneBackdrop username={username} rankTitle={rank?.title} year={year} />
+        <SceneBackdrop username={username} rankTitle={rank?.title} year={year} onLoaded={backdropLoaded} />
         <ambientLight intensity={1.1} />
         <directionalLight position={[4, 6, 3]} intensity={2.4} />
         <pointLight position={[0, 3, 2.5]} intensity={12} color='#bcd7ff' />
@@ -259,6 +286,7 @@ export default function SnowGlobeScene({
               isMvp={isMvp}
               stats={stats}
               year={year}
+              onLoaded={nameLoaded}
             />
             {/* a quiet year (nothing from 2026): a fir keeps the globe company,
                 and the rank emblem settles in front of it */}
@@ -267,6 +295,7 @@ export default function SnowGlobeScene({
               achievements={tumblingItems}
               floor={floor}
               keepOut={quietYear ? TREE_FOOTPRINT : null}
+              onLoaded={itemsLoaded}
             />
             {quietYear && <FirTree world={world} floor={floor} rankTitle={rank?.title} />}
             {/* Two visual layers (300 to 1,000 particles, from the badge

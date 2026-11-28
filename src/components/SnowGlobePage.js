@@ -220,6 +220,8 @@ export default function SnowGlobePage({
   const isVisitor = isLink && !isOwner;
   const [input, setInput] = useState('');
   const [data, setData] = useState(savedGlobe);
+  // the globe stays hidden behind a spinner until its items and lettering load
+  const [globeReady, setGlobeReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [actionStatus, setActionStatus] = useState('');
@@ -278,6 +280,7 @@ export default function SnowGlobePage({
     setError('');
     setActionStatus('');
     setData(null);
+    setGlobeReady(false);
     glRef.current = null;
     try {
       const res = await fetch('/api/snowglobe/data', {
@@ -564,7 +567,13 @@ export default function SnowGlobePage({
 
       {data && !loading && webglOk !== false && (
         <section ref={resultRef} className='snowglobe-result'>
-          <div className='snowglobe-box'>
+          <div className={`snowglobe-box${globeReady ? '' : ' is-building'}`} aria-busy={!globeReady}>
+            {!globeReady && (
+              <div className='snowglobe-building'>
+                <p>Building the globe…</p>
+                <div className='loading-icon'></div>
+              </div>
+            )}
             <SnowGlobeScene
               achievements={data.achievements}
               rank={data.rank}
@@ -585,6 +594,7 @@ export default function SnowGlobePage({
               onReady={(gl) => {
                 glRef.current = gl;
               }}
+              onContentReady={() => setGlobeReady(true)}
             />
             {/* on screen only: captures render the 3D scene, not this button */}
             <button
@@ -615,18 +625,18 @@ export default function SnowGlobePage({
           {!isVisitor && (
             <div className='snowglobe-segments'>
               {sharePrimary ? (
-                <button type='button' onClick={shareImage} disabled={!!busy}>
+                <button type='button' onClick={shareImage} disabled={!!busy || !globeReady}>
                   <FontAwesomeIcon icon={faShareNodes} />
                   {busy === 'share' ? 'Preparing…' : 'Share'}
                 </button>
               ) : (
-                <button type='button' onClick={downloadImage} disabled={!!busy}>
+                <button type='button' onClick={downloadImage} disabled={!!busy || !globeReady}>
                   <FontAwesomeIcon icon={faDownload} />
                   {busy === 'image' ? 'Saving…' : 'Image'}
                 </button>
               )}
               {videoOk && (
-                <button type='button' onClick={downloadVideo} disabled={!!busy}>
+                <button type='button' onClick={downloadVideo} disabled={!!busy || !globeReady}>
                   <FontAwesomeIcon icon={faVideo} />
                   {busy === 'video' ? 'Recording…' : 'Video'}
                 </button>
