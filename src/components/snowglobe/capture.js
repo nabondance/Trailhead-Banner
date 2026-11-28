@@ -40,6 +40,9 @@ function SnapshotHelper({ onReady }) {
 
 /* Fit the camera so the whole globe + base is in frame at any container aspect,
    then verify the extreme points actually project inside the viewport. */
+// how far the globe sits below the frame's center, as a share of its height
+const GLOBE_DROP = 0.06;
+
 function CameraFitter() {
   const { camera, size } = useThree();
 
@@ -53,8 +56,12 @@ function CameraFitter() {
     const distH = halfW / (Math.tan(vFov / 2) * aspect);
     // + GLOBE_RADIUS: the sphere bulges toward the camera, the z=0 plane math ignores that
     const dist = Math.max(distV, distH) + GLOBE_RADIUS;
-    camera.position.set(0, midY, dist);
-    camera.lookAt(0, midY, 0);
+    // the frame is set by the width, so there is room to spare in height: aim
+    // a little above the scene's middle so the globe sits lower, under the
+    // title and closer to the bottom edge
+    const aimY = midY + GLOBE_DROP * 2 * (dist - GLOBE_RADIUS) * Math.tan(vFov / 2);
+    camera.position.set(0, aimY, dist);
+    camera.lookAt(0, aimY, 0);
     camera.updateProjectionMatrix();
 
     // crop check: every extreme point must land inside normalized device coords

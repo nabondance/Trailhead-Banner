@@ -785,7 +785,7 @@ function fillSpacedTextRight(ctx, text, right, baseline, spacing) {
 const SKY_FADE_ZONES = [
   { x0: 0, y0: 0, x1: 340, y1: 180, w: 0.8 },
   { x0: 470, y0: 0, x1: 768, y1: 200, w: 0.8 },
-  { x0: 110, y0: 185, x1: 660, y1: 840, w: 1 },
+  { x0: 110, y0: 240, x1: 660, y1: 900, w: 1 },
   { x0: 0, y0: 640, x1: 768, y1: 960, w: 1 },
 ];
 
