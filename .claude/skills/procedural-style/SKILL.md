@@ -18,7 +18,7 @@ Every style lives in `src/banner/procedural/`, draws with plain Canvas 2D (no `g
 | `random.js` / `color.js` | Seeded random and simplex noise / rank palette (`pal.c(hueOffset, s, l, a)`), `rgba`, certification family colors                                                                                                     |
 | `<style>.js`             | One file per style, with helpers only that style uses                                                                                                                                                                 |
 
-`BANNER_SIZES` (`src/banner/bannerSizes.js`) holds each banner type's size and `fadeZones`, the areas where the art fades so the logo, counters, top badge row and watermark stay readable.
+`BANNER_SIZES` (`src/banner/bannerSizes.js`) holds each banner type's size and `fadeZones`, the areas where the art fades so the logo, counters, top badge row and watermark stay readable. Company banners only pass them to Mountains (`companyBanner.js`): the other styles spread over the whole short canvas.
 
 ## Style contract
 
