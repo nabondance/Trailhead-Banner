@@ -1,26 +1,12 @@
-import {
-  W,
-  H,
-  clamp,
-  glowDot,
-  makeCalm,
-  makeNoise,
-  palette,
-  rankTier,
-  resetCtx,
-  rgba,
-  seeded,
-  vignette,
-} from './core.js';
+import { W, H, cap, clamp, glowDot, makeCalm, startStyle, vignette } from './canvas.js';
+import { rgba } from './color.js';
+import { rankTier } from './data.js';
 
 // Mountains: layered noise mountains; each certification family lights a stretch of ridgeline in its color.
-export function drawMountains(ctx, d) {
-  const rng = seeded(d.username, 'mountains');
-  const noise = makeNoise(rng);
-  const pal = palette(d.rankColor);
+export function drawMountains(ctx, art) {
+  const { rng, noise, pal } = startStyle(art, 'mountains');
   const calm = makeCalm();
-  const tier = rankTier(d.rank);
-  resetCtx(ctx);
+  const tier = rankTier(art.rank);
 
   const sky = ctx.createLinearGradient(0, 0, 0, H);
   sky.addColorStop(0, pal.c(-25, 50, 7));
@@ -41,7 +27,7 @@ export function drawMountains(ctx, d) {
   ctx.beginPath();
   ctx.arc(sunX, sunY, 26, 0, Math.PI * 2);
   ctx.fill();
-  for (let i = 0; i < Math.min(d.superbadges, 40); i++) {
+  for (let i = 0; i < Math.min(art.superbadges, cap(40)); i++) {
     const x = rng() * W;
     const y = rng() * H * 0.4;
     glowDot(ctx, x, y, 5, '#FFFFFF', 0.6 * calm(x, y));
@@ -49,7 +35,7 @@ export function drawMountains(ctx, d) {
   ctx.globalCompositeOperation = 'source-over';
 
   // More completed trails, more mountain rows
-  const layers = clamp(3 + Math.floor(d.trails / 20), 3, 8);
+  const layers = clamp(3 + Math.floor(art.trails / 20), 3, 8);
   const depth = 1 / (layers - 1);
   const ridge = (i, x) => {
     let n = 0;
@@ -68,7 +54,7 @@ export function drawMountains(ctx, d) {
     return base + height * 0.5 - n * height;
   };
 
-  const glows = planRidgeGlows(d, rng, layers);
+  const glows = planRidgeGlows(art, rng, layers);
 
   for (let i = 0; i < layers; i++) {
     const L = 30 - i * 23 * depth;
@@ -108,14 +94,13 @@ export function drawMountains(ctx, d) {
       ctx.fillRect(0, 0, W, H);
     }
   }
-  resetCtx(ctx);
   vignette(ctx);
 }
 
 // Spread the families over the rows (all but the front one), the most-held first; a family's stretch
 // of ridgeline grows with its number of certifications
-function planRidgeGlows(d, rng, layers) {
-  const families = [...d.certs].sort((a, b) => (b.count ?? 1) - (a.count ?? 1));
+function planRidgeGlows(art, rng, layers) {
+  const families = [...art.certs].sort((a, b) => (b.count ?? 1) - (a.count ?? 1));
   const rows = Array.from({ length: layers - 1 }, () => []);
   families.forEach((cert, f) => rows[f % rows.length].push(cert));
   const glows = [];

@@ -1,18 +1,5 @@
-import {
-  W,
-  H,
-  clamp,
-  gauss,
-  glowDot,
-  makeCalm,
-  makeNoise,
-  makePlacer,
-  palette,
-  resetCtx,
-  rgba,
-  seeded,
-  vignette,
-} from './core.js';
+import { W, H, cap, clamp, glowDot, makeCalm, makePlacer, startStyle, vignette } from './canvas.js';
+import { rgba } from './color.js';
 
 function spanningTree(points) {
   const inTree = [0];
@@ -33,15 +20,16 @@ function spanningTree(points) {
   return edges;
 }
 
+function gauss(rng) {
+  return Math.sqrt(-2 * Math.log(rng() || 1e-9)) * Math.cos(2 * Math.PI * rng());
+}
+
 // "Night Sky": one star per badge gathered along a seeded milky way, each certification
 // is a constellation in its color, superbadges are the brightest stars, every 20 trails a shooting star.
-export function drawSky(ctx, d) {
-  const rng = seeded(d.username, 'sky');
-  const noise = makeNoise(rng);
-  const pal = palette(d.rankColor);
+export function drawSky(ctx, art) {
+  const { rng, noise, pal } = startStyle(art, 'sky');
   const calm = makeCalm();
   const free = makeCalm(1);
-  resetCtx(ctx);
 
   const base = ctx.createLinearGradient(0, 0, 0, H);
   base.addColorStop(0, pal.c(-20, 55, 4));
@@ -67,7 +55,7 @@ export function drawSky(ctx, d) {
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  for (let i = 0; i < d.badges; i++) {
+  for (let i = 0; i < Math.min(art.badges, cap(4000)); i++) {
     const x = rng() * W;
     const y = rng() < 0.6 ? bandY(x) + gauss(rng) * 45 : rng() * H;
     const mag = rng() ** 3;
@@ -83,7 +71,7 @@ export function drawSky(ctx, d) {
   }
   ctx.globalAlpha = 1;
 
-  const meteors = Math.min(6, Math.ceil(d.trails / 20));
+  const meteors = Math.min(6, Math.ceil(art.trails / 20));
   for (let i = 0; i < meteors; i++) {
     const x = 80 + rng() * (W - 160);
     const y = 20 + rng() * (H - 80);
@@ -105,7 +93,7 @@ export function drawSky(ctx, d) {
 
   const place = makePlacer(rng, free, { spreadWeight: 1.2 });
 
-  for (const cert of d.certs) {
+  for (const cert of art.certs) {
     const c = place(90, W - 90);
     const count = Math.min(10, 3 + (cert.count ?? 2) + Math.floor(rng() * 2));
     const stars = Array.from({ length: count }, () => ({
@@ -133,7 +121,7 @@ export function drawSky(ctx, d) {
     }
   }
 
-  for (let i = 0; i < Math.min(d.superbadges, 30); i++) {
+  for (let i = 0; i < Math.min(art.superbadges, cap(30)); i++) {
     const { x, y } = place();
     const k = Math.max(calm(x, y), 0.3);
     const size = 6 + rng() * 8;
@@ -163,6 +151,5 @@ export function drawSky(ctx, d) {
     ctx.arc(x, y, 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
-  resetCtx(ctx);
   vignette(ctx);
 }

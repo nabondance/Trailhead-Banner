@@ -62,9 +62,15 @@ import * as Certifications from '../components/certifications.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
 
 // Add an entry to BANNER_SIZES (src/banner/bannerSizes.js) for the new banner type, e.g.
-//   myBanner: { width: 1584, height: 396, fit: 'cover' },
+//   myBanner: { width: 1584, height: 396, fit: 'cover', fadeZones: [] },
 // The client forms, crop editor and BackgroundPreview read the same entry, so they stay in sync.
-const { width: CANVAS_WIDTH, height: CANVAS_HEIGHT, fit: BACKGROUND_FIT } = BANNER_SIZES.myBanner;
+// fadeZones: where procedural backgrounds fade so the banner content stays readable.
+const {
+  width: CANVAS_WIDTH,
+  height: CANVAS_HEIGHT,
+  fit: BACKGROUND_FIT,
+  fadeZones: FADE_ZONES,
+} = BANNER_SIZES.myBanner;
 
 async function generateMyBanner(data, options = {}) {
   const canvas = createCanvas(CANVAS_WIDTH, CANVAS_HEIGHT);
@@ -82,7 +88,10 @@ async function generateMyBanner(data, options = {}) {
 
   // PHASE 2: RENDER (sequential for correct layering)
   // fit: 'stretch' fills the canvas; 'cover' keeps the aspect ratio and crops at the background's focusY
-  await Background.renderBackground(ctx, bgPrep, CANVAS_WIDTH, CANVAS_HEIGHT, { fit: BACKGROUND_FIT });
+  await Background.renderBackground(ctx, bgPrep, CANVAS_WIDTH, CANVAS_HEIGHT, {
+    fit: BACKGROUND_FIT,
+    fadeZones: FADE_ZONES,
+  });
   await Certifications.renderCertifications(ctx, certsPrep, 0, 100);
 
   // PHASE 3: COLLECT warnings and encode

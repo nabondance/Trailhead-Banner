@@ -134,9 +134,10 @@ async function prepareBackground(options, data = {}) {
  * @param {Object} [options]
  * @param {'stretch'|'cover'} [options.fit='stretch'] - 'cover' keeps the image aspect ratio and crops the overflow
  *   (horizontally centered; vertically at the background's focusY, default center)
+ * @param {Array<Object>} [options.fadeZones] - Where procedural backgrounds fade (see BANNER_SIZES)
  */
 async function renderBackground(ctx, prepared, canvasWidth, canvasHeight, options = {}) {
-  const { fit = 'stretch' } = options;
+  const { fit = 'stretch', fadeZones = [] } = options;
   const { data } = prepared;
 
   if (!data) {
@@ -158,7 +159,7 @@ async function renderBackground(ctx, prepared, canvasWidth, canvasHeight, option
       break;
 
     case 'procedural':
-      drawProceduralBackground(ctx, canvasWidth, canvasHeight, data.style, data.art);
+      drawProceduralBackground(ctx, canvasWidth, canvasHeight, data.style, data.art, fadeZones);
       break;
 
     default:

@@ -1,12 +1,23 @@
-import { W, H, clamp, familyPicker, makeCalm, palette, resetCtx, rgba, seeded } from './core.js';
+import { W, H, cap, clamp, makeCalm, startStyle } from './canvas.js';
+import { rgba } from './color.js';
+
+function familyPicker(art, rng) {
+  const total = art.certs.reduce((a, c) => a + (c.count ?? 1), 0);
+  return () => {
+    let t = rng() * total;
+    for (const c of art.certs) {
+      t -= c.count ?? 1;
+      if (t <= 0) return c;
+    }
+    return art.certs[0];
+  };
+}
 
 // Bauhaus blocks: a poster grid of flat geometric shapes in rank and certification colors.
-export function drawBauhaus(ctx, d) {
-  const rng = seeded(d.username, 'bauhaus');
-  const pal = palette(d.rankColor);
+export function drawBauhaus(ctx, art) {
+  const { rng, pal } = startStyle(art, 'bauhaus');
   const calm = makeCalm();
-  const pickFamily = familyPicker(d, rng);
-  resetCtx(ctx);
+  const pickFamily = familyPicker(art, rng);
   ctx.fillStyle = pal.c(0, 30, 8);
   ctx.fillRect(0, 0, W, H);
 
@@ -18,8 +29,8 @@ export function drawBauhaus(ctx, d) {
     pal.c(-150, 30, 28),
     pal.c(20, 25, 70),
   ];
-  const color = () => (d.certs.length && rng() < 0.25 ? pickFamily().color : base[Math.floor(rng() * base.length)]);
-  const split = clamp(d.badges / 1500, 0.1, 0.6);
+  const color = () => (art.certs.length && rng() < 0.25 ? pickFamily().color : base[Math.floor(rng() * base.length)]);
+  const split = clamp(art.badges / 1500, 0.1, 0.6);
   const C = 132;
 
   const shape = (x, y, s) => {
@@ -70,7 +81,7 @@ export function drawBauhaus(ctx, d) {
     }
   }
   ctx.globalAlpha = 1;
-  for (let i = 0; i < Math.min(d.superbadges, 30); i++) {
+  for (let i = 0; i < Math.min(art.superbadges, cap(30)); i++) {
     const x = rng() * W;
     const y = rng() * H;
     ctx.fillStyle = `rgba(255,255,255,${(0.85 * calm(x, y)).toFixed(3)})`;
@@ -80,5 +91,4 @@ export function drawBauhaus(ctx, d) {
   }
   ctx.fillStyle = 'rgba(0,0,0,0.3)';
   ctx.fillRect(0, 0, W, H);
-  resetCtx(ctx);
 }

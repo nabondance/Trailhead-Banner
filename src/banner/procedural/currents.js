@@ -1,30 +1,15 @@
-import {
-  W,
-  H,
-  clamp,
-  makeCalm,
-  makeNoise,
-  makePlacer,
-  paintBase,
-  palette,
-  resetCtx,
-  seeded,
-  vignette,
-} from './core.js';
+import { W, H, cap, clamp, makeCalm, makePlacer, paintBase, startStyle, vignette } from './canvas.js';
 
 // "Trail Currents": every badge is a particle carried by a noise flow field,
 // every certification bends the current into a vortex of its color, superbadges are the bright streams.
-export function drawCurrents(ctx, d) {
-  const rng = seeded(d.username, 'currents');
-  const noise = makeNoise(rng);
-  const pal = palette(d.rankColor);
+export function drawCurrents(ctx, art) {
+  const { rng, noise, pal } = startStyle(art, 'currents');
   const calm = makeCalm();
-  resetCtx(ctx);
   paintBase(ctx, pal, rng);
 
   const fbm = (x, y) => noise(x, y) * 0.65 + noise(x * 2.1 + 17, y * 2.1 - 9) * 0.35;
   const place = makePlacer(rng, makeCalm(1), { spreadWeight: 1.5, margin: 40 });
-  const vortices = d.certs.map((c) => ({
+  const vortices = art.certs.map((c) => ({
     ...place(),
     r: 70 + rng() * 50 + 28 * Math.sqrt(c.count ?? 1),
     spin: rng() < 0.5 ? -1 : 1,
@@ -79,7 +64,7 @@ export function drawCurrents(ctx, d) {
   ctx.globalCompositeOperation = 'lighter';
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  const count = Math.round(Math.min(3200, 350 + d.badges * 2));
+  const count = Math.min(cap(3200), 350 + art.badges * 2);
   for (let i = 0; i < count; i++) {
     const x = rng() * (W + 100) - 50;
     const y = rng() * H;
@@ -95,9 +80,8 @@ export function drawCurrents(ctx, d) {
 
   ctx.shadowColor = pal.c(0, 90, 70, 0.9);
   ctx.shadowBlur = 10;
-  for (let i = 0; i < Math.min(d.superbadges, 40); i++) {
+  for (let i = 0; i < Math.min(art.superbadges, cap(40)); i++) {
     trace(rng() * W * 0.35 - 40, rng() * H, 220 + rng() * 140, 3, 1.4 + rng(), 0.55, pal.c(10, 90, 82));
   }
-  resetCtx(ctx);
   vignette(ctx);
 }

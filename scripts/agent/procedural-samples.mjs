@@ -9,7 +9,7 @@ import { PROCEDURAL_STYLES } from '../../src/banner/procedural/styles.js';
 import { BANNER_SIZES } from '../../src/banner/bannerSizes.js';
 
 const repoRoot = new URL('../../', import.meta.url);
-const { width, height } = BANNER_SIZES.standard;
+const { width, height, fadeZones } = BANNER_SIZES.standard;
 const certs = (product, n) =>
   Array.from({ length: n }, () => ({ product, status: { expired: false, title: 'Active' } }));
 const art = buildProceduralData('trailblazer', {
@@ -22,7 +22,7 @@ const art = buildProceduralData('trailblazer', {
 
 for (const style of PROCEDURAL_STYLES) {
   const full = createCanvas(width, height);
-  drawProceduralBackground(full.getContext('2d'), width, height, style.id, art);
+  drawProceduralBackground(full.getContext('2d'), width, height, style.id, art, fadeZones);
   const sample = createCanvas(width / 2, height / 2);
   sample.getContext('2d').drawImage(full, 0, 0, width / 2, height / 2);
   const webp = await sample.encode('webp', 82);

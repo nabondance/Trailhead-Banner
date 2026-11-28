@@ -1,26 +1,42 @@
-import {
-  W,
-  H,
-  clamp,
-  makeCalm,
-  makeNoise,
-  marchingSquares,
-  paintBase,
-  palette,
-  resetCtx,
-  rgba,
-  seeded,
-  strokeSegs,
-  vignette,
-} from './core.js';
+import { W, H, cap, clamp, makeCalm, paintBase, startStyle, vignette } from './canvas.js';
+import { rgba } from './color.js';
+
+function marchingSquares(grid, cols, rows, cell, level) {
+  const g = (i, j) => grid[j * (cols + 1) + i];
+  const segs = [];
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < cols; i++) {
+      const a = g(i, j);
+      const b = g(i + 1, j);
+      const c = g(i + 1, j + 1);
+      const dd = g(i, j + 1);
+      const x = i * cell;
+      const y = j * cell;
+      const pts = [];
+      if (a < level !== b < level) pts.push([x + (cell * (level - a)) / (b - a), y]);
+      if (b < level !== c < level) pts.push([x + cell, y + (cell * (level - b)) / (c - b)]);
+      if (dd < level !== c < level) pts.push([x + (cell * (level - dd)) / (c - dd), y + cell]);
+      if (a < level !== dd < level) pts.push([x, y + (cell * (level - a)) / (dd - a)]);
+      if (pts.length >= 2) segs.push([pts[0], pts[1]]);
+      if (pts.length === 4) segs.push([pts[2], pts[3]]);
+    }
+  }
+  return segs;
+}
+
+function strokeSegs(ctx, segs) {
+  ctx.beginPath();
+  for (const [[x0, y0], [x1, y1]] of segs) {
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+  }
+  ctx.stroke();
+}
 
 // Topographic map: contour lines of a seeded terrain, certification families as dashed trails, superbadges as summits.
-export function drawTopo(ctx, d) {
-  const rng = seeded(d.username, 'topo');
-  const noise = makeNoise(rng);
-  const pal = palette(d.rankColor);
+export function drawTopo(ctx, art) {
+  const { rng, noise, pal } = startStyle(art, 'topo');
   const calm = makeCalm();
-  resetCtx(ctx);
   paintBase(ctx, pal, rng, 0.08);
 
   const cell = 6;
@@ -38,7 +54,7 @@ export function drawTopo(ctx, d) {
         noise(x * sc * 5, y * sc * 5 - 4) * 0.05;
     }
   }
-  const levels = clamp(Math.round(12 + d.badges / 60), 12, 30);
+  const levels = clamp(Math.round(12 + art.badges / 60), 12, cap(30));
   for (let l = 0; l < levels; l++) {
     const level = -0.8 + (1.6 * (l + 0.5)) / levels;
     const index = l % 5 === 0;
@@ -65,7 +81,7 @@ export function drawTopo(ctx, d) {
   const lit = new Set();
   ctx.lineCap = 'round';
   ctx.lineWidth = 1.8;
-  for (const cert of d.certs) {
+  for (const cert of art.certs) {
     let l = Math.floor(rng() * levels);
     while (lit.has(l) && lit.size < levels) l = (l + 1) % levels;
     lit.add(l);
@@ -89,7 +105,7 @@ export function drawTopo(ctx, d) {
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
 
-  for (const pk of peaks.slice(0, Math.min(d.superbadges, 30))) {
+  for (const pk of peaks.slice(0, Math.min(art.superbadges, cap(30)))) {
     const k = Math.max(calm(pk.x, pk.y), 0.5);
     ctx.fillStyle = pal.c(30, 90, 80, 0.9 * k);
     ctx.shadowColor = pal.c(30, 90, 70, 0.8);
@@ -102,6 +118,5 @@ export function drawTopo(ctx, d) {
     ctx.fill();
     ctx.shadowBlur = 0;
   }
-  resetCtx(ctx);
   vignette(ctx);
 }

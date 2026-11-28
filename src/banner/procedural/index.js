@@ -1,5 +1,5 @@
-import { drawProceduralBannerBackground, getRankAccentColor } from '../../utils/drawUtils.js';
-import { certFamilies, W, H } from './core.js';
+import { resetCtx, setFrame } from './canvas.js';
+import { drawClassic } from './classic.js';
 import { drawMountains } from './mountains.js';
 import { drawTopo } from './topographic.js';
 import { drawBauhaus } from './bauhaus.js';
@@ -7,7 +7,11 @@ import { drawCurrents } from './currents.js';
 import { drawCells } from './cells.js';
 import { drawSky } from './sky.js';
 
+export { buildProceduralData } from './data.js';
+
+// Keys match the ids in styles.js
 const DRAWERS = {
+  classic: drawClassic,
   mountains: drawMountains,
   topographic: drawTopo,
   bauhaus: drawBauhaus,
@@ -16,29 +20,17 @@ const DRAWERS = {
   sky: drawSky,
 };
 
-export function buildProceduralData(username, data = {}) {
-  const { rankData, badgesData, superbadgesData, certificationsData } = data;
-  const rank = rankData?.rank?.title || 'Scout';
-  return {
-    username: username || 'default',
-    rank,
-    rankColor: getRankAccentColor(rank),
-    badges: rankData?.earnedBadgesCount ?? badgesData?.trailheadStats?.earnedBadgesCount ?? 0,
-    superbadges: badgesData?.trailheadStats?.superbadgeCount ?? superbadgesData?.trailheadStats?.superbadgeCount ?? 0,
-    trails: rankData?.completedTrailCount ?? 0,
-    certs: certFamilies(certificationsData?.certifications ?? []),
-  };
-}
-
-export function drawProceduralBackground(ctx, width, height, style, art) {
-  const draw = Object.hasOwn(DRAWERS, style) ? DRAWERS[style] : null;
-  if (!draw) {
-    drawProceduralBannerBackground(ctx, width, height, art.username, art.rank);
-    return;
-  }
-  // The styles are laid out for the standard banner; scale for any other canvas size
+/**
+ * Draw a procedural background. Unknown styles fall back to Classic.
+ * @param {import('./data.js').ProceduralArt} art
+ * @param {Array<{x0: number, y0: number, x1: number, y1: number, w: number}>} [fadeZones] - Where the art fades
+ *   so banner content stays readable (see BANNER_SIZES)
+ */
+export function drawProceduralBackground(ctx, width, height, style, art, fadeZones = []) {
+  const draw = Object.hasOwn(DRAWERS, style) ? DRAWERS[style] : drawClassic;
+  setFrame(width, height, fadeZones, art.limitScale ?? 1);
   ctx.save();
-  ctx.scale(width / W, height / H);
+  resetCtx(ctx);
   draw(ctx, art);
   ctx.restore();
 }

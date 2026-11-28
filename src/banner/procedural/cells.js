@@ -1,4 +1,5 @@
-import { W, H, clamp, makeCalm, makeNoise, paintBase, palette, resetCtx, rgba, seeded, vignette } from './core.js';
+import { W, H, cap, clamp, makeCalm, paintBase, startStyle, vignette } from './canvas.js';
+import { rgba } from './color.js';
 
 function clipPoly(poly, nx, ny, c) {
   const out = [];
@@ -85,17 +86,14 @@ function tracePoly(ctx, poly) {
 // "Certified Cells": a relaxed Voronoi mosaic, one cell per few badges; relaxation pulls cells
 // toward hexagons (the Trailhead badge shape), true hexagons are subtly brighter.
 // Certifications light up a cluster of cells in their color; superbadges are glowing badge-like cells.
-export function drawCells(ctx, d) {
-  const rng = seeded(d.username, 'cells');
-  const noise = makeNoise(rng);
-  const pal = palette(d.rankColor);
+export function drawCells(ctx, art) {
+  const { rng, noise, pal } = startStyle(art, 'cells');
   // Cells are flat and low-contrast, so they only need a light fade behind content
   const calm = makeCalm(0.25);
   const free = makeCalm(1);
-  resetCtx(ctx);
   paintBase(ctx, pal, rng, 0.1);
 
-  const n = Math.round(Math.min(260, 50 + Math.sqrt(d.badges) * 5));
+  const n = Math.round(Math.min(cap(260), 50 + Math.sqrt(art.badges) * 5));
   let sites = [];
   for (let i = 0; i < n; i++) {
     let best = null;
@@ -159,7 +157,7 @@ export function drawCells(ctx, d) {
     return best;
   };
 
-  for (const cert of d.certs) {
+  for (const cert of art.certs) {
     const first = pick();
     if (first < 0) break;
     const size = Math.min(7, 1 + (cert.count ?? 2));
@@ -189,7 +187,7 @@ export function drawCells(ctx, d) {
     }
   }
 
-  for (let i = 0; i < Math.min(d.superbadges, 30); i++) {
+  for (let i = 0; i < Math.min(art.superbadges, cap(30)); i++) {
     const j = pick();
     if (j < 0) break;
     const { c, poly } = cells[j];
@@ -207,6 +205,5 @@ export function drawCells(ctx, d) {
       ctx.stroke();
     }
   }
-  resetCtx(ctx);
   vignette(ctx);
 }
