@@ -779,14 +779,14 @@ function fillSpacedTextRight(ctx, text, right, baseline, spacing) {
 }
 
 // Where the night sky stays calm (768×960 backdrop): the title, the year,
-// the globe (glass and base), and the bottom quarter, the ground under the
+// the globe (glass and base), and the bottom third, the ground under the
 // globe with the link pill. Stars only dim there; constellations and
 // superbadge stars are placed outside.
 const SKY_FADE_ZONES = [
   { x0: 0, y0: 0, x1: 340, y1: 180, w: 0.8 },
   { x0: 470, y0: 0, x1: 768, y1: 200, w: 0.8 },
   { x0: 110, y0: 185, x1: 660, y1: 840, w: 1 },
-  { x0: 0, y0: 720, x1: 768, y1: 960, w: 1 },
+  { x0: 0, y0: 640, x1: 768, y1: 960, w: 1 },
 ];
 
 /* Scene backdrop: the banner's Night Sky procedural style, seeded by the
@@ -820,13 +820,13 @@ function makeBackdropTexture(username, rankTitle, year, sky = {}) {
   });
   resetCtx(ctx);
 
-  // quiet ground: the bottom quarter fades into the night's darkest tone
+  // quiet ground: the bottom third fades into the night's darkest tone
   const night = palette(rankColor);
-  const ground = ctx.createLinearGradient(0, H * 0.7, 0, H * 0.86);
+  const ground = ctx.createLinearGradient(0, H * 0.6, 0, H * 0.78);
   ground.addColorStop(0, night.c(10, 50, 5, 0));
   ground.addColorStop(1, night.c(10, 50, 5, 0.85));
   ctx.fillStyle = ground;
-  ctx.fillRect(0, H * 0.7, W, H * 0.3);
+  ctx.fillRect(0, H * 0.6, W, H * 0.4);
 
   // giant tilted year bleeding off the top-right corner — same treatment as
   // the rewind image's drawYearSection: huge chunky digits, tight negative
