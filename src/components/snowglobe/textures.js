@@ -783,7 +783,7 @@ function fillSpacedTextRight(ctx, text, right, baseline, spacing) {
 // globe with the link pill. Stars only dim there; constellations and
 // superbadge stars are placed outside.
 const SKY_FADE_ZONES = [
-  { x0: 0, y0: 0, x1: 340, y1: 180, w: 0.8 },
+  { x0: 0, y0: 0, x1: 340, y1: 194, w: 0.8 },
   { x0: 470, y0: 0, x1: 768, y1: 200, w: 0.8 },
   { x0: 110, y0: 240, x1: 660, y1: 900, w: 1 },
   { x0: 0, y0: 640, x1: 768, y1: 960, w: 1 },
@@ -851,7 +851,8 @@ function makeBackdropTexture(username, rankTitle, year, sky = {}) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.font = '400 60px "Dela Gothic One", "Arial Black", sans-serif';
-  const titleBaseline = TOP_TO_BASELINE * 60;
+  // 14 units ≈ 10 px lower on the 700 px tall globe on screen
+  const titleBaseline = TOP_TO_BASELINE * 60 + 14;
   ctx.fillStyle = '#2E9E5B';
   ctx.fillText('Trailhead', 50, 55 + titleBaseline);
   ctx.fillText('Rewind', 50, 110 + titleBaseline);
