@@ -75,6 +75,7 @@ export function drawMountains(ctx, d) {
     x0: f * slot + rng() * slot * 0.4,
     span: Math.min(slot * 0.9, 140 + 60 * Math.sqrt(cert.count ?? 1)),
     freq: 1 + rng() * 1.5,
+    climbsRight: rng() < 0.5,
   }));
 
   for (let i = 0; i < layers; i++) {
@@ -95,9 +96,9 @@ export function drawMountains(ctx, d) {
     for (const p of paths) {
       if (p.layer !== i) continue;
       ctx.fillStyle = p.cert.color;
-      let last = null;
+      let summit = null;
       for (let x = p.x0; x < p.x0 + p.span; x += 6) {
-        const t = (x - p.x0) / p.span;
+        const t = p.climbsRight ? (x - p.x0) / p.span : 1 - (x - p.x0) / p.span;
         // Stay on the visible face of this row: a dot below the next row's ridge would be covered,
         // and the leftover dots look like they sit on the foreground mountain
         const top = ridge(i, x) + 4;
@@ -108,13 +109,13 @@ export function drawMountains(ctx, d) {
         ctx.beginPath();
         ctx.arc(x, y, 1.5, 0, Math.PI * 2);
         ctx.fill();
-        last = [x, y];
+        if (!summit || t > summit.t) summit = { x, y, t };
       }
-      if (last) {
+      if (summit) {
         ctx.shadowColor = rgba(p.cert.color, 0.9);
         ctx.shadowBlur = 8;
         ctx.beginPath();
-        ctx.arc(last[0], last[1], 3, 0, Math.PI * 2);
+        ctx.arc(summit.x, summit.y, 3, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
       }
