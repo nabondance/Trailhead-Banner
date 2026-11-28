@@ -95,7 +95,7 @@ export function drawCurrents(ctx, d) {
 
   ctx.shadowColor = pal.c(0, 90, 70, 0.9);
   ctx.shadowBlur = 10;
-  for (let i = 0; i < d.superbadges; i++) {
+  for (let i = 0; i < Math.min(d.superbadges, 40); i++) {
     trace(rng() * W * 0.35 - 40, rng() * H, 220 + rng() * 140, 3, 1.4 + rng(), 0.55, pal.c(10, 90, 82));
   }
   resetCtx(ctx);

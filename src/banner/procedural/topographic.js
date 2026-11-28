@@ -60,30 +60,33 @@ export function drawTopo(ctx, d) {
   }
   peaks.sort((a, b) => b.v - a.v);
 
-  ctx.setLineDash([7, 5]);
+  // Each certification family lights the contour lines around one spot of the map in its color,
+  // fading with distance; more certifications light a wider area
+  const lit = new Set();
   ctx.lineCap = 'round';
+  ctx.lineWidth = 1.8;
   for (const cert of d.certs) {
-    let x = rng() * W;
-    let y = rng() * H;
-    const steps = 30 + (cert.count ?? 1) * 12;
-    ctx.strokeStyle = rgba(cert.color, 0.85);
-    ctx.lineWidth = 2;
-    ctx.shadowColor = rgba(cert.color, 0.7);
-    ctx.shadowBlur = 6;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    for (let s = 0; s < steps; s++) {
-      const e = 2;
-      const gx = noise((x + e) * sc, y * sc) - noise((x - e) * sc, y * sc);
-      const gy = noise(x * sc, (y + e) * sc) - noise(x * sc, (y - e) * sc);
-      const a = Math.atan2(gy, gx) + Math.PI / 2 + (rng() - 0.5) * 0.6;
-      x = clamp(x + Math.cos(a) * 6, 4, W - 4);
-      y = clamp(y + Math.sin(a) * 6, 4, H - 4);
-      ctx.lineTo(x, y);
+    let l = Math.floor(rng() * levels);
+    while (lit.has(l) && lit.size < levels) l = (l + 1) % levels;
+    lit.add(l);
+    const segs = marchingSquares(grid, cols, rows, cell, -0.8 + (1.6 * (l + 0.5)) / levels);
+    if (!segs.length) continue;
+    const [[cx, cy]] = segs[Math.floor(rng() * segs.length)];
+    const radius = 110 + 55 * Math.sqrt(cert.count ?? 1);
+    ctx.strokeStyle = cert.color;
+    ctx.shadowColor = rgba(cert.color, 0.9);
+    ctx.shadowBlur = 8;
+    for (const [[x0, y0], [x1, y1]] of segs) {
+      const dist = Math.hypot(x0 - cx, y0 - cy);
+      if (dist > radius) continue;
+      ctx.globalAlpha = 0.95 * (1 - dist / radius) ** 0.8;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
     }
-    ctx.stroke();
   }
-  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;
 
   for (const pk of peaks.slice(0, Math.min(d.superbadges, 30))) {

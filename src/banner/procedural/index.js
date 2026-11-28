@@ -31,7 +31,7 @@ export function buildProceduralData(username, data = {}) {
 }
 
 export function drawProceduralBackground(ctx, width, height, style, art) {
-  const draw = DRAWERS[style];
+  const draw = Object.hasOwn(DRAWERS, style) ? DRAWERS[style] : null;
   if (!draw) {
     drawProceduralBannerBackground(ctx, width, height, art.username, art.rank);
     return;

@@ -345,8 +345,7 @@ const BannerForm = ({ onSubmit, setMainError, onValidationError, onGenerateStart
                   </select>
                 </label>
                 <p className='helper-text'>
-                  {PROCEDURAL_STYLES.find((style) => style.id === options.proceduralStyle)?.description} Generated from
-                  your username and Trailhead data: the same profile always gets the same background.
+                  Generated from your username and Trailhead data: the same profile always gets the same background.
                 </p>
                 <Image
                   src={`/assets/procedural/${options.proceduralStyle}.webp`}
