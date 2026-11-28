@@ -45,12 +45,31 @@ function fitCanvas(canvas, img) {
   return canvas.getContext('2d');
 }
 
+// A failed reveal must not leave the banner hidden: on any error, skip straight to the end
+function failSafe(effect) {
+  return (canvas, img, onDone) => {
+    try {
+      return effect(canvas, img, onDone);
+    } catch (error) {
+      console.error('Reveal effect failed:', error);
+      onDone();
+      return () => {};
+    }
+  };
+}
+
 function animate(duration, frame, onDone) {
   let raf;
   const start = performance.now();
   const tick = (now) => {
     const t = clamp01((now - start) / duration);
-    frame(t, (now - start) / 1000);
+    try {
+      frame(t);
+    } catch (error) {
+      console.error('Reveal effect failed:', error);
+      onDone?.();
+      return;
+    }
     if (t < 1) raf = requestAnimationFrame(tick);
     else onDone?.();
   };
@@ -127,7 +146,7 @@ function maskReveal(canvas, img, { duration, field, softness, edge, onDone }) {
   );
 }
 
-export function inkBloom(canvas, img, onDone) {
+export const inkBloom = failSafe((canvas, img, onDone) => {
   const fbm = makeFbm(7);
   return maskReveal(canvas, img, {
     onDone,
@@ -148,27 +167,32 @@ export function inkBloom(canvas, img, onDone) {
       return normalize(f);
     },
   });
-}
+});
 
-export function pixelate(canvas, img, onDone) {
+export const pixelate = failSafe((canvas, img, onDone) => {
   const ctx = fitCanvas(canvas, img);
   const W = canvas.width;
   const H = canvas.height;
   const small = document.createElement('canvas');
   const smallCtx = small.getContext('2d');
   const steps = [96, 64, 48, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1];
+  let lastBlock = null;
   return animate(
     3600,
     (t) => {
       const block = steps[Math.min(steps.length - 1, Math.floor(easeInOut(t) * steps.length))];
+      // Resizing a canvas reallocates it, so only downscale again when the block size changes
+      if (block !== 1 && block !== lastBlock) {
+        small.width = Math.ceil(W / block);
+        small.height = Math.ceil(H / block);
+        smallCtx.drawImage(img, 0, 0, small.width, small.height);
+      }
+      lastBlock = block;
       ctx.clearRect(0, 0, W, H);
       ctx.globalAlpha = clamp01(t * 4);
       if (block === 1) {
         ctx.drawImage(img, 0, 0, W, H);
       } else {
-        small.width = Math.ceil(W / block);
-        small.height = Math.ceil(H / block);
-        smallCtx.drawImage(img, 0, 0, small.width, small.height);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(small, 0, 0, W, H);
       }
@@ -176,4 +200,4 @@ export function pixelate(canvas, img, onDone) {
     },
     onDone
   );
-}
+});

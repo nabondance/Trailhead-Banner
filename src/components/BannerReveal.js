@@ -27,11 +27,12 @@ const BannerReveal = ({ children }) => {
   const wrapperRef = useRef(null);
   const canvasRef = useRef(null);
 
-  // Both onLoad and the mount check below can fire for the same image; the flag on the element keeps one
+  // onLoad, onError and the mount check below can all fire for the same image; the flag on the element keeps one.
+  // A failed image also reports `complete`, so an empty one is shown as is rather than animated.
   const start = (img) => {
     if (img.dataset.revealStarted) return;
     img.dataset.revealStarted = 'true';
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!img.naturalWidth || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setPhase('done');
       return;
     }
@@ -40,7 +41,7 @@ const BannerReveal = ({ children }) => {
   };
   const finish = () => setPhase('done');
 
-  // An image that finished loading before hydration never fires onLoad
+  // A data URL can already be decoded when this runs, and then its load event came before React listened
   useEffect(() => {
     const img = wrapperRef.current?.querySelector('img');
     if (img?.complete) start(img);
@@ -54,7 +55,11 @@ const BannerReveal = ({ children }) => {
 
   return (
     <div ref={wrapperRef} className={`banner-reveal is-${phase}${effect ? ` effect-${effect}` : ''}`}>
-      {cloneElement(children, { onLoad: (e) => start(e.currentTarget), onError: finish, onAnimationEnd: finish })}
+      {cloneElement(children, {
+        onLoad: (e) => start(e.currentTarget),
+        onError: (e) => start(e.currentTarget),
+        onAnimationEnd: finish,
+      })}
       {phase === 'playing' && CANVAS_EFFECTS[effect] && <canvas ref={canvasRef} className='banner-reveal-canvas' />}
     </div>
   );
