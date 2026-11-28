@@ -248,7 +248,11 @@ Before starting work on an ongoing feature, look in `docs/` for an existing note
 
 ## Banner Component Architecture
 
-Banner code lives in `src/banner/`: `components/` holds reusable parts (background, counters, certifications, superbadges, stamps, company and sfdx-hardis parts…; list the folder for the full set), `renderers/` holds banner implementations (standardBanner.js, companyBanner.js), `procedural/` holds the procedural background styles (one file per style, the list shown in the forms in `styles.js`); the `procedural-style` skill explains how to add or change one.
+Banner code lives in `src/banner/`:
+
+- `components/` holds reusable parts (background, counters, certifications, superbadges, stamps, company and sfdx-hardis parts…; list the folder for the full set)
+- `renderers/` holds banner implementations (standardBanner.js, companyBanner.js)
+- `procedural/` holds the procedural background styles (one file per style, the list shown in the forms in `styles.js`); the `procedural-style` skill explains how to add or change one
 
 Every component exports 4 functions: `prepare*` (async — load assets, compute layout), `render*` (draw to canvas), `get*Warnings`, `get*Timings`. Renderers follow 3 phases: **prepare** (components in parallel via `Promise.all`) → **render** (sequential, for correct layering) → **collect** warnings and encode to base64.
 
