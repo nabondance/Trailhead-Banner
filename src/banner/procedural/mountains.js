@@ -13,7 +13,7 @@ import {
   vignette,
 } from './core.js';
 
-// Mountains: layered noise mountains, a dotted hiking path per certification family in its color.
+// Mountains: layered noise mountains; each certification family lights a stretch of ridgeline in its color.
 export function drawMountains(ctx, d) {
   const rng = seeded(d.username, 'mountains');
   const noise = makeNoise(rng);
@@ -68,15 +68,7 @@ export function drawMountains(ctx, d) {
     return base + height * 0.5 - n * height;
   };
 
-  const slot = W / Math.max(1, d.certs.length);
-  const paths = d.certs.map((cert, f) => ({
-    cert,
-    layer: 1 + Math.floor(rng() * (layers - 2)),
-    x0: f * slot + rng() * slot * 0.4,
-    span: Math.min(slot * 0.9, 140 + 60 * Math.sqrt(cert.count ?? 1)),
-    freq: 1 + rng() * 1.5,
-    climbsRight: rng() < 0.5,
-  }));
+  const glows = planRidgeGlows(d, rng, layers);
 
   for (let i = 0; i < layers; i++) {
     const L = 30 - i * 23 * depth;
@@ -91,34 +83,20 @@ export function drawMountains(ctx, d) {
     ctx.fillStyle = g;
     ctx.fill();
 
-    ctx.fillStyle = pal.c(30, 70, 40, 0.5);
-    // One hiking path per certification family, climbing from low on the slope to just under the ridge
-    for (const p of paths) {
-      if (p.layer !== i) continue;
-      ctx.fillStyle = p.cert.color;
-      let summit = null;
-      for (let x = p.x0; x < p.x0 + p.span; x += 6) {
-        const t = p.climbsRight ? (x - p.x0) / p.span : 1 - (x - p.x0) / p.span;
-        // Stay on the visible face of this row: a dot below the next row's ridge would be covered,
-        // and the leftover dots look like they sit on the foreground mountain
-        const top = ridge(i, x) + 4;
-        const bottom = i < layers - 1 ? ridge(i + 1, x) - 4 : H;
-        if (bottom - top < 3) continue;
-        const y = Math.min(top + 2 + 34 * (1 - t) + 5 * Math.sin(t * Math.PI * 2 * p.freq), bottom);
-        ctx.globalAlpha = 0.9 * Math.max(calm(x, y), 0.5);
+    for (const gl of glows) {
+      if (gl.layer !== i) continue;
+      ctx.strokeStyle = gl.color;
+      ctx.shadowColor = rgba(gl.color, 0.9);
+      ctx.shadowBlur = 12;
+      ctx.lineWidth = 2;
+      for (let x = gl.x0; x < gl.x0 + gl.span; x += 8) {
+        ctx.globalAlpha = 0.95 * Math.sin((Math.PI * (x + 4 - gl.x0)) / gl.span);
         ctx.beginPath();
-        ctx.arc(x, y, 1.5, 0, Math.PI * 2);
-        ctx.fill();
-        if (!summit || t > summit.t) summit = { x, y, t };
+        ctx.moveTo(x, ridge(i, x) + 1);
+        ctx.lineTo(x + 8, ridge(i, x + 8) + 1);
+        ctx.stroke();
       }
-      if (summit) {
-        ctx.shadowColor = rgba(p.cert.color, 0.9);
-        ctx.shadowBlur = 8;
-        ctx.beginPath();
-        ctx.arc(summit.x, summit.y, 3, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
+      ctx.shadowBlur = 0;
     }
     ctx.globalAlpha = 1;
 
@@ -132,4 +110,21 @@ export function drawMountains(ctx, d) {
   }
   resetCtx(ctx);
   vignette(ctx);
+}
+
+// Spread the families over the rows (all but the front one), the most-held first; a family's stretch
+// of ridgeline grows with its number of certifications
+function planRidgeGlows(d, rng, layers) {
+  const families = [...d.certs].sort((a, b) => (b.count ?? 1) - (a.count ?? 1));
+  const rows = Array.from({ length: layers - 1 }, () => []);
+  families.forEach((cert, f) => rows[f % rows.length].push(cert));
+  const glows = [];
+  rows.forEach((certs, layer) => {
+    const slotW = W / Math.max(1, certs.length);
+    certs.forEach((cert, k) => {
+      const span = slotW * Math.min(0.9, 0.4 + 0.12 * Math.sqrt(cert.count ?? 1));
+      glows.push({ layer, color: cert.color, span, x0: k * slotW + rng() * (slotW - span) });
+    });
+  });
+  return glows;
 }

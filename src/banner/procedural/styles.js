@@ -9,7 +9,7 @@ export const PROCEDURAL_STYLES = [
     id: 'mountains',
     name: 'Mountains',
     description:
-      'Mountain ranges at sunrise: more trails, more mountain rows; each certification family is a hiking path in its color.',
+      'Mountain ranges at sunrise: more trails, more mountain rows; each certification family lights up a ridgeline in its color.',
   },
   {
     id: 'topographic',

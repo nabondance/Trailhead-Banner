@@ -149,7 +149,7 @@
     },
     {
       "id": "procedural-mountains",
-      "description": "Mountains procedural background for a lower rank, fewer trails give fewer mountain rows",
+      "description": "Mountains procedural background for a lower rank: fewer trails give fewer mountain rows, the certification family lights a ridgeline",
       "username": "nvuillamy",
       "options": {
         "backgroundKind": "procedural",
