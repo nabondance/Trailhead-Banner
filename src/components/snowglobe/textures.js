@@ -754,6 +754,27 @@ function loadFont(family, url, descriptors) {
   return fontsReady[family];
 }
 
+/* Big backdrop text is placed from its alphabetic baseline: browsers agree on
+   it, while textBaseline 'top' sits lower on iPhone (WebKit measures from the
+   font's ascent, Chrome from the em box). 0.88 em is where Chrome's 'top'
+   put the baseline for Dela Gothic One, so desktop keeps the same layout. */
+const TOP_TO_BASELINE = 0.88;
+
+/* Right-aligned text with letter spacing, drawn glyph by glyph: canvas
+   letterSpacing is missing on some iPhone versions. Same layout as Chrome's
+   letterSpacing (the spacing follows every glyph, the last one included). */
+function fillSpacedTextRight(ctx, text, right, baseline, spacing) {
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+  const glyphs = [...text];
+  const widths = glyphs.map((g) => ctx.measureText(g).width);
+  let x = right - widths.reduce((sum, w) => sum + w + spacing, 0);
+  glyphs.forEach((g, i) => {
+    ctx.fillText(g, x, baseline);
+    x += widths[i] + spacing;
+  });
+}
+
 /* Seeded scene backdrop in the rewind style: #181818 base with flowing
    rank-colored curves, deterministic per username — same recipe as
    drawGeometricElements (seed = char codes, random via sin). Baked into
@@ -950,15 +971,12 @@ function makeBackdropTexture(username, rankTitle, year) {
     ctx.save();
     ctx.translate(W + 50, 50);
     ctx.rotate((22 * Math.PI) / 180);
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
     // same font + spacing ratio as drawYearSection (400px / -80px at 2160w)
     ctx.font = '200 150px "Dela Gothic One", "Arial Black", sans-serif';
-    ctx.letterSpacing = '-25px';
     ctx.fillStyle = '#2E9E5B';
-    ctx.fillText(String(year), 12, 12);
+    fillSpacedTextRight(ctx, String(year), 12, 12 + TOP_TO_BASELINE * 150, -25);
     ctx.fillStyle = '#FFFFFF';
-    ctx.fillText(String(year), 0, 0);
+    fillSpacedTextRight(ctx, String(year), 0, TOP_TO_BASELINE * 150, -25);
     ctx.restore();
   }
 
@@ -967,14 +985,15 @@ function makeBackdropTexture(username, rankTitle, year) {
   // so snapshots and video clips are share-ready without extra compositing
   ctx.save();
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
+  ctx.textBaseline = 'alphabetic';
   ctx.font = '400 60px "Dela Gothic One", "Arial Black", sans-serif';
+  const titleBaseline = TOP_TO_BASELINE * 60;
   ctx.fillStyle = '#2E9E5B';
-  ctx.fillText('Trailhead', 50, 55);
-  ctx.fillText('Rewind', 50, 110);
+  ctx.fillText('Trailhead', 50, 55 + titleBaseline);
+  ctx.fillText('Rewind', 50, 110 + titleBaseline);
   ctx.fillStyle = '#FFFFFF';
-  ctx.fillText('Trailhead', 45, 50);
-  ctx.fillText('Rewind', 45, 105);
+  ctx.fillText('Trailhead', 45, 50 + titleBaseline);
+  ctx.fillText('Rewind', 45, 105 + titleBaseline);
   ctx.restore();
 
   // discreet watermark pill, same design and placement as the banner/rewind
