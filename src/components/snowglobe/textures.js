@@ -252,6 +252,24 @@ function makeSnowTexture() {
 /* Username engraved in gold on the wooden base: gold-leaf gradient letters
    set in a dark groove (shadow above = inset, lit from above). The @ is
    drawn smaller than the name, like a signature flourish. */
+/* Text on the base is drawn several times larger than its layout size, so it
+   stays crisp on screen and in the 2160×2700 image export. Capped so a long
+   name never goes past the texture size every GPU supports. */
+const TEXT_RES = 4;
+const MAX_TEXT_TEXTURE = 4096;
+const textScale = (width, height) => Math.min(TEXT_RES, MAX_TEXT_TEXTURE / width, MAX_TEXT_TEXTURE / height);
+
+// sharp text on a curved surface seen at an angle: mipmaps + strong anisotropy
+function textTexture(canvas, aspect) {
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 16;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.userData.aspect = aspect;
+  return tex;
+}
+
 function makeEngravedNameTexture(username) {
   const canvas = document.createElement('canvas');
   // Great Vibes: flowing connected calligraphy with tall swashes
@@ -263,12 +281,17 @@ function makeEngravedNameTexture(username) {
   const atW = ctx.measureText('@').width;
   ctx.font = nameFont;
   const nameW = ctx.measureText(username).width;
-  canvas.width = Math.max(Math.ceil(atW + gap + nameW) + 100, 200);
-  canvas.height = 220;
+  // layout size (what the 3D engraving is sized from), then drawn at TEXT_RES
+  const width = Math.max(Math.ceil(atW + gap + nameW) + 100, 200);
+  const height = 220;
+  const scale = textScale(width, height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
   ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  const startX = (canvas.width - (atW + gap + nameW)) / 2;
+  const startX = (width - (atW + gap + nameW)) / 2;
   const drawLayer = (fillStyle, y) => {
     ctx.fillStyle = fillStyle;
     ctx.font = atFont;
@@ -284,10 +307,7 @@ function makeEngravedNameTexture(username) {
   gold.addColorStop(0.5, '#d4af37');
   gold.addColorStop(1, '#96751c');
   drawLayer(gold, 110);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.userData.aspect = canvas.width / canvas.height;
-  return tex;
+  return textTexture(canvas, width / height);
 }
 
 /* Maker's mark burned into the back of the wood (only seen when the globe
@@ -578,30 +598,32 @@ function makeWoodTexture({ username = '', years = 1 } = {}) {
 function makePlaqueTexture(text) {
   const canvas = document.createElement('canvas');
   let ctx = canvas.getContext('2d');
-  const font = '44px Anta, sans-serif';
+  const font = '48px Anta, sans-serif';
   ctx.font = font;
-  ctx.letterSpacing = '4px';
-  canvas.width = Math.ceil(ctx.measureText(text).width) + 40;
-  canvas.height = 72;
+  ctx.letterSpacing = '3px';
+  const width = Math.ceil(ctx.measureText(text).width) + 40;
+  const height = 72;
+  const scale = textScale(width, height);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
   ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
   ctx.font = font;
-  ctx.letterSpacing = '4px';
+  ctx.letterSpacing = '3px';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  // dark groove under the letters, then the gold fill
-  ctx.fillStyle = 'rgba(0,0,0,0.85)';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
-  const gold = ctx.createLinearGradient(0, 14, 0, 58);
-  gold.addColorStop(0, '#f1d58a');
-  gold.addColorStop(0.55, '#c9a24a');
-  gold.addColorStop(1, '#8a6a24');
+  // thin dark edge so the letters stand off the dark foot, then bright gold
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+  ctx.strokeText(text, width / 2, height / 2 + 1);
+  const gold = ctx.createLinearGradient(0, 16, 0, 56);
+  gold.addColorStop(0, '#fbe6a6');
+  gold.addColorStop(0.55, '#e2bf63');
+  gold.addColorStop(1, '#b38a35');
   ctx.fillStyle = gold;
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  tex.userData.aspect = canvas.width / canvas.height;
-  return tex;
+  ctx.fillText(text, width / 2, height / 2);
+  return textTexture(canvas, width / height);
 }
 
 /* MVP prize rosette, in the colors of the banner's MVP ribbon
