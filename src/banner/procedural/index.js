@@ -7,7 +7,7 @@ import { drawCurrents } from './currents.js';
 import { drawCells } from './cells.js';
 import { drawSky } from './sky.js';
 
-export { buildProceduralData } from './data.js';
+export { buildProceduralData, buildCompanyProceduralData } from './data.js';
 
 // Keys match the ids in styles.js
 const DRAWERS = {

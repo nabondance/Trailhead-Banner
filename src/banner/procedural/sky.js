@@ -55,7 +55,7 @@ export function drawSky(ctx, art) {
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  for (let i = 0; i < Math.min(art.badges, cap(4000)); i++) {
+  for (let i = 0; i < Math.min(art.badges, cap(2500)); i++) {
     const x = rng() * W;
     const y = rng() < 0.6 ? bandY(x) + gauss(rng) * 45 : rng() * H;
     const mag = rng() ** 3;
@@ -93,12 +93,15 @@ export function drawSky(ctx, art) {
 
   const place = makePlacer(rng, free, { spreadWeight: 1.2 });
 
-  for (const cert of art.certs) {
+  // Personal: one constellation per certification family. Company: one per certification (see constellations)
+  const groups = art.constellations ? art.constellations.slice(0, cap(20)) : art.certs;
+  for (const cert of groups) {
     const c = place(90, W - 90);
-    const count = Math.min(10, 3 + (cert.count ?? 2) + Math.floor(rng() * 2));
+    const count = cert.stars ? Math.min(cert.stars, 12) : Math.min(10, 3 + (cert.count ?? 2) + Math.floor(rng() * 2));
+    const spread = cert.stars ? Math.min(1, 0.35 + count * 0.1) : 1;
     const stars = Array.from({ length: count }, () => ({
-      x: clamp(c.x + (rng() - 0.5) * 170, 8, W - 8),
-      y: clamp(c.y + (rng() - 0.5) * 110, 8, H - 8),
+      x: clamp(c.x + (rng() - 0.5) * 170 * spread, 8, W - 8),
+      y: clamp(c.y + (rng() - 0.5) * 110 * spread, 8, H - 8),
     }));
     ctx.strokeStyle = rgba(cert.color, 0.6);
     ctx.lineWidth = 1.2;

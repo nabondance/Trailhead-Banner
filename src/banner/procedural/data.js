@@ -4,14 +4,15 @@ import { familyColor } from './color.js';
 /**
  * What every procedural style draws from.
  * @typedef {Object} ProceduralArt
- * @property {string} seed - Same seed, same background
+ * @property {string} seed - Same seed, same background: the username, or the team hash
  * @property {string|null} rank - Rank title, sets peak height in Mountains
  * @property {string} rankColor - Hex color the palette is built from
  * @property {number} badges
  * @property {number} superbadges
  * @property {number} trails
  * @property {Array<{product: string, count: number, color: string}>} certs - Active certifications grouped by product
- * @property {number} [limitScale] - Multiplies the element limits (default 1)
+ * @property {number} [limitScale] - Multiplies the element limits (default 1); company banners grow it with team size
+ * @property {Array<{color: string, stars: number}>} [constellations] - Company banners: one per certification for Night Sky
  */
 
 const RANK_ORDER = [
@@ -59,5 +60,35 @@ export function buildProceduralData(username, data = {}) {
     superbadges: badgesData?.trailheadStats?.superbadgeCount ?? superbadgesData?.trailheadStats?.superbadgeCount ?? 0,
     trails: rankData?.completedTrailCount ?? 0,
     certs: certFamilies(certificationsData?.certifications ?? []),
+  };
+}
+
+// A team has no rank of its own: the art takes the rank most teammates hold (ties go to the higher rank)
+// and is seeded by the team hash, so the same team always gets the same background
+/** @returns {ProceduralArt} */
+export function buildCompanyProceduralData(aggregated = {}, teamHash = 'company') {
+  const members = aggregated.perUserData ?? [];
+  const certifications = aggregated.certificationsData?.certifications ?? [];
+  const rankCounts = new Map();
+  for (const { rank } of members) {
+    if (rank) rankCounts.set(rank, (rankCounts.get(rank) || 0) + 1);
+  }
+  const [rank = null] = [...rankCounts].sort((a, b) => b[1] - a[1] || rankTier(b[0]) - rankTier(a[0]))[0] ?? [];
+  return {
+    seed: teamHash,
+    rank,
+    rankColor: getRankAccentColor(rank),
+    badges: aggregated.counters?.badge ?? 0,
+    superbadges: aggregated.counters?.superbadge ?? 0,
+    // Mountains adds a row per 20 trails; for a team, one row per teammate reads better
+    trails: members.length * 20,
+    // Team totals outgrow one person's limits: grow them slowly, and stop at 4 (8 teammates) so big teams
+    // don't become a solid wall and Cells/Currents stay under ~200 ms
+    limitScale: Math.min(4, 1 + Math.log2(Math.max(1, members.length))),
+    certs: certFamilies(certifications),
+    constellations: certifications
+      .filter((c) => !c.isRetired && c.activeHolderCount > 0)
+      .map((c) => ({ color: familyColor(c.product || 'Other'), stars: c.activeHolderCount }))
+      .sort((a, b) => b.stars - a.stars),
   };
 }

@@ -5,6 +5,7 @@ import * as CompanyLogo from '../components/companyLogo.js';
 import * as CompanyAgentblazer from '../components/companyAgentblazer.js';
 import * as CompanySfdxHardisBadge from '../components/companySfdxHardisBadge.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
+import { buildCompanyProceduralData } from '../procedural/index.js';
 
 /**
  * Company Banner Renderer
@@ -16,7 +17,7 @@ import { BANNER_SIZES } from '../bannerSizes.js';
  * Bottom area: Certification grid with optional ×N count badges
  */
 
-const { width: CANVAS_WIDTH, height: CANVAS_HEIGHT, fit: BACKGROUND_FIT } = BANNER_SIZES.company;
+const { width: CANVAS_WIDTH, height: CANVAS_HEIGHT, fit: BACKGROUND_FIT, fadeZones: FADE_ZONES } = BANNER_SIZES.company;
 const TOP_PART_RATIO = 1 / 4; // top bar used for agentblazer/superbadge sizing
 const BOTTOM_PART_RATIO = 3 / 4; // cert area
 
@@ -63,9 +64,10 @@ function buildSuperbadgeData(companySuperbadges, options) {
  *
  * @param {Object} aggregated - Output from companyDataUtils.aggregateCompanyData()
  * @param {Object} options - Generation options
+ * @param {string} [teamHash] - Stable team identifier, seeds the procedural background
  * @returns {Promise<Object>} { bannerUrl, warnings, hash, timings }
  */
-async function generateCompanyBanner(aggregated, options = {}) {
+async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const startTime = Date.now();
   const warnings = [];
   const timings = {};
@@ -95,7 +97,12 @@ async function generateCompanyBanner(aggregated, options = {}) {
   const certifYPosition = CERT_TOP_Y; // where the cert grid starts (= logo slot bottom)
   const [backgroundPrep, companyLogoPrep, companyAgentblazerPrep, companySfdxHardisPrep, watermarkPrep] =
     await Promise.all([
-      Background.prepareBackground(options),
+      Background.prepareBackground(
+        options,
+        options.backgroundKind === 'procedural'
+          ? { proceduralArt: buildCompanyProceduralData(aggregated, teamHash) }
+          : {}
+      ),
       CompanyLogo.prepareCompanyLogo(options, certifYPosition, LOGO_SLOT_WIDTH),
       CompanyAgentblazer.prepareCompanyAgentblazer(aggregated.agentblazer, options, AGENTBLAZER_LOGO_HEIGHT),
       CompanySfdxHardisBadge.prepareCompanySfdxHardisBadge(aggregated.sfdxHardis, options, AGENTBLAZER_LOGO_HEIGHT),
@@ -174,7 +181,10 @@ async function generateCompanyBanner(aggregated, options = {}) {
   // ============================================================
 
   // 1. Background
-  await Background.renderBackground(ctx, backgroundPrep, CANVAS_WIDTH, CANVAS_HEIGHT, { fit: BACKGROUND_FIT });
+  await Background.renderBackground(ctx, backgroundPrep, CANVAS_WIDTH, CANVAS_HEIGHT, {
+    fit: BACKGROUND_FIT,
+    fadeZones: FADE_ZONES,
+  });
 
   // 2. Company Logo (top-left, same slot as rank logo)
   await CompanyLogo.renderCompanyLogo(ctx, companyLogoPrep, 0, 0);
