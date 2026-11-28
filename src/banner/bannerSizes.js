@@ -17,7 +17,17 @@ export const BANNER_SIZES = {
       { x0: 1425, y0: 368, x1: 1584, y1: 396, w: 0.6 },
     ],
   },
-  company: { width: 1128, height: 191, fit: 'cover' }, // LinkedIn company page header
+  // LinkedIn company page header: logo, counters and superbadges top bar, watermark.
+  // Its fadeZones only apply to Mountains: the other styles spread over the whole short canvas (companyBanner.js)
+  company: {
+    width: 1128,
+    height: 191,
+    fit: 'cover',
+    fadeZones: [
+      { x0: 0, y0: 0, x1: 1128, y1: 54, w: 0.75 },
+      { x0: 1030, y0: 172, x1: 1128, y1: 191, w: 0.6 },
+    ],
+  },
 };
 
 /**

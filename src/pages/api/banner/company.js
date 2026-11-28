@@ -201,7 +201,9 @@ export default async function handler(req, res) {
 
     // Generate banner
     timings.start('image_generation');
-    const result = await generateCompanyBanner(aggregated, options);
+    // Lowercased and from every requested name, so a teammate failing to load on one run doesn't change the art
+    const backgroundSeed = buildTeamHash(usernames.map((u) => u.toLowerCase()));
+    const result = await generateCompanyBanner(aggregated, options, backgroundSeed);
     timings.end('image_generation');
     timings.add('image_generation_breakdown', result.timings);
 
