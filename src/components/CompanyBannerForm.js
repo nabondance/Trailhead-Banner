@@ -20,6 +20,7 @@ import DragAndDropCounterSelector from './DragAndDropCounterSelector';
 import ImageCropEditor from './ImageCropEditor';
 import BackgroundPreview from './BackgroundPreview';
 import OptionsToggle from './OptionsToggle';
+import BannerReveal from './BannerReveal';
 import { BANNER_SIZES } from '../banner/bannerSizes';
 import { getCroppedImage, resizeImageForPayload } from '../utils/cropUtils';
 import { extractUsernameFromUrl } from '../utils/usernameValidation';
@@ -940,14 +941,18 @@ const CompanyBannerForm = () => {
       {/* Result */}
       {resultImageUrl && (
         <div className='image-container'>
-          {/* eslint-disable-next-line @next/next/no-img-element -- data URL, next/image cannot optimize it */}
-          <img
-            src={resultImageUrl}
-            alt='Company Banner'
-            className='generated-image'
-            onClick={() => setFullscreenImage(resultImageUrl)}
-            style={{ cursor: 'pointer' }}
-          />
+          <BannerReveal>
+            {/* eslint-disable-next-line @next/next/no-img-element -- data URL, next/image cannot optimize it */}
+            <img
+              src={resultImageUrl}
+              alt='Company Banner'
+              className='generated-image'
+              width={BANNER_SIZES.company.width}
+              height={BANNER_SIZES.company.height}
+              onClick={() => setFullscreenImage(resultImageUrl)}
+              style={{ cursor: 'pointer' }}
+            />
+          </BannerReveal>
           <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', marginTop: '10px' }}>
             <a
               href={resultImageUrl}
