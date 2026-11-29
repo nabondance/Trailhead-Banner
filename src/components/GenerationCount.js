@@ -129,6 +129,8 @@ const GenerationCount = forwardRef(
         latestUpdate.current++;
         clearTimeout(retryTimer.current);
         clearTimeout(yearRefetchTimer.current);
+        // a remount must start free, or a stale timer id would drop every broadcast
+        yearRefetchTimer.current = null;
         supabase.removeChannel(channel);
         document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('online', onOnline);
