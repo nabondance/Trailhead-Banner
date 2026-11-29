@@ -12,6 +12,7 @@ import { enforceRateLimit } from '../../../utils/rateLimit';
 import SupabaseUtils from '../../../utils/supabaseUtils';
 import { buildProceduralData } from '../../../banner/procedural/data.js';
 import { getCertificationFileName, getImage } from '../../../utils/cacheUtils';
+import { blobExists } from '../../../utils/blobUtils';
 import { getStampFileName } from '../../../utils/stampUtils';
 import { REWIND_LINK_USERNAME } from '../../../utils/usernameValidation';
 import { REWIND_YEAR as YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
@@ -45,7 +46,12 @@ async function cachedArtworkPath(logoUrl, folder) {
   if (!logoUrl || (folder !== 'certifications' && folder !== 'stamps')) return null;
   try {
     const file = folder === 'certifications' ? getCertificationFileName(logoUrl) : getStampFileName(logoUrl);
-    await getImage(logoUrl, folder);
+    const { cacheHit } = await getImage(logoUrl, folder);
+    // a fresh download is saved to the cache best-effort: make sure it
+    // landed, or the proxy path would 404 and the item silently go missing
+    if (!cacheHit && !(await blobExists(file, folder))) {
+      throw new Error('artwork downloaded but not cached');
+    }
     return `/api/snowglobe/image-proxy?folder=${folder}&file=${encodeURIComponent(file)}`;
   } catch (error) {
     console.error(`[Snowglobe] Artwork unavailable for ${logoUrl}:`, error.message);

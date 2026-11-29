@@ -18,6 +18,19 @@ export const uploadImage = async (fileBuffer, fileName, folder = 'images') => {
   }
 };
 
+/**
+ * Whether a file is in the Blob store (metadata lookup, no download).
+ * @returns {Promise<boolean>}
+ */
+export const blobExists = async (fileName, folder = 'images') => {
+  try {
+    await head(`${folder}/${fileName}`);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 export const downloadImage = async (fileName, folder = 'images', options = {}) => {
   try {
     const filePath = `${BLOB_BASE_URL}/${folder}/${fileName}`;
