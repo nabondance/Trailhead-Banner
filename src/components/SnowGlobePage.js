@@ -289,6 +289,8 @@ export default function SnowGlobePage({
 
   const inputRef = useRef(null);
   const makeAnother = () => {
+    // back to the form's address: the globe below stays until another is built
+    window.history.replaceState(null, '', '/rewind');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     inputRef.current?.focus({ preventScroll: true });
   };
@@ -297,7 +299,8 @@ export default function SnowGlobePage({
     setLoading(true);
     setError('');
     setActionStatus('');
-    setData(null);
+    // the current globe stays until the new one arrives: a typo or an unknown
+    // profile only shows the error, the globe on screen remains
     setGlobeReady(false);
     glRef.current = null;
     try {
