@@ -373,6 +373,32 @@ class SupabaseUtils {
     }
   }
 
+  /**
+   * Whether a snow globe was saved for this user in the last few minutes, so
+   * a quick rebuild (or a personal link opened right after building) does not
+   * count as another Rewind. Errs on false: a failed check still saves.
+   */
+  static async hasRecentSnowglobe(username, year, minutes) {
+    if (!supabase) return false;
+    try {
+      const since = new Date(Date.now() - minutes * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from('rewinds')
+        .select('id')
+        .eq('th_username', username)
+        .eq('year', year)
+        .eq('source_env', SERVER_ENV)
+        .not('globe_data', 'is', null)
+        .gte('created_at', since)
+        .limit(1);
+      if (error) throw error;
+      return data.length > 0;
+    } catch (error) {
+      console.error('Error checking recent snow globe:', error.message);
+      return false;
+    }
+  }
+
   static async updateCompanyBannerCounter(company_data) {
     if (!supabase) {
       console.log('[Supabase] Credentials not configured, skipping company banner counter update.');

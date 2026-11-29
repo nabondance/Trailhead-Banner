@@ -17,6 +17,7 @@ import { REWIND_LINK_USERNAME } from '../../../utils/usernameValidation';
 import { REWIND_YEAR as YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
+const SAVE_AGAIN_AFTER_MINUTES = 10;
 
 /* Progress (0..1) from the current Trailhead rank toward the next one. A rank
    needs both its points and its badges, so progress is the lesser of the two.
@@ -207,11 +208,14 @@ export default async function handler(req, res) {
       },
     };
 
-    // Each globe counts as one 2026 Rewind and is saved for the personal link
+    // Each globe counts as one 2026 Rewind and is saved for the personal link,
+    // at most once per user per 10 minutes: a quick rebuild, or the link
+    // opened before the first save finished, is not counted again
     // (non-blocking: waitUntil keeps the function alive after the response so
     // the insert can finish)
-    waitUntil(
-      SupabaseUtils.recordSnowglobeRewind({
+    const recordGlobe = async () => {
+      if (await SupabaseUtils.hasRecentSnowglobe(username, year, SAVE_AGAIN_AFTER_MINUTES)) return;
+      await SupabaseUtils.recordSnowglobeRewind({
         th_username: username,
         year,
         processing_time_ms: Date.now() - startedAt,
@@ -221,7 +225,10 @@ export default async function handler(req, res) {
         achievements: achievements.map(({ type, name }) => ({ type, name: name || null })),
         agentblazer: agentblazer || null,
         globe,
-      }).catch((error) => {
+      });
+    };
+    waitUntil(
+      recordGlobe().catch((error) => {
         console.error('Error recording snow globe rewind:', error.message);
       })
     );
