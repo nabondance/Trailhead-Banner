@@ -136,8 +136,21 @@ function recordMediaRecorder(source, mimeType) {
       clearInterval(painter);
       reject(new Error(`Recorder error: ${e.error?.message || 'unknown'}`));
     };
+    // a background tab stops painting: stop now rather than save frozen frames
+    let hiddenStop = false;
+    const onVisibility = () => {
+      if (!document.hidden || recorder.state === 'inactive') return;
+      hiddenStop = true;
+      recorder.stop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     recorder.onstop = () => {
       clearInterval(painter);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (hiddenStop) {
+        reject(hiddenTabError());
+        return;
+      }
       const blob = new Blob(chunks, { type: mimeType.split(';')[0] });
       if (blob.size === 0) {
         reject(document.hidden ? hiddenTabError() : new Error('Empty file — captureStream delivered no frames'));
