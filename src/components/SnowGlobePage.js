@@ -350,7 +350,7 @@ export default function SnowGlobePage({
 
   const loadGlobe = async (e) => {
     e.preventDefault();
-    if (loading) return;
+    if (loading || busy) return;
 
     // same handling as the banner form: a profile URL, or text pasted from
     // the Trailhead app with the URL in it, gives the username; the name is
@@ -575,7 +575,7 @@ export default function SnowGlobePage({
               data-lpignore='true'
             />
           </div>
-          <button type='submit' className='button submit-button' disabled={loading}>
+          <button type='submit' className='button submit-button' disabled={loading || !!busy}>
             {loading ? 'Shoveling snow…' : 'Let it snow ❄️'}
           </button>
         </form>
@@ -695,7 +695,8 @@ export default function SnowGlobePage({
       )}
 
       {/* on the form: back up to the (now empty) field for another username */}
-      {!isLink && data && !loading && (
+      {/* hidden while an image or a video is being made from this globe */}
+      {!isLink && data && !loading && !busy && (
         <div className='snowglobe-actions snowglobe-make-own'>
           <button type='button' className='button submit-button' onClick={makeAnother}>
             Make another globe ❄️
