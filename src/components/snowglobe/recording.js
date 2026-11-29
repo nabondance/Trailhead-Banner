@@ -91,6 +91,9 @@ async function recordWebCodecs(source) {
   try {
     const start = performance.now();
     for (let elapsed = 0; elapsed < durationMs && !encodeError; elapsed = performance.now() - start) {
+      // a background tab stops painting the globe: the clip would be a few
+      // frozen frames, so stop instead of saving it
+      if (document.hidden) throw hiddenTabError();
       tick();
       const frame = new VideoFrame(mirror, { timestamp: Math.round(elapsed * 1000), duration: frameMs * 1000 });
       encoder.encode(frame, { keyFrame: totalFrames % (FPS * 2) === 0 });
@@ -137,13 +140,7 @@ function recordMediaRecorder(source, mimeType) {
       clearInterval(painter);
       const blob = new Blob(chunks, { type: mimeType.split(';')[0] });
       if (blob.size === 0) {
-        reject(
-          new Error(
-            document.hidden
-              ? 'Empty file — the page was in a background tab, so no frames were painted'
-              : 'Empty file — captureStream delivered no frames'
-          )
-        );
+        reject(document.hidden ? hiddenTabError() : new Error('Empty file — captureStream delivered no frames'));
         return;
       }
       resolve({
@@ -158,6 +155,13 @@ function recordMediaRecorder(source, mimeType) {
   });
 }
 
+/* The page went to a background tab mid-recording */
+function hiddenTabError() {
+  const error = new Error('The page was in a background tab, so the globe stopped painting');
+  error.hiddenTab = true;
+  return error;
+}
+
 /* Auto-pick the best available path */
 async function recordGlobeVideo(source) {
   const support = videoSupport();
@@ -165,7 +169,8 @@ async function recordGlobeVideo(source) {
     try {
       return await recordWebCodecs(source);
     } catch (error) {
-      if (!support.mediaRecorderType) throw error;
+      // the other recorder can't do better while the tab is hidden
+      if (!support.mediaRecorderType || error.hiddenTab) throw error;
       console.warn('[Snowglobe] WebCodecs recording failed, falling back to MediaRecorder:', error.message);
     }
   }

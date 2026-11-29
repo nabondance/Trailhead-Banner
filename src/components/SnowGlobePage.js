@@ -492,8 +492,12 @@ export default function SnowGlobePage({
       const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
       downloadBlob(blob, `snowglobe-${data.username}-${YEAR}.${ext}`);
       setActionStatus('Video saved ❄️');
-    } catch {
-      setActionStatus('Video recording failed, please try again.');
+    } catch (error) {
+      setActionStatus(
+        error?.hiddenTab
+          ? 'Keep this tab open while the video records, then try again.'
+          : 'Video recording failed, please try again.'
+      );
     } finally {
       clearTimeout(shakeTimer);
       setBusy('');
