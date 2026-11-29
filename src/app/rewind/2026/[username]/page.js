@@ -2,9 +2,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import SnowGlobePage from '../../../../components/SnowGlobePage';
 import SupabaseUtils from '../../../../utils/supabaseUtils';
 import { REWIND_YEAR, isRewindOpen } from '../../../../utils/rewindPeriod';
-
-// same characters the form keeps from a typed username
-const USERNAME_PATTERN = /^[a-z0-9._-]{1,64}$/;
+import { REWIND_LINK_USERNAME } from '../../../../utils/usernameValidation';
 
 async function linkUsername(params) {
   const { username } = await params;
@@ -53,7 +51,7 @@ export async function generateMetadata({ params }) {
 export default async function PersonalRewind({ params }) {
   const raw = await linkUsername(params);
   const username = raw.toLowerCase();
-  if (!USERNAME_PATTERN.test(username)) notFound();
+  if (!REWIND_LINK_USERNAME.test(username)) notFound();
   if (username !== raw) permanentRedirect(`/rewind/${REWIND_YEAR}/${username}`);
 
   const { globe, failed } = await SupabaseUtils.getSavedSnowglobe(username, REWIND_YEAR);

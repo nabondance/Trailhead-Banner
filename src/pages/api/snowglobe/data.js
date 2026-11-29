@@ -13,6 +13,7 @@ import SupabaseUtils from '../../../utils/supabaseUtils';
 import { buildProceduralData } from '../../../banner/procedural/data.js';
 import { getCertificationFileName, getImage } from '../../../utils/cacheUtils';
 import { getStampFileName } from '../../../utils/stampUtils';
+import { REWIND_LINK_USERNAME } from '../../../utils/usernameValidation';
 import { REWIND_YEAR as YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
@@ -78,6 +79,9 @@ export default async function handler(req, res) {
   }
   // lowercase, like the form sends it: the personal link looks globes up by it
   const username = rawUsername.trim().toLowerCase();
+  if (!REWIND_LINK_USERNAME.test(username)) {
+    return res.status(400).json({ error: 'Invalid username', validationError: true });
+  }
 
   const usernameValidation = await validateUsername(username);
   if (!usernameValidation.valid) {

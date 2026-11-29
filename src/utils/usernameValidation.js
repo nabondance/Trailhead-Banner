@@ -55,3 +55,8 @@ export const validateUsernameWithApi = async (username) => {
     };
   }
 };
+
+// Usernames a Rewind personal link can carry (/rewind/2026/<username>):
+// lowercase letters, digits, dot, underscore and dash. The API only saves
+// globes under names that pass, so every saved globe has a working link.
+export const REWIND_LINK_USERNAME = /^[a-z0-9._-]{1,64}$/;
