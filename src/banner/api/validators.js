@@ -52,10 +52,12 @@ export async function validateUsername(username) {
     } else {
       result = { valid: true, state: 'ok', message: 'Username is valid' };
       // Same entry performQueriesWithCache reads, so the banner's rank fetch that follows is a cache hit
-      await RedisCacheUtils.setSlidingCachedQuery(
-        RedisCacheUtils.generateCacheKey(username, RANK_QUERY.query, variables),
-        { data: responseData, status: response.status, statusText: response.statusText, headers: response.headers }
-      );
+      RedisCacheUtils.setSlidingCachedQuery(RedisCacheUtils.generateCacheKey(username, RANK_QUERY.query, variables), {
+        data: responseData,
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+      }).catch(() => {});
     }
   } catch (error) {
     console.error('Error validating username:', error);
