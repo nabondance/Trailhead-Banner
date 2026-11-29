@@ -40,7 +40,6 @@ function rankProgress(stats) {
     part(stats.earnedBadgesCount, current?.requiredBadgesCount, next.requiredBadgesCount)
   );
 }
-const RANK_NAME_PATTERN = /^[a-z0-9-]+\.png$/;
 
 /* Puts a certification or stamp logo in the Blob cache (from the URL Trailhead
    gave us, so it can be trusted) and returns the read-only proxy path the

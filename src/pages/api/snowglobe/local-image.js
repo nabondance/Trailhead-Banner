@@ -1,7 +1,10 @@
+import fs from 'fs';
+import path from 'path';
 import { getLocal } from '../../../utils/cacheUtils';
+import { enforceRateLimit } from '../../../utils/rateLimit';
+import { AGENTBLAZER_NAMES, RANK_NAME_PATTERN } from '../../../utils/snowglobeArtwork';
 
-const AGENTBLAZER_NAMES = new Set(['Champion.png', 'Innovator.png', 'Legend.png']);
-const RANK_NAME_PATTERN = /^[a-z0-9-]+\.png$/;
+const LOGOS_DIR = path.join(process.cwd(), 'src/assets/logos');
 
 /**
  * Serves repo-stored artwork (high-res first) for ranks and Agentblazer
@@ -24,18 +27,28 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Invalid year' });
   }
 
-  const yearFilter = type === 'Agentblazer' && year ? year : undefined;
-  const attempts = [
-    ...(yearFilter
-      ? [() => getLocal(name, type, 'high', yearFilter), () => getLocal(name, type, 'normal', yearFilter)]
-      : []),
-    () => getLocal(name, type, 'high'),
-    () => getLocal(name, type, 'normal'),
-  ];
+  if (!(await enforceRateLimit(req, res, 'snowglobeImage'))) return;
 
-  for (const attempt of attempts) {
+  // Agentblazer art can differ by year (a folder per year); without one, the
+  // current art is used. Only existing files are read, so a missing year
+  // folder or high-res file doesn't log a read error on every request.
+  const yearFilter = type === 'Agentblazer' && year ? year : undefined;
+  const variants = [
+    ...(yearFilter
+      ? [
+          ['high', yearFilter],
+          ['normal', yearFilter],
+        ]
+      : []),
+    ['high', undefined],
+    ['normal', undefined],
+  ].filter(([resolution, filter]) =>
+    fs.existsSync(path.join(LOGOS_DIR, type, filter || '', resolution === 'high' ? 'high-res' : '', name))
+  );
+
+  for (const [resolution, filter] of variants) {
     try {
-      const buffer = await attempt();
+      const buffer = await getLocal(name, type, resolution, filter);
       res.setHeader('Content-Type', 'image/png');
       res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
       return res.status(200).send(buffer);
