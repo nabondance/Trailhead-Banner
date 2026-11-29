@@ -46,7 +46,7 @@ function rankProgress(stats) {
    browser loads it from. null when the artwork can't be fetched: the item is
    left out of the globe. */
 async function cachedArtworkPath(logoUrl, folder) {
-  if (!logoUrl || (folder !== 'certifications' && folder !== 'stamps')) return null;
+  if (folder !== 'certifications' && folder !== 'stamps') return null;
   try {
     const file = folder === 'certifications' ? getCertificationFileName(logoUrl) : getStampFileName(logoUrl);
     const { cacheHit } = await getImage(logoUrl, folder);
@@ -115,7 +115,7 @@ export default async function handler(req, res) {
       {
         name: 'GET_TRAILHEAD_BADGES_SUPERBADGE',
         query: superbadges.query,
-        variables: superbadges.buildVariables(username, {}),
+        variables: superbadges.buildVariables(username, { count: 1 }), // only the count is read
         url: superbadges.url,
         optional: true,
       },
@@ -129,7 +129,7 @@ export default async function handler(req, res) {
         optional: true,
       },
     ];
-    const { responseMap } = await fetchUserData(queries, username);
+    const { responseMap, failedQueries } = await fetchUserData(queries, username);
 
     // Trailhead can answer 200 with only an error inside (rate limit, service
     // unavailable): that is not "nothing earned". Build nothing rather than
@@ -166,21 +166,19 @@ export default async function handler(req, res) {
       .map((date) => new Date(date).getUTCFullYear())
       .filter((y) => Number.isFinite(y) && y >= 2010 && y <= year);
     const firstAchievementYear = achievementYears.length ? Math.min(...achievementYears) : null;
-    const fetched = await Promise.all(
-      getCombinedAchievements(yearlyData)
-        .slice(0, MAX_ITEMS)
-        .map(async (a) => ({
-          type: a.type,
-          name: a.name,
-          logoUrl: a.logoUrl ? await cachedArtworkPath(a.logoUrl, a.folder) : null,
-          failed: !!a.logoUrl, // until its artwork is in the cache
-        }))
-    );
-    const achievements = fetched.filter((a) => a.logoUrl).map(({ type, name, logoUrl }) => ({ type, name, logoUrl }));
-    // some artwork could not be fetched (Trailhead or the cache briefly
-    // down): show what loaded, but don't save this incomplete globe. An item
-    // Trailhead gives no logo for is simply left out, and doesn't block saving.
-    const artworkMissing = fetched.some((a) => a.failed && !a.logoUrl);
+    // items Trailhead gives no logo for are left out
+    const items = getCombinedAchievements(yearlyData)
+      .filter((a) => a.logoUrl)
+      .slice(0, MAX_ITEMS);
+    const achievements = (
+      await Promise.all(
+        items.map(async (a) => ({ type: a.type, name: a.name, logoUrl: await cachedArtworkPath(a.logoUrl, a.folder) }))
+      )
+    ).filter((a) => a.logoUrl);
+    // Shown either way, but saved only when complete: a logo or the superbadge
+    // count that failed to load (Trailhead or the cache briefly down) would
+    // otherwise stay missing on the personal link
+    const complete = achievements.length === items.length && !failedQueries.includes('GET_TRAILHEAD_BADGES_SUPERBADGE');
 
     // Agentblazer rank earned that year tumbles with the rest — artwork comes
     // from the repo (the API's imageUrl is an HTML page, not an image)
@@ -248,7 +246,7 @@ export default async function handler(req, res) {
     // (non-blocking: waitUntil keeps the function alive after the response so
     // the insert can finish)
     const recordGlobe = async () => {
-      if (artworkMissing) return;
+      if (!complete) return;
       if (await SupabaseUtils.hasRecentSnowglobe(username, year, SAVE_AGAIN_AFTER_MINUTES)) return;
       await SupabaseUtils.recordSnowglobeRewind({
         th_username: username,
