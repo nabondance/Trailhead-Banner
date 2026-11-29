@@ -104,8 +104,8 @@ function downloadBlob(blob, fileName) {
 
 /* Globes built from the form in this browser (stored in the browser only):
    on its own personal link the owner gets the decoded block, the sharing
-   actions and a rebuild, which visitors don't. It never changes the globe,
-   which always comes from the API. */
+   actions and a Make another globe button, which visitors don't. It never
+   changes the globe, which always comes from the API. */
 const OWN_KEY = 'thb-rewind-own';
 function readOwn() {
   try {

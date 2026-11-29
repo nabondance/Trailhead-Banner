@@ -220,7 +220,7 @@ export default async function handler(req, res) {
       },
       // night sky constellations: active certifications grouped by product
       // (all-time, expired and retired left out), each in its family color
-      certFamilies: buildProceduralData(username, { certificationsData }).certs,
+      certFamilies: certFamilies(certificationsData.certifications ?? []),
       // MVP ribbon around the base
       isMvp: responseMap.GET_MVP_STATUS?.data?.data?.profileData?.isMvp === true,
       // aurora: achievements per month of the Rewind year (Jan..Dec)

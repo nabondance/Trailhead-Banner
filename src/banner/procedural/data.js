@@ -34,7 +34,7 @@ export const rankTier = (rank) =>
   RANK_ORDER.includes(rank) ? RANK_ORDER.indexOf(rank) / (RANK_ORDER.length - 1) : 0.5;
 
 // One entry per product family, so 70 certifications stay readable
-function certFamilies(certs) {
+export function certFamilies(certs) {
   const byProduct = new Map();
   for (const c of certs) {
     if (c.status?.expired || c.status?.title === 'Retired') continue;
