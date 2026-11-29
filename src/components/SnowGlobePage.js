@@ -289,7 +289,13 @@ export default function SnowGlobePage({
 
   const inputRef = useRef(null);
   const makeAnother = () => {
-    // back to the form's address: the globe below stays until another is built
+    // back to the empty form: the previous globe and its link go away, so
+    // nothing on the page belongs to someone else's name
+    setData(null);
+    setGlobeReady(false);
+    setError('');
+    setActionStatus('');
+    glRef.current = null;
     window.history.replaceState(null, '', '/rewind');
     window.scrollTo({ top: 0, behavior: 'smooth' });
     inputRef.current?.focus({ preventScroll: true });
