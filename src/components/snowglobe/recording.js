@@ -82,18 +82,29 @@ async function recordWebCodecs(source) {
   });
   encoder.configure({ codec, width: mirror.width, height: mirror.height, bitrate: BITRATE, framerate: FPS });
 
-  const totalFrames = RECORD_SECONDS * FPS;
-  for (let i = 0; i < totalFrames && !encodeError; i++) {
-    tick();
-    const frame = new VideoFrame(mirror, { timestamp: (i * 1e6) / FPS, duration: 1e6 / FPS });
-    encoder.encode(frame, { keyFrame: i % (FPS * 2) === 0 });
-    frame.close();
-    await sleep(1000 / FPS);
+  // Frames are stamped with the real time they were captured and paced
+  // against the clock, so the clip plays at real speed even on a phone where
+  // drawing and encoding a frame takes a good part of its 33 ms
+  const frameMs = 1000 / FPS;
+  const durationMs = RECORD_SECONDS * 1000;
+  let totalFrames = 0;
+  try {
+    const start = performance.now();
+    for (let elapsed = 0; elapsed < durationMs && !encodeError; elapsed = performance.now() - start) {
+      tick();
+      const frame = new VideoFrame(mirror, { timestamp: Math.round(elapsed * 1000), duration: frameMs * 1000 });
+      encoder.encode(frame, { keyFrame: totalFrames % (FPS * 2) === 0 });
+      frame.close();
+      totalFrames++;
+      await sleep(Math.max(0, start + totalFrames * frameMs - performance.now()));
+    }
+    if (encodeError) throw encodeError;
+    await encoder.flush();
+    muxer.finalize();
+  } finally {
+    // a failed recording must not leave the (hardware) encoder open
+    if (encoder.state !== 'closed') encoder.close();
   }
-  if (encodeError) throw encodeError;
-  await encoder.flush();
-  muxer.finalize();
-  encoder.close();
   return {
     blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }),
     detail: `${codec} ${mirror.width}×${mirror.height} ${totalFrames}f via WebCodecs+mp4-muxer`,
