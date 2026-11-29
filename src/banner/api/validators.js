@@ -1,13 +1,14 @@
 import axios from 'axios';
-import GET_TRAILBLAZER_RANK from '../../graphql/queries/getTrailblazerRank.js';
 import RedisCacheUtils from '../../utils/redisCacheUtils.js';
+import { QUERY_MAP } from './queryBuilder.js';
 
 const VALIDATION_CACHE_TTL = 3600; // 1 hour
-const TRAILHEAD_GRAPHQL_ENDPOINT = 'https://profile.api.trailhead.com/graphql';
+const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
 
 /**
  * Validate username against the Trailhead GraphQL API, with Redis caching.
  * Cache key: validation:{username}, TTL: 1h (only on valid results).
+ * A valid profile's rank response also seeds the GET_TRAILBLAZER_RANK query cache.
  *
  * @param {string} username
  * @returns {Promise<{valid: boolean, state: string, message: string}>}
@@ -27,9 +28,10 @@ export async function validateUsername(username) {
 
   let result;
   try {
+    const variables = RANK_QUERY.buildVariables(username, {});
     const response = await axios.post(
-      TRAILHEAD_GRAPHQL_ENDPOINT,
-      { query: GET_TRAILBLAZER_RANK, variables: { slug: username, hasSlug: true } },
+      RANK_QUERY.url,
+      { query: RANK_QUERY.query, variables },
       { headers: { 'Content-Type': 'application/json' } }
     );
 
@@ -49,6 +51,11 @@ export async function validateUsername(username) {
       };
     } else {
       result = { valid: true, state: 'ok', message: 'Username is valid' };
+      // Same entry performQueriesWithCache reads, so the banner's rank fetch that follows is a cache hit
+      await RedisCacheUtils.setSlidingCachedQuery(
+        RedisCacheUtils.generateCacheKey(username, RANK_QUERY.query, variables),
+        { data: responseData, status: response.status, statusText: response.statusText, headers: response.headers }
+      );
     }
   } catch (error) {
     console.error('Error validating username:', error);
