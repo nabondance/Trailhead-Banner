@@ -25,7 +25,19 @@ function validateYear(year) {
   return { valid: true };
 }
 
+/* The Rewind poster is switched off: the 2026 Rewind is the snow globe
+   (/api/snowglobe/data). The code stays for a possible later edition; set
+   to true to bring the poster back. */
+const POSTER_ENABLED = false;
+
 export default async function handler(req, res) {
+  if (!POSTER_ENABLED) {
+    return res.status(410).json({
+      error: 'Rewind poster retired',
+      message: 'Trailhead Rewind is now a snow globe: https://thb.nabondance.me/rewind',
+    });
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({
       error: 'Method not allowed',
