@@ -8,6 +8,9 @@ import { APP_ENV } from '../utils/envUtils';
 
 // Backoff between retries when a count request fails; after the last one, the fallback count is shown
 const RETRY_DELAYS_MS = [1000, 3000];
+// Yearly counter: wait a random 2 to 10 s after a new row before refetching (see `year` below)
+const YEAR_REFETCH_MIN_MS = 2000;
+const YEAR_REFETCH_MAX_MS = 10000;
 
 /**
  * Reusable live generation counter backed by a Supabase table.
@@ -31,7 +34,8 @@ const RETRY_DELAYS_MS = [1000, 3000];
  * @param {string} after - Text rendered after the count
  * @param {number|null} [fallbackCount=null] - Count fetched at deploy time (see getGenerationCount)
  * @param {number} [year] - Count only that Rewind edition. The broadcast carries the table's all-years
- *   total, so with a year each broadcast just triggers a fresh year-filtered fetch.
+ *   total, so with a year a broadcast triggers a fresh year-filtered fetch: one per page every 2 to 10 s
+ *   at most, at a random moment, so a busy launch day doesn't send every open page to Supabase at once.
  */
 const GenerationCount = forwardRef(
   ({ table, elementId, className = 'banner-count', before = 'Already ', after, fallbackCount = null, year }, ref) => {
@@ -39,6 +43,7 @@ const GenerationCount = forwardRef(
     const countUpRef = useRef(null);
     const latestUpdate = useRef(0);
     const retryTimer = useRef(null);
+    const yearRefetchTimer = useRef(null);
     const hasCount = useRef(false);
 
     // Returns false, without touching the display, when the value isn't a usable count
@@ -90,7 +95,14 @@ const GenerationCount = forwardRef(
         .channel(`generation-count:${table}:${APP_ENV}`, { config: { private: true } })
         .on('broadcast', { event: 'count' }, ({ payload }) => {
           if (year) {
-            fetchCount();
+            if (yearRefetchTimer.current) return; // already planned: it will include this one too
+            yearRefetchTimer.current = setTimeout(
+              () => {
+                yearRefetchTimer.current = null;
+                fetchCount();
+              },
+              YEAR_REFETCH_MIN_MS + Math.random() * (YEAR_REFETCH_MAX_MS - YEAR_REFETCH_MIN_MS)
+            );
             return;
           }
           // Only a valid count supersedes in-flight fetches; a malformed payload must not cancel them
@@ -116,6 +128,7 @@ const GenerationCount = forwardRef(
         // eslint-disable-next-line react-hooks/exhaustive-deps -- a request counter, not a DOM node: the latest value is the one to bump
         latestUpdate.current++;
         clearTimeout(retryTimer.current);
+        clearTimeout(yearRefetchTimer.current);
         supabase.removeChannel(channel);
         document.removeEventListener('visibilitychange', onVisibilityChange);
         window.removeEventListener('online', onOnline);
