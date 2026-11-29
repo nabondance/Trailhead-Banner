@@ -1,6 +1,7 @@
 import axios from 'axios';
 import RedisCacheUtils from '../../utils/redisCacheUtils.js';
 import { QUERY_MAP } from './queryBuilder.js';
+import { isUnusableErrorBody } from '../../utils/graphqlUtils.js';
 
 const VALIDATION_CACHE_TTL = 3600; // 1 hour
 const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
@@ -37,7 +38,16 @@ export async function validateUsername(username) {
 
     const responseData = response.data;
 
-    if (responseData.errors) {
+    if (isUnusableErrorBody(responseData)) {
+      // a 200 carrying only an error (rate limit, service unavailable): Trailhead's
+      // problem, not the username's (a missing profile comes with a NOT_FOUND code)
+      result = {
+        valid: false,
+        state: 'invalid',
+        message: 'Trailhead is temporarily unavailable, please try again in a few minutes',
+        unavailable: true,
+      };
+    } else if (responseData.errors) {
       result = {
         valid: false,
         state: 'invalid',
