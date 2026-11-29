@@ -20,7 +20,7 @@ const TrailheadBannerHeader = () => {
 
   const generatorsOptions = [
     { value: '/', label: 'Banner Generator' },
-    { value: '/company', label: 'Company Banner', isNew: true },
+    { value: '/company', label: 'Company Banner' },
     ...(isRewindActive ? [{ value: '/rewind', label: 'Trailhead Rewind', isNew: true }] : []),
   ];
 
