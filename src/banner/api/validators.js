@@ -47,7 +47,7 @@ export async function validateUsername(username) {
         message: 'Trailhead is temporarily unavailable, please try again in a few minutes',
         unavailable: true,
       };
-    } else if (responseData.errors) {
+    } else if (responseData.errors || !responseData.data?.profile) {
       result = {
         valid: false,
         state: 'invalid',
@@ -71,8 +71,14 @@ export async function validateUsername(username) {
     }
   } catch (error) {
     console.error('Error validating username:', error);
-    // Trailhead unreachable: not the username's fault
-    result = { valid: false, state: 'invalid', message: 'Internal server error', unavailable: true };
+    // Trailhead unreachable (no answer, or a 5xx): not the username's fault
+    const status = error?.response?.status;
+    result = {
+      valid: false,
+      state: 'invalid',
+      message: 'Internal server error',
+      ...(!status || status >= 500 ? { unavailable: true } : {}),
+    };
   }
 
   if (result.valid) {
