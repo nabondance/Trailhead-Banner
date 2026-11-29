@@ -86,8 +86,12 @@ function downloadBlob(blob, fileName) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = fileName;
+  // Firefox and some Safari versions need the link in the page, and start the
+  // download after click() returns: free the file a little later
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(link.href);
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
 /* Globes built from the form in this browser (stored in the browser only):
