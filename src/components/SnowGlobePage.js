@@ -704,7 +704,8 @@ export default function SnowGlobePage({
         </div>
       )}
 
-      {isLink && !loading && (
+      {/* hidden while an image or a video is being made: leaving would lose it */}
+      {isLink && !loading && !busy && (
         <div className='snowglobe-actions snowglobe-make-own'>
           {isOwner && open ? (
             // the form, to build a globe for any username
