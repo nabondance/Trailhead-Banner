@@ -25,6 +25,8 @@ const FPS = 30;
 const BITRATE = 6_000_000;
 const TARGET_WIDTH = 1080;
 
+// frames waiting in the encoder before the next one is skipped
+const MAX_ENCODE_QUEUE = 3;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /* Fixed-size mirror of the source canvas: even dimensions (H.264) */
@@ -87,19 +89,25 @@ async function recordWebCodecs(source) {
   // drawing and encoding a frame takes a good part of its 33 ms
   const frameMs = 1000 / FPS;
   const durationMs = RECORD_SECONDS * 1000;
-  let totalFrames = 0;
+  let slots = 0; // 1/30 s steps the loop is paced on
+  let totalFrames = 0; // frames actually encoded
   try {
     const start = performance.now();
     for (let elapsed = 0; elapsed < durationMs && !encodeError; elapsed = performance.now() - start) {
       // a background tab stops painting the globe: the clip would be a few
       // frozen frames, so stop instead of saving it
       if (document.hidden) throw hiddenTabError();
-      tick();
-      const frame = new VideoFrame(mirror, { timestamp: Math.round(elapsed * 1000), duration: frameMs * 1000 });
-      encoder.encode(frame, { keyFrame: totalFrames % (FPS * 2) === 0 });
-      frame.close();
-      totalFrames++;
-      await sleep(Math.max(0, start + totalFrames * frameMs - performance.now()));
+      // a slow phone's encoder can fall behind: skip this frame rather than
+      // pile frames up in memory (timestamps keep the clip at real speed)
+      if (encoder.encodeQueueSize <= MAX_ENCODE_QUEUE) {
+        tick();
+        const frame = new VideoFrame(mirror, { timestamp: Math.round(elapsed * 1000), duration: frameMs * 1000 });
+        encoder.encode(frame, { keyFrame: totalFrames % (FPS * 2) === 0 });
+        frame.close();
+        totalFrames++;
+      }
+      slots++;
+      await sleep(Math.max(0, start + slots * frameMs - performance.now()));
     }
     if (encodeError) throw encodeError;
     await encoder.flush();
