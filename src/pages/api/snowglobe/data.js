@@ -81,7 +81,10 @@ export default async function handler(req, res) {
   // lowercase, like the form sends it: the personal link looks globes up by it
   const username = rawUsername.trim().toLowerCase();
   if (!REWIND_LINK_USERNAME.test(username)) {
-    return res.status(400).json({ error: 'Invalid username', validationError: true });
+    return res.status(400).json({
+      error: 'Trailhead usernames only use letters, numbers, dots, dashes and underscores.',
+      validationError: true,
+    });
   }
 
   const usernameValidation = await validateUsername(username);

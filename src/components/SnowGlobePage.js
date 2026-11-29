@@ -340,16 +340,16 @@ export default function SnowGlobePage({
     e.preventDefault();
     if (loading) return;
 
-    // a profile URL, or text pasted from the Trailhead app with the URL in
-    // it, gives the username; check it before cleaning it up, so an email or
-    // a phrase gets its own message instead of turning into a mangled name
-    const extracted = extractUsernameFromUrl(input).trim().toLowerCase();
-    const format = validateUsernameFormat(extracted);
+    // same handling as the banner form: a profile URL, or text pasted from
+    // the Trailhead app with the URL in it, gives the username; the name is
+    // used as typed (never trimmed of characters, which could turn it into
+    // someone else's name), and the API refuses what Trailhead can't have
+    const username = extractUsernameFromUrl(input).trim().toLowerCase();
+    const format = validateUsernameFormat(username);
     if (!format.valid) {
       setError(format.message);
       return;
     }
-    const username = extracted.replace(/[^a-z0-9._-]/g, '').substring(0, 64);
 
     await buildGlobe(username);
   };
