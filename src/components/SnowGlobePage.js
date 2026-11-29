@@ -291,6 +291,7 @@ export default function SnowGlobePage({
   const makeAnother = () => {
     // back to the empty form: the previous globe and its link go away, so
     // nothing on the page belongs to someone else's name
+    pendingShare.current = null;
     setData(null);
     setGlobeReady(false);
     setError('');
@@ -308,6 +309,8 @@ export default function SnowGlobePage({
     // the current globe stays until the new one arrives: a typo or an unknown
     // profile only shows the error, the globe on screen remains
     setGlobeReady(false);
+    // an image prepared for sharing belongs to the globe it was taken from
+    pendingShare.current = null;
     glRef.current = null;
     try {
       const res = await fetch('/api/snowglobe/data', {
