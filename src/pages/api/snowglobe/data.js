@@ -98,6 +98,9 @@ export default async function handler(req, res) {
   }
 
   const usernameValidation = await validateUsername(username);
+  if (usernameValidation.unavailable) {
+    return res.status(503).json({ error: 'Trailhead is temporarily unavailable' });
+  }
   if (!usernameValidation.valid) {
     return res.status(400).json({ error: usernameValidation.message, validationError: true });
   }

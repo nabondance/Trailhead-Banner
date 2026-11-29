@@ -61,7 +61,8 @@ export async function validateUsername(username) {
     }
   } catch (error) {
     console.error('Error validating username:', error);
-    result = { valid: false, state: 'invalid', message: 'Internal server error' };
+    // Trailhead unreachable: not the username's fault
+    result = { valid: false, state: 'invalid', message: 'Internal server error', unavailable: true };
   }
 
   if (result.valid) {
