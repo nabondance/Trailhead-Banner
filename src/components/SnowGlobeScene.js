@@ -3,7 +3,7 @@
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { CENTER, DISPLAY_SCALE, constellationFamilies, makeSnowFloor } from './snowglobe/constants';
+import { CENTER, DISPLAY_SCALE, constellationFamilies, isQuietYear, makeSnowFloor } from './snowglobe/constants';
 import { getSnowStyle, getSparkles, getSnowfall } from './snowglobe/snowStyles';
 import { makeBigFlakeTexture, makeFlakeTexture, makePowderTexture } from './snowglobe/textures';
 import { SceneBackdrop } from './snowglobe/SceneBackdrop';
@@ -24,6 +24,7 @@ export default function SnowGlobeScene({
   isMvp,
   activity,
   stats,
+  totals, // the year's certification and stamp counts
   certFamilies, // active certifications by product: the night sky's constellations
   shakeNonce,
   shakeSway = true,
@@ -80,7 +81,7 @@ export default function SnowGlobeScene({
   // supersample 1.5× beyond the display's pixel ratio (capped) for a crisper globe
   const dpr = Math.min(window.devicePixelRatio * 1.5, 3);
   // the rank emblem tumbles with the achievements (the base now carries the username)
-  const quietYear = !achievements?.length;
+  const quietYear = isQuietYear({ achievements, totals });
   const tumblingItems = useMemo(() => {
     const list = [...(achievements || [])];
     if (rank?.logoUrl) list.push({ type: 'rank', name: rank.title || 'Rank', logoUrl: rank.logoUrl });

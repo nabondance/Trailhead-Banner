@@ -611,6 +611,7 @@ export default function SnowGlobePage({
               activity={data.activity}
               stats={data.stats}
               certFamilies={data.certFamilies}
+              totals={data.totals}
               shakeNonce={shakeNonce}
               shakeSway={shakeSway}
               phoneMotion={phoneMotion}

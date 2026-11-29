@@ -2,7 +2,7 @@
 
 import { getRankMetals } from './rankMetals';
 import { getSnowfall } from './snowStyles';
-import { constellationFamilies } from './constants';
+import { constellationFamilies, isQuietYear } from './constants';
 
 /* "Your globe, decoded": every personal detail of the globe and the data it
    comes from, in plain words, so the user can read their own globe. */
@@ -36,7 +36,7 @@ function bigFlakeText(superbadges) {
 function legendItems(data, year) {
   const items = [];
 
-  if (!data.achievements?.length) {
+  if (isQuietYear(data)) {
     items.push({ icon: '🌲', title: 'Fir tree', text: `a quiet ${year}, no certification or stamp yet` });
   }
 

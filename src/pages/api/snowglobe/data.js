@@ -143,13 +143,15 @@ export default async function handler(req, res) {
       .map((date) => new Date(date).getUTCFullYear())
       .filter((y) => Number.isFinite(y) && y >= 2010 && y <= year);
     const firstAchievementYear = achievementYears.length ? Math.min(...achievementYears) : null;
-    const achievements = (
-      await Promise.all(
-        getCombinedAchievements(yearlyData)
-          .slice(0, MAX_ITEMS)
-          .map(async (a) => ({ type: a.type, name: a.name, logoUrl: await cachedArtworkPath(a.logoUrl, a.folder) }))
-      )
-    ).filter((a) => a.logoUrl);
+    const fetched = await Promise.all(
+      getCombinedAchievements(yearlyData)
+        .slice(0, MAX_ITEMS)
+        .map(async (a) => ({ type: a.type, name: a.name, logoUrl: await cachedArtworkPath(a.logoUrl, a.folder) }))
+    );
+    const achievements = fetched.filter((a) => a.logoUrl);
+    // some artwork could not be fetched (Trailhead or the cache briefly
+    // down): show what loaded, but don't save this incomplete globe
+    const artworkMissing = achievements.length < fetched.length;
 
     // Agentblazer rank earned that year tumbles with the rest — artwork comes
     // from the repo (the API's imageUrl is an HTML page, not an image)
@@ -217,6 +219,7 @@ export default async function handler(req, res) {
     // (non-blocking: waitUntil keeps the function alive after the response so
     // the insert can finish)
     const recordGlobe = async () => {
+      if (artworkMissing) return;
       if (await SupabaseUtils.hasRecentSnowglobe(username, year, SAVE_AGAIN_AFTER_MINUTES)) return;
       await SupabaseUtils.recordSnowglobeRewind({
         th_username: username,
