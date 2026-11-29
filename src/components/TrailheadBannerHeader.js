@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import NavDropdown from './NavDropdown';
 import { useIsClient } from '../utils/useIsClient';
+import { isRewindPeriod } from '../utils/rewindPeriod';
 
 const ThemeSwitch = dynamic(() => import('./ThemeSwitch'), { ssr: false });
 
@@ -13,10 +14,10 @@ const TrailheadBannerHeader = () => {
   const pathname = usePathname();
   // Each page renders its own <h1>; the site name is only the <h1> on the home page
   const TitleTag = pathname === '/' ? 'h1' : 'p';
-  // Checked on the client only: the server HTML is built at deploy time, so its month can differ from the visitor's
+  // Checked on the client only (the server HTML is built at deploy time), with
+  // the same UTC rule as the Rewind page itself
   const isClient = useIsClient();
-  const currentMonth = new Date().getMonth(); // 0 = January, 11 = December
-  const isRewindActive = isClient && (currentMonth === 11 || currentMonth === 0);
+  const isRewindActive = isClient && isRewindPeriod();
 
   const generatorsOptions = [
     { value: '/', label: 'Banner Generator' },
