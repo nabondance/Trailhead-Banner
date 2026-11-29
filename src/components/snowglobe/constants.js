@@ -82,11 +82,11 @@ function constellationFamilies(certFamilies) {
   return [...(certFamilies || [])].sort((a, b) => b.count - a.count).slice(0, MAX_CONSTELLATIONS);
 }
 
-function proxied(url, folder) {
-  // same-origin API path (local artwork) — but not protocol-relative '//host'
-  // URLs, which the browser would fetch cross-origin and taint the canvas
-  if (url.startsWith('/') && !url.startsWith('//')) return url;
-  return `/api/snowglobe/image-proxy?url=${encodeURIComponent(url)}&folder=${folder}`;
+/* Artwork URLs from the API are same-origin paths (local artwork, or the
+   read-only image proxy). Anything else, like a globe saved before the proxy
+   went read-only, would taint the canvas: null drops the item. */
+function proxied(url) {
+  return typeof url === 'string' && url.startsWith('/') && !url.startsWith('//') ? url : null;
 }
 
 function randomPointInGlobe(maxRadius) {

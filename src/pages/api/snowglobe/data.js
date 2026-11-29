@@ -11,6 +11,8 @@ import { waitUntil } from '@vercel/functions';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import SupabaseUtils from '../../../utils/supabaseUtils';
 import { buildProceduralData } from '../../../banner/procedural/data.js';
+import { getCertificationFileName, getImage } from '../../../utils/cacheUtils';
+import { getStampFileName } from '../../../utils/stampUtils';
 import { REWIND_YEAR as YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
@@ -32,6 +34,22 @@ function rankProgress(stats) {
   );
 }
 const RANK_NAME_PATTERN = /^[a-z0-9-]+\.png$/;
+
+/* Puts a certification or stamp logo in the Blob cache (from the URL Trailhead
+   gave us, so it can be trusted) and returns the read-only proxy path the
+   browser loads it from. null when the artwork can't be fetched: the item is
+   left out of the globe. */
+async function cachedArtworkPath(logoUrl, folder) {
+  if (!logoUrl || (folder !== 'certifications' && folder !== 'stamps')) return null;
+  try {
+    const file = folder === 'certifications' ? getCertificationFileName(logoUrl) : getStampFileName(logoUrl);
+    await getImage(logoUrl, folder);
+    return `/api/snowglobe/image-proxy?folder=${folder}&file=${encodeURIComponent(file)}`;
+  } catch (error) {
+    console.error(`[Snowglobe] Artwork unavailable for ${logoUrl}:`, error.message);
+    return null;
+  }
+}
 
 /**
  * Lightweight data endpoint for the snow globe: returns the year's
@@ -117,14 +135,13 @@ export default async function handler(req, res) {
       .map((date) => new Date(date).getUTCFullYear())
       .filter((y) => Number.isFinite(y) && y >= 2010 && y <= year);
     const firstAchievementYear = achievementYears.length ? Math.min(...achievementYears) : null;
-    const achievements = getCombinedAchievements(yearlyData)
-      .slice(0, MAX_ITEMS)
-      .map((a) => ({
-        type: a.type,
-        name: a.name,
-        logoUrl: a.logoUrl,
-        folder: a.folder,
-      }));
+    const achievements = (
+      await Promise.all(
+        getCombinedAchievements(yearlyData)
+          .slice(0, MAX_ITEMS)
+          .map(async (a) => ({ type: a.type, name: a.name, logoUrl: await cachedArtworkPath(a.logoUrl, a.folder) }))
+      )
+    ).filter((a) => a.logoUrl);
 
     // Agentblazer rank earned that year tumbles with the rest — artwork comes
     // from the repo (the API's imageUrl is an HTML page, not an image)
@@ -135,7 +152,6 @@ export default async function handler(req, res) {
         type: 'agentblazer',
         name: `Agentblazer ${agentblazer.title}`,
         logoUrl: `/api/snowglobe/local-image?type=Agentblazer&name=${encodeURIComponent(agentblazer.title)}.png&year=${year}`,
-        folder: 'images',
       });
     }
 

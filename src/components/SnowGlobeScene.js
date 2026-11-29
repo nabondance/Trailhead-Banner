@@ -83,7 +83,7 @@ export default function SnowGlobeScene({
   const quietYear = !achievements?.length;
   const tumblingItems = useMemo(() => {
     const list = [...(achievements || [])];
-    if (rank?.logoUrl) list.push({ type: 'rank', name: rank.title || 'Rank', logoUrl: rank.logoUrl, folder: 'images' });
+    if (rank?.logoUrl) list.push({ type: 'rank', name: rank.title || 'Rank', logoUrl: rank.logoUrl });
     return list;
   }, [achievements, rank]);
   const world = useRef({

@@ -95,12 +95,12 @@ function Achievements({ world, achievements, floor, keepOut = null, onLoaded }) 
     const loader = new THREE.TextureLoader();
     Promise.all(
       achievements
-        .filter((a) => a.logoUrl)
+        .filter((a) => proxied(a.logoUrl))
         .map(
           (a) =>
             new Promise((resolve) =>
               loader.load(
-                proxied(a.logoUrl, a.folder),
+                proxied(a.logoUrl),
                 (tex) => {
                   tex.colorSpace = THREE.SRGBColorSpace;
                   resolve({ ...a, tex });

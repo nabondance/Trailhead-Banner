@@ -1,20 +1,19 @@
-import { getImage } from '../../../utils/cacheUtils';
+import { downloadImage } from '../../../utils/blobUtils';
+import { enforceRateLimit } from '../../../utils/rateLimit';
 
-const ALLOWED_FOLDERS = new Set(['certifications', 'stamps', 'images']);
+/* Same-origin access to cached achievement artwork, so WebGL textures never
+   taint the canvas (a tainted canvas breaks toDataURL/toBlob and
+   captureStream).
 
-// Hosts that serve Trailhead achievement artwork (certs, stamps, rank logos)
-const ALLOWED_HOST_SUFFIXES = [
-  'salesforce.com',
-  'trailhead.com',
-  'force.com',
-  'sfdcstatic.com',
-  'documentforce.com',
-  'cloudinary.com',
-];
+   Read-only on purpose: it serves files the data API already put in the Blob
+   cache from URLs it got from Trailhead itself, and never downloads or writes
+   anything. Taking an image URL from the request would let anyone store
+   their own image under a real certification's cache name, and every banner
+   would then show it. */
 
-function isAllowedHost(hostname) {
-  return ALLOWED_HOST_SUFFIXES.some((suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`));
-}
+const ALLOWED_FOLDERS = new Set(['certifications', 'stamps']);
+// cache names built by getCertificationFileName / getStampFileName
+const FILE_PATTERN = /^[A-Za-z0-9._-]{1,200}\.png$/;
 
 function detectContentType(buffer) {
   if (buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50) return 'image/png';
@@ -24,46 +23,24 @@ function detectContentType(buffer) {
   return 'image/png';
 }
 
-/**
- * Same-origin proxy for achievement artwork so WebGL textures never taint the
- * canvas (a tainted canvas breaks toDataURL/toBlob and captureStream).
- * Reuses the Vercel Blob cache via cacheUtils.getImage.
- */
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { url, folder = 'images' } = req.query;
-
-  if (!url || typeof url !== 'string') {
-    return res.status(400).json({ error: 'url query parameter is required' });
+  const { folder, file } = req.query;
+  if (!ALLOWED_FOLDERS.has(folder) || typeof file !== 'string' || !FILE_PATTERN.test(file) || file.includes('..')) {
+    return res.status(400).json({ error: 'Invalid image' });
   }
 
-  if (!ALLOWED_FOLDERS.has(folder)) {
-    return res.status(400).json({ error: 'Invalid folder' });
-  }
-
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(url);
-  } catch {
-    return res.status(400).json({ error: 'Invalid URL' });
-  }
-
-  if (parsedUrl.protocol !== 'https:' || !isAllowedHost(parsedUrl.hostname.toLowerCase())) {
-    return res.status(400).json({ error: 'URL host not allowed' });
-  }
+  if (!(await enforceRateLimit(req, res, 'snowglobeImage'))) return;
 
   try {
-    const { buffer } = await getImage(url, folder);
-    // blob-cache hits return an ArrayBuffer, fresh downloads a Node Buffer
-    const body = Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer);
+    const body = Buffer.from(await downloadImage(file, folder));
     res.setHeader('Content-Type', detectContentType(body));
     res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=604800');
     return res.status(200).send(body);
-  } catch (error) {
-    console.error(`[Snowglobe] Image proxy failed for ${url}:`, error.message);
-    return res.status(502).json({ error: 'Failed to fetch image' });
+  } catch {
+    return res.status(404).json({ error: 'Image not found' });
   }
 }
