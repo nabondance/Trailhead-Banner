@@ -82,6 +82,14 @@ function WebGLHelpPanel({ onRetry }) {
   );
 }
 
+// search engine crawlers, link previews and automated browsers
+const CRAWLER_PATTERN =
+  /bot|crawler|spider|slurp|headless|lighthouse|facebookexternalhit|embedly|bingpreview|google-inspectiontool|googleother/i;
+
+function isCrawler() {
+  return navigator.webdriver === true || CRAWLER_PATTERN.test(navigator.userAgent || '');
+}
+
 function downloadBlob(blob, fileName) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
@@ -310,9 +318,10 @@ export default function SnowGlobePage({
     }
   };
 
-  // personal link with no saved globe yet: build (and save) it once
+  // personal link with no saved globe yet: build (and save) it once, but not
+  // for search crawlers and link previews, which render the page too
   useEffect(() => {
-    if (!isLink || savedGlobe || loadFailed || !open || autoBuilt.current) return;
+    if (!isLink || savedGlobe || loadFailed || !open || autoBuilt.current || isCrawler()) return;
     autoBuilt.current = true;
     buildGlobe(linkUsername);
     // eslint-disable-next-line react-hooks/exhaustive-deps
