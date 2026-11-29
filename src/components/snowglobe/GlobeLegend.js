@@ -2,6 +2,7 @@
 
 import { getRankMetals } from './rankMetals';
 import { getSnowfall } from './snowStyles';
+import { constellationFamilies } from './constants';
 
 /* "Your globe, decoded": every personal detail of the globe and the data it
    comes from, in plain words, so the user can read their own globe. */
@@ -75,8 +76,8 @@ function legendItems(data, year) {
     });
   }
 
-  // constellations in the night sky behind the globe, one per family
-  const families = (data.certFamilies || []).map((f) => f.product);
+  // constellations in the night sky behind the globe, one per family (the biggest ones)
+  const families = constellationFamilies(data.certFamilies).map((f) => f.product);
   if (families.length) {
     const list = families.length > 1 ? `${families.slice(0, -1).join(', ')} and ${families.at(-1)}` : families[0];
     items.push({

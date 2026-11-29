@@ -3,7 +3,7 @@
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { CENTER, DISPLAY_SCALE, makeSnowFloor } from './snowglobe/constants';
+import { CENTER, DISPLAY_SCALE, constellationFamilies, makeSnowFloor } from './snowglobe/constants';
 import { getSnowStyle, getSparkles, getSnowfall } from './snowglobe/snowStyles';
 import { makeBigFlakeTexture, makeFlakeTexture, makePowderTexture } from './snowglobe/textures';
 import { SceneBackdrop } from './snowglobe/SceneBackdrop';
@@ -71,11 +71,10 @@ export default function SnowGlobeScene({
   const sky = useMemo(
     () => ({
       badges: stats?.badges,
-      superbadges: stats?.superbadges,
       trails: stats?.trails,
-      certs: certFamilies || [],
+      certs: constellationFamilies(certFamilies),
     }),
-    [stats?.badges, stats?.superbadges, stats?.trails, certFamilies]
+    [stats?.badges, stats?.trails, certFamilies]
   );
   const bigFlakes = Number.isFinite(stats?.superbadges) ? Math.max(0, stats.superbadges) : 0;
   // supersample 1.5× beyond the display's pixel ratio (capped) for a crisper globe

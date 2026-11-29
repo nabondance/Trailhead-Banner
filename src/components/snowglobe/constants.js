@@ -75,6 +75,13 @@ function snowBump(x, z) {
   );
 }
 
+/* The night sky's constellations: the biggest certification families only,
+   so a long list does not crowd the little free sky around the title */
+const MAX_CONSTELLATIONS = 5;
+function constellationFamilies(certFamilies) {
+  return [...(certFamilies || [])].sort((a, b) => b.count - a.count).slice(0, MAX_CONSTELLATIONS);
+}
+
 function proxied(url, folder) {
   // same-origin API path (local artwork) — but not protocol-relative '//host'
   // URLs, which the browser would fetch cross-origin and taint the canvas
@@ -89,6 +96,7 @@ function randomPointInGlobe(maxRadius) {
 }
 
 export {
+  constellationFamilies,
   GLOBE_RADIUS,
   CENTER_Y,
   DISPLAY_SCALE,

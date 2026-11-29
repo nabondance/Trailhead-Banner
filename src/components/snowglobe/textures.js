@@ -780,8 +780,8 @@ function fillSpacedTextRight(ctx, text, right, baseline, spacing) {
 
 // Where the night sky stays calm (768×960 backdrop): the title, the year,
 // the globe (glass and base), and the bottom third, the ground under the
-// globe with the link pill. Stars only dim there; constellations and
-// superbadge stars are placed outside.
+// globe with the link pill. Stars only dim there; constellations are placed
+// outside.
 const SKY_FADE_ZONES = [
   { x0: 0, y0: 0, x1: 340, y1: 194, w: 0.8 },
   { x0: 470, y0: 0, x1: 768, y1: 200, w: 0.8 },
@@ -791,8 +791,7 @@ const SKY_FADE_ZONES = [
 
 /* Scene backdrop: the banner's Night Sky procedural style, seeded by the
    username in the rank's colors. One star per badge, a constellation per
-   certification family, superbadges as the brightest stars, a shooting star
-   every 20 trails. Baked into scene.background so it shows through the glass
+   certification family, a shooting star every 20 trails. Baked into scene.background so it shows through the glass
    AND lands in captures, which are otherwise composited on black. */
 function makeBackdropTexture(username, rankTitle, year, sky = {}) {
   // 4:5 portrait design space, matching the globe box so nothing stretches.
@@ -814,7 +813,9 @@ function makeBackdropTexture(username, rankTitle, year, sky = {}) {
     rank: rankTitle,
     rankColor,
     badges: sky.badges ?? 0,
-    superbadges: sky.superbadges ?? 0,
+    // superbadges already fall as gold flakes in the globe; as sky stars they
+    // could only crowd the narrow free strips beside it
+    superbadges: 0,
     trails: sky.trails ?? 0,
     certs: sky.certs ?? [],
   });
