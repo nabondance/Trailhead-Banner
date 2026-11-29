@@ -8,7 +8,7 @@ import { APP_ENV } from './envUtils';
 
 // Worth retrying: network failure (status 0), timeout, rate limit, server error.
 // Other errors (permission denied, missing function, bad params) won't fix themselves.
-const isTransientStatus = (status) => status === 0 || status === 408 || status === 429 || status >= 500;
+export const isTransientStatus = (status) => status === 0 || status === 408 || status === 429 || status >= 500;
 
 /**
  * Fetches the number of generations recorded in a table for the current environment.

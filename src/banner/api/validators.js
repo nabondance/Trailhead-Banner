@@ -1,9 +1,11 @@
 import axios from 'axios';
 import RedisCacheUtils from '../../utils/redisCacheUtils.js';
 import { QUERY_MAP } from './queryBuilder.js';
+import { isTransientStatus } from '../../utils/generationCountUtils.js';
 import { isUnusableErrorBody } from '../../utils/graphqlUtils.js';
 
 const VALIDATION_CACHE_TTL = 3600; // 1 hour
+const VALIDATION_TIMEOUT_MS = 15000; // same as the banner's required queries
 const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
 
 /**
@@ -33,7 +35,7 @@ export async function validateUsername(username) {
     const response = await axios.post(
       RANK_QUERY.url,
       { query: RANK_QUERY.query, variables },
-      { headers: { 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' }, timeout: VALIDATION_TIMEOUT_MS }
     );
 
     const responseData = response.data;
@@ -71,13 +73,12 @@ export async function validateUsername(username) {
     }
   } catch (error) {
     console.error('Error validating username:', error);
-    // Trailhead unreachable (no answer, or a 5xx): not the username's fault
-    const status = error?.response?.status;
+    // no answer, a timeout, a rate limit or a 5xx: Trailhead's problem, not the username's
     result = {
       valid: false,
       state: 'invalid',
       message: 'Internal server error',
-      ...(!status || status >= 500 ? { unavailable: true } : {}),
+      unavailable: isTransientStatus(error?.response?.status ?? 0),
     };
   }
 
