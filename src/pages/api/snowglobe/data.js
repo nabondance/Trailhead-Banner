@@ -169,12 +169,18 @@ export default async function handler(req, res) {
     const fetched = await Promise.all(
       getCombinedAchievements(yearlyData)
         .slice(0, MAX_ITEMS)
-        .map(async (a) => ({ type: a.type, name: a.name, logoUrl: await cachedArtworkPath(a.logoUrl, a.folder) }))
+        .map(async (a) => ({
+          type: a.type,
+          name: a.name,
+          logoUrl: a.logoUrl ? await cachedArtworkPath(a.logoUrl, a.folder) : null,
+          failed: !!a.logoUrl, // until its artwork is in the cache
+        }))
     );
-    const achievements = fetched.filter((a) => a.logoUrl);
+    const achievements = fetched.filter((a) => a.logoUrl).map(({ type, name, logoUrl }) => ({ type, name, logoUrl }));
     // some artwork could not be fetched (Trailhead or the cache briefly
-    // down): show what loaded, but don't save this incomplete globe
-    const artworkMissing = achievements.length < fetched.length;
+    // down): show what loaded, but don't save this incomplete globe. An item
+    // Trailhead gives no logo for is simply left out, and doesn't block saving.
+    const artworkMissing = fetched.some((a) => a.failed && !a.logoUrl);
 
     // Agentblazer rank earned that year tumbles with the rest — artwork comes
     // from the repo (the API's imageUrl is an HTML page, not an image)
