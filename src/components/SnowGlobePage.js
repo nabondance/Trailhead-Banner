@@ -287,6 +287,12 @@ export default function SnowGlobePage({
     setInput(e.target.value);
   };
 
+  const inputRef = useRef(null);
+  const makeAnother = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    inputRef.current?.focus({ preventScroll: true });
+  };
+
   const buildGlobe = async (username) => {
     setLoading(true);
     setError('');
@@ -306,6 +312,9 @@ export default function SnowGlobePage({
         return;
       }
       setData(json);
+      // the form is ready for another username (rebuilding the same globe
+      // would only show it again)
+      if (!isLink) setInput('');
       // the address bar becomes the personal link, ready to copy; this browser
       // now owns it (a link's first visitor building it doesn't)
       if (!isLink || isOwner) rememberOwn(json.username);
@@ -541,6 +550,7 @@ export default function SnowGlobePage({
         <form className='form' onSubmit={loadGlobe}>
           <div className='input-container'>
             <input
+              ref={inputRef}
               aria-label='Trailhead username or profile URL'
               className={`input snowglobe-input ${error ? 'input-error' : ''}`}
               value={input}
@@ -554,7 +564,7 @@ export default function SnowGlobePage({
             />
           </div>
           <button type='submit' className='button submit-button' disabled={loading}>
-            {loading ? 'Shoveling snow…' : data ? 'Let it snow again ❄️' : 'Let it snow ❄️'}
+            {loading ? 'Shoveling snow…' : 'Let it snow ❄️'}
           </button>
         </form>
       )}
@@ -671,12 +681,21 @@ export default function SnowGlobePage({
         </section>
       )}
 
+      {/* on the form: back up to the (now empty) field for another username */}
+      {!isLink && data && !loading && (
+        <div className='snowglobe-actions snowglobe-make-own'>
+          <button type='button' className='button submit-button' onClick={makeAnother}>
+            Make another globe ❄️
+          </button>
+        </div>
+      )}
+
       {isLink && !loading && (
         <div className='snowglobe-actions snowglobe-make-own'>
           {isOwner && open ? (
-            // back to the form, to build a globe for any username
+            // the form, to build a globe for any username
             <a className='button submit-button' href='/rewind'>
-              Let it snow again ❄️
+              Make another globe ❄️
             </a>
           ) : isOwner ? null : (
             <a className='button submit-button' href='/rewind'>
