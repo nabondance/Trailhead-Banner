@@ -10,15 +10,19 @@ import {
 import { waitUntil } from '@vercel/functions';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import SupabaseUtils from '../../../utils/supabaseUtils';
-import { buildProceduralData } from '../../../banner/procedural/data.js';
+import { isUnusableErrorBody } from '../../../utils/graphqlUtils';
+import { certFamilies } from '../../../banner/procedural/data.js';
 import { getCertificationFileName, getImage } from '../../../utils/cacheUtils';
 import { blobExists } from '../../../utils/blobUtils';
 import { getStampFileName } from '../../../utils/stampUtils';
 import { REWIND_LINK_USERNAME } from '../../../utils/usernameValidation';
+import { RANK_NAME_PATTERN } from '../../../utils/snowglobeArtwork';
 import { REWIND_YEAR as YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
 const SAVE_AGAIN_AFTER_MINUTES = 10;
+// queries a globe can't be built without (the others only add details)
+const REQUIRED_QUERIES = ['GET_TRAILBLAZER_RANK', 'GET_USER_CERTIFICATIONS', 'GET_STAMPS', 'GET_AGENTBLAZER_RANK'];
 
 /* Progress (0..1) from the current Trailhead rank toward the next one. A rank
    needs both its points and its badges, so progress is the lesser of the two.
@@ -124,6 +128,17 @@ export default async function handler(req, res) {
       },
     ];
     const { responseMap } = await fetchUserData(queries, username);
+
+    // Trailhead can answer 200 with only an error inside (rate limit, service
+    // unavailable): that is not "nothing earned". Build nothing rather than
+    // save an empty, quiet-year globe to the personal link.
+    const unavailable = REQUIRED_QUERIES.some((name) => {
+      const response = responseMap[name];
+      return !response || isUnusableErrorBody(response.data);
+    });
+    if (unavailable) {
+      return res.status(503).json({ error: 'Trailhead is temporarily unavailable' });
+    }
 
     const rankResponse = responseMap.GET_TRAILBLAZER_RANK;
     if (!rankResponse?.data?.data?.profile) {
