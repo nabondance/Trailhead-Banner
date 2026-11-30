@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, useState } from 'react';
+
+const DRAWING_BUFFER_SIZE = new THREE.Vector2();
 import { GLOBE_RADIUS, GRAVITY, DRAG, BOUNCE, CENTER, DISPLAY_SCALE, proxied, randomPointInGlobe } from './constants';
 
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
@@ -636,8 +638,6 @@ function SnowSystem({
       pointsRef.current.geometry.attributes.position.needsUpdate = true;
       pointsRef.current.geometry.attributes.size.needsUpdate = true;
       pointsRef.current.geometry.attributes.alpha.needsUpdate = true;
-      // match PointsMaterial's size attenuation: scale = drawing buffer height / 2
-      uniforms.uScale.value = gl.drawingBufferHeight / 2;
       uniforms.uTime.value = time;
     }
   });
@@ -651,7 +651,14 @@ function SnowSystem({
   }
 
   return (
-    <points ref={pointsRef}>
+    <points
+      ref={pointsRef}
+      // size in drawing-buffer pixels (like PointsMaterial's attenuation),
+      // read at render time so the high-res capture keeps the on-screen look
+      onBeforeRender={(renderer) => {
+        uniforms.uScale.value = renderer.getDrawingBufferSize(DRAWING_BUFFER_SIZE).y / 2;
+      }}
+    >
       <bufferGeometry>
         <bufferAttribute attach='attributes-position' args={[data.positions, 3]} />
         <bufferAttribute attach='attributes-size' args={[data.sizes, 1]} />
