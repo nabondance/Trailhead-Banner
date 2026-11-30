@@ -9,6 +9,7 @@ import { extractUsernameFromUrl, pastedProfileText, validateUsernameFormat } fro
 import GenerationCount from './GenerationCount';
 import GlobeLegend from './snowglobe/GlobeLegend';
 import { useIsClient } from '../utils/useIsClient';
+import { downloadBlob } from '../utils/downloadUtils';
 
 const SnowGlobeScene = dynamic(() => import('./SnowGlobeScene'), {
   ssr: false,
@@ -89,18 +90,6 @@ const CRAWLER_PATTERN =
 
 function isCrawler() {
   return navigator.webdriver === true || CRAWLER_PATTERN.test(navigator.userAgent || '');
-}
-
-function downloadBlob(blob, fileName) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download = fileName;
-  // Firefox and some Safari versions need the link in the page, and start the
-  // download after click() returns: free the file a little later
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
 /* Globes built from the form in this browser (stored in the browser only):
