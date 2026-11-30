@@ -646,9 +646,7 @@ export default function SnowGlobePage({
               shakeSway={shakeSway}
               phoneMotion={phoneMotion}
               spinLocked={busy === 'video'}
-              onReady={(gl) => {
-                glRef.current = gl;
-              }}
+              onReady={onGlobeReady}
               onContentReady={() => setGlobeReady(true)}
             />
             {/* on screen only: captures render the 3D scene, not this button */}
