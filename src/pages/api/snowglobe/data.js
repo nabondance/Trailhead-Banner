@@ -16,7 +16,8 @@ import { getCertificationFileName, getImage } from '../../../utils/cacheUtils';
 import { blobExists } from '../../../utils/blobUtils';
 import { getStampFileName } from '../../../utils/stampUtils';
 import { REWIND_LINK_USERNAME } from '../../../utils/usernameValidation';
-import { RANK_NAME_PATTERN } from '../../../utils/snowglobeArtwork';
+import { ARTWORK_CONTENT_TYPES, RANK_NAME_PATTERN } from '../../../utils/snowglobeArtwork';
+import { getImageInfo } from '../../../utils/imageSafety';
 import { REWIND_YEAR as year, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
@@ -43,21 +44,32 @@ function rankProgress(stats) {
 
 /* Puts a certification or stamp logo in the Blob cache (from the URL Trailhead
    gave us, so it can be trusted) and returns the read-only proxy path the
-   browser loads it from. null when the artwork can't be fetched: the item is
-   left out of the globe. */
+   browser loads it from. Without a path the item is left out of the globe;
+   `permanent` then says whether trying again later could bring it back. */
 async function cachedArtworkPath(logoUrl, folder) {
+  let file;
   try {
-    const file = folder === 'certifications' ? getCertificationFileName(logoUrl) : getStampFileName(logoUrl);
-    const { cacheHit } = await getImage(logoUrl, folder);
+    file = folder === 'certifications' ? getCertificationFileName(logoUrl) : getStampFileName(logoUrl);
+  } catch {
+    console.error(`[Snowglobe] Artwork URL can't be read: ${logoUrl}`);
+    return { path: null, permanent: true };
+  }
+  try {
+    const { buffer, cacheHit } = await getImage(logoUrl, folder);
+    // the proxy serves raster images only (an SVG logo would 404 there)
+    if (!ARTWORK_CONTENT_TYPES[getImageInfo(Buffer.from(buffer))?.format]) {
+      console.error(`[Snowglobe] Artwork is not a raster image: ${logoUrl}`);
+      return { path: null, permanent: true };
+    }
     // a fresh download is saved to the cache best-effort: make sure it
     // landed, or the proxy path would 404 and the item silently go missing
     if (!cacheHit && !(await blobExists(file, folder))) {
       throw new Error('artwork downloaded but not cached');
     }
-    return `/api/snowglobe/image-proxy?folder=${folder}&file=${encodeURIComponent(file)}`;
+    return { path: `/api/snowglobe/image-proxy?folder=${folder}&file=${encodeURIComponent(file)}` };
   } catch (error) {
     console.error(`[Snowglobe] Artwork unavailable for ${logoUrl}:`, error.message);
-    return null;
+    return { path: null, permanent: error.permanent === true };
   }
 }
 
@@ -156,15 +168,16 @@ export default async function handler(req, res) {
     const items = getCombinedAchievements(yearlyData)
       .filter((a) => a.logoUrl)
       .slice(0, MAX_ITEMS);
-    const achievements = (
-      await Promise.all(
-        items.map(async (a) => ({ type: a.type, name: a.name, logoUrl: await cachedArtworkPath(a.logoUrl, a.folder) }))
-      )
-    ).filter((a) => a.logoUrl);
+    const artwork = await Promise.all(items.map((a) => cachedArtworkPath(a.logoUrl, a.folder)));
+    const achievements = items
+      .map((a, i) => ({ type: a.type, name: a.name, logoUrl: artwork[i].path }))
+      .filter((a) => a.logoUrl);
     // Shown either way, but saved only when complete: a logo or the superbadge
     // count that failed to load (Trailhead or the cache briefly down) would
-    // otherwise stay missing on the personal link
-    const complete = achievements.length === items.length && !failedQueries.includes('GET_TRAILHEAD_BADGES_SUPERBADGE');
+    // otherwise stay missing on the personal link. A logo that can never load
+    // (gone, not a raster image) doesn't block the save: it is just left out
+    const complete =
+      artwork.every((a) => a.path || a.permanent) && !failedQueries.includes('GET_TRAILHEAD_BADGES_SUPERBADGE');
 
     // Agentblazer rank earned that year tumbles with the rest — artwork comes
     // from the repo (the API's imageUrl is an HTML page, not an image)

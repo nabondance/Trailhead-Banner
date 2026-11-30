@@ -1,6 +1,7 @@
 import { downloadImage } from '../../../utils/blobUtils';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { getImageInfo } from '../../../utils/imageSafety';
+import { ARTWORK_CONTENT_TYPES } from '../../../utils/snowglobeArtwork';
 
 /* Same-origin access to cached achievement artwork, so WebGL textures never
    taint the canvas (a tainted canvas breaks toDataURL/toBlob and
@@ -15,16 +16,6 @@ import { getImageInfo } from '../../../utils/imageSafety';
 const ALLOWED_FOLDERS = new Set(['certifications', 'stamps']);
 // cache names built by getCertificationFileName / getStampFileName
 const FILE_PATTERN = /^[A-Za-z0-9._-]{1,200}\.png$/;
-
-// raster formats the cache can hold; anything else (SVG can carry scripts)
-// is never served from our origin
-const CONTENT_TYPES = {
-  png: 'image/png',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-  avif: 'image/avif',
-};
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') {
@@ -44,7 +35,7 @@ export default async function handler(req, res) {
   } catch {
     return res.status(404).json({ error: 'Image not found' });
   }
-  const contentType = CONTENT_TYPES[getImageInfo(body)?.format];
+  const contentType = ARTWORK_CONTENT_TYPES[getImageInfo(body)?.format];
   if (!contentType) {
     return res.status(404).json({ error: 'Image not found' });
   }
