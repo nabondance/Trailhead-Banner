@@ -41,7 +41,9 @@ export function makeCalm(strength = 0.65) {
   };
 }
 
-export function makePlacer(rng, free, { spreadWeight = 1, margin = 20 } = {}) {
+// minGap: spots closer than this to an earlier one lose to any farther spot, so
+// shapes drawn around them (constellations) stop overlapping where there is room
+export function makePlacer(rng, free, { spreadWeight = 1, margin = 20, minGap = 0 } = {}) {
   const taken = [];
   return (x0 = margin, x1 = W - margin) => {
     let best = null;
@@ -50,7 +52,7 @@ export function makePlacer(rng, free, { spreadWeight = 1, margin = 20 } = {}) {
       const x = x0 + rng() * (x1 - x0);
       const y = margin + rng() * (H - margin * 2);
       const spread = taken.length ? Math.min(...taken.map((c) => Math.hypot(c.x - x, c.y - y))) : 300;
-      const s = free(x, y) * 3 + (Math.min(spread, 300) / 300) * spreadWeight;
+      const s = free(x, y) * 3 + (Math.min(spread, 300) / 300) * spreadWeight - (spread < minGap ? 10 : 0);
       if (s > score) {
         score = s;
         best = { x, y };

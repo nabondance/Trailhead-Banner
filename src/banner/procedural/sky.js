@@ -91,7 +91,8 @@ export function drawSky(ctx, art) {
     ctx.stroke();
   }
 
-  const place = makePlacer(rng, free, { spreadWeight: 1.2 });
+  // a constellation spans about 170×110: centers this far apart don't overlap
+  const place = makePlacer(rng, free, { spreadWeight: 1.2, minGap: 190 });
 
   // Personal: one constellation per certification family. Company: one per certification (see constellations)
   const groups = art.constellations ? art.constellations.slice(0, cap(20)) : art.certs;
