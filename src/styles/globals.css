@@ -2618,9 +2618,11 @@ select:focus {
   text-decoration: none;
 }
 
-/* room around the label: the shared submit button only has 10px */
+/* room around the label: the shared submit button only has 10px. On phones
+   the label shrinks with the screen so it stays on one line */
 .snowglobe-make-own .submit-button {
-  padding: 12px 36px;
+  padding: 12px clamp(16px, 6vw, 36px);
+  font-size: clamp(18px, 5.6vw, 30px);
 }
 
 /* image / video / link actions under the globe: one rounded bar split

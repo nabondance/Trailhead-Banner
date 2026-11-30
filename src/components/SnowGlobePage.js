@@ -672,7 +672,7 @@ export default function SnowGlobePage({
       {!isLink && data && !loading && !busy && (
         <div className='snowglobe-actions snowglobe-make-own'>
           <button type='button' className='button submit-button' onClick={makeAnother}>
-            Make another globe ❄️
+            Make another globe{'\u00a0'}❄️
           </button>
         </div>
       )}
@@ -683,11 +683,11 @@ export default function SnowGlobePage({
           {isOwner && open ? (
             // the form, to build a globe for any username
             <a className='button submit-button' href='/rewind'>
-              Make another globe ❄️
+              Make another globe{'\u00a0'}❄️
             </a>
           ) : isOwner ? null : (
             <a className='button submit-button' href='/rewind'>
-              {open ? 'Make your own ❄️' : 'Make your own in December ❄️'}
+              {open ? 'Make your own\u00a0❄️' : 'Make your own in December\u00a0❄️'}
             </a>
           )}
         </div>
