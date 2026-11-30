@@ -45,4 +45,4 @@ function getRankMetals(rankTitle) {
   return (RANK_METALS[rankTitle] || ['gold']).map((name) => ({ name, ...METALS[name] }));
 }
 
-export { METALS, RANK_METALS, getRankMetals };
+export { getRankMetals };

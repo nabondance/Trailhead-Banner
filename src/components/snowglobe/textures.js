@@ -99,7 +99,7 @@ function makeBigFlakeTexture() {
 /* Stellar dendrite: a translucent hexagonal ice plate at the heart, six
    tapered arms with two levels of side branches. Drawn for the 3D tumbling
    flakes, so it reads as a crystal from any angle. */
-function makeCrystalTexture() {
+function makeFlakeTexture() {
   const S = 256;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = S;

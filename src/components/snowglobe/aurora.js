@@ -132,4 +132,4 @@ function Aurora({ activity, world }) {
   );
 }
 
-export { Aurora, makeMonthsTexture };
+export { Aurora };
