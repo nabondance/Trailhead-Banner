@@ -311,8 +311,10 @@ class SupabaseUtils {
 
   /**
    * Records a snow globe generation (the 2026 Rewind) as a `rewinds` row, so
-   * it counts toward that year's Rewind total. Only the fields the globe
-   * actually has; the poster-specific columns stay empty. `globe_data` keeps
+   * it counts toward that year's Rewind total. Fills the columns the 2025
+   * poster also filled when the globe has the data; the poster-only ones
+   * (rewind_summary, timeline_data, certification_products, timings, all-time
+   * totals) stay empty. `globe_data` keeps
    * the exact globe the API returned, so the personal link shows it later.
    */
   static async recordSnowglobeRewind(globe_data) {
@@ -330,9 +332,17 @@ class SupabaseUtils {
             thb_version: packageJson.version,
             rewind_processing_time: globe_data.processing_time_ms,
             th_current_rank: globe_data.rank_title,
+            th_current_points: globe_data.points,
+            th_current_badges: globe_data.badges,
+            th_current_trails: globe_data.trails,
             yearly_stamps_count: globe_data.yearly_stamps_count,
             yearly_certifications_count: globe_data.yearly_certifications_count,
+            yearly_stamps: globe_data.yearly_stamps,
+            yearly_certifications: globe_data.yearly_certifications,
             yearly_achievements: globe_data.achievements,
+            most_active_month: globe_data.most_active_month,
+            monthly_breakdown_certifications: globe_data.monthly_certifications,
+            monthly_breakdown_stamps: globe_data.monthly_stamps,
             agentblazer_progress: globe_data.agentblazer,
             globe_data: globe_data.globe,
           },
