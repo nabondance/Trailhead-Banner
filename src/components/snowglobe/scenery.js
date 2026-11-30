@@ -457,7 +457,7 @@ function RankRing({ radius, y, metals }) {
 const ROSETTE_HEIGHT = 0.8;
 
 function MvpRosette({ rightEdge }) {
-  const loaded = useFontsLoaded('Anta', '/assets/fonts/Anta-Latin.woff2');
+  const loaded = useFontsLoaded('Anta');
   const tex = useMemo(() => (loaded ? makeMvpRosetteTexture() : null), [loaded]);
   useEffect(() => () => tex?.dispose(), [tex]);
   if (!tex) return null;
@@ -475,15 +475,15 @@ function MvpRosette({ rightEdge }) {
   );
 }
 
-function useFontsLoaded(family, url) {
+function useFontsLoaded(family) {
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    loadFont(family, url).then(() => !cancelled && setLoaded(true));
+    loadFont(family).then(() => !cancelled && setLoaded(true));
     return () => {
       cancelled = true;
     };
-  }, [family, url]);
+  }, [family]);
   return loaded;
 }
 
@@ -492,7 +492,7 @@ function useFontsLoaded(family, url) {
 const formatCount = (n) => Number(n).toLocaleString('en-US');
 
 function FootPlaque({ stats }) {
-  const loaded = useFontsLoaded('Anta', '/assets/fonts/Anta-Latin.woff2');
+  const loaded = useFontsLoaded('Anta');
   const text = useMemo(() => {
     if (!stats) return null;
     const parts = [
@@ -531,7 +531,7 @@ const NAME_MAX_ARC = 1.35; // ~77°: wider than this, the ends curve out of view
    seen when the globe turns around */
 const MARK_HEIGHT = 0.5;
 function MakerMark({ year }) {
-  const loaded = useFontsLoaded('Anta', '/assets/fonts/Anta-Latin.woff2');
+  const loaded = useFontsLoaded('Anta');
   const tex = useMemo(() => (loaded ? makeMakerMarkTexture(year) : null), [loaded, year]);
   useEffect(() => () => tex?.dispose(), [tex]);
   if (!tex) return null;
@@ -565,7 +565,7 @@ function Base({ username, woodYears, rankTitle, isMvp, stats, year, onLoaded }) 
 
   // bake the engraving only once the font is loaded, so measureText
   // sizes the arc for the real glyphs instead of the serif fallback
-  const nameFontLoaded = useFontsLoaded('Great Vibes', '/assets/fonts/GreatVibes-Latin.woff2');
+  const nameFontLoaded = useFontsLoaded('Great Vibes');
   const nameTex = useMemo(
     () => (nameFontLoaded && username ? makeEngravedNameTexture(username) : null),
     [nameFontLoaded, username]

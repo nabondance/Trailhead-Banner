@@ -15,10 +15,7 @@ function SceneBackdrop({ username, rankTitle, year, sky, onLoaded }) {
     // the backdrop's night color until its texture lands: never transparent,
     // so an image taken early isn't saved on a black background
     scene.background = new THREE.Color('#141418');
-    Promise.all([
-      loadFont('Dela Gothic One', '/assets/fonts/DelaGothicOne-Latin.woff2'),
-      loadFont('Anta', '/assets/fonts/Anta-Latin.woff2'),
-    ]).then(() => {
+    Promise.all([loadFont('Dela Gothic One'), loadFont('Anta')]).then(() => {
       if (cancelled) return;
       tex = makeBackdropTexture(username, rankTitle, year, sky);
       scene.background = tex;

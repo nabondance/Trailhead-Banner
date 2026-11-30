@@ -733,16 +733,21 @@ const RANK_ACCENTS = {
   'All Star Ranger': '#B5278F',
 };
 
-/* Repo fonts for canvas text (Dela Gothic One = the rewind's display font,
-   Great Vibes = the base engraving, Anta = plaque and link pill). The browser
-   loads *-Latin.woff2 cuts made from the TTFs with pyftsubset: every Latin,
-   Greek and Cyrillic character and all OpenType features, without the
-   Japanese glyphs that made Dela Gothic One 2.4 MB. Server-side canvases
-   keep registering the full TTFs via FontUtils. */
+/* The fonts the globe draws with: Dela Gothic One (title and year), Great
+   Vibes (engraved name), Anta (plaque and link pill). Latin WOFF2 cuts made
+   with pyftsubset from the full fonts: every Latin, Greek and Cyrillic
+   character and all OpenType features, without the Japanese glyphs that
+   made Dela Gothic One 2.4 MB. The TTFs next to them are for the server-side
+   renderers. */
+const FONT_FILES = {
+  'Dela Gothic One': '/assets/fonts/DelaGothicOne-Latin.woff2',
+  'Great Vibes': '/assets/fonts/GreatVibes-Latin.woff2',
+  Anta: '/assets/fonts/Anta-Latin.woff2',
+};
 const fontsReady = {};
-function loadFont(family, url, descriptors) {
+function loadFont(family) {
   if (!fontsReady[family]) {
-    fontsReady[family] = new FontFace(family, `url(${url})`, descriptors)
+    fontsReady[family] = new FontFace(family, `url(${FONT_FILES[family]})`)
       .load()
       .then((loaded) => document.fonts.add(loaded))
       .catch(() => {
