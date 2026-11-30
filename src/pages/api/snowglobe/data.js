@@ -17,7 +17,7 @@ import { blobExists } from '../../../utils/blobUtils';
 import { getStampFileName } from '../../../utils/stampUtils';
 import { REWIND_LINK_USERNAME } from '../../../utils/usernameValidation';
 import { RANK_NAME_PATTERN } from '../../../utils/snowglobeArtwork';
-import { REWIND_YEAR as YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
+import { REWIND_YEAR as year, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
 const SAVE_AGAIN_AFTER_MINUTES = 10;
@@ -81,7 +81,6 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, 'snowglobe'))) return;
 
   const { username: rawUsername } = req.body || {};
-  const year = YEAR;
 
   if (typeof rawUsername !== 'string' || !rawUsername.trim()) {
     return res.status(400).json({ error: 'Username is required', validationError: true });
