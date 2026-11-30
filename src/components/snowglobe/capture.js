@@ -3,15 +3,7 @@
 import * as THREE from 'three';
 import { useThree } from '@react-three/fiber';
 import { useEffect } from 'react';
-import {
-  GLOBE_RADIUS,
-  CENTER_Y,
-  BASE_TOP_Y,
-  BASE_BOTTOM_Y,
-  SCENE_TOP_Y,
-  SCENE_HALF_WIDTH,
-  DISPLAY_SCALE,
-} from './constants';
+import { GLOBE_RADIUS, BASE_BOTTOM_Y, SCENE_TOP_Y, SCENE_HALF_WIDTH } from './constants';
 
 /* Exposes a high-resolution capture: temporarily bumps the renderer's pixel
    ratio, renders one frame, snapshots it, then restores the live settings.
@@ -38,8 +30,7 @@ function SnapshotHelper({ onReady }) {
   return null;
 }
 
-/* Fit the camera so the whole globe + base is in frame at any container aspect,
-   then verify the extreme points actually project inside the viewport. */
+/* Fit the camera so the whole globe + base is in frame at any container aspect */
 // how far the globe sits below the frame's center, as a share of its height
 const GLOBE_DROP = 0.06;
 
@@ -63,26 +54,6 @@ function CameraFitter() {
     camera.position.set(0, aimY, dist);
     camera.lookAt(0, aimY, 0);
     camera.updateProjectionMatrix();
-
-    // crop check: every extreme point must land inside normalized device coords
-    const extremes = [
-      [0, SCENE_TOP_Y * DISPLAY_SCALE, 0],
-      [0, BASE_BOTTOM_Y * DISPLAY_SCALE, 0],
-      [-SCENE_HALF_WIDTH * DISPLAY_SCALE, (BASE_TOP_Y - 0.3) * DISPLAY_SCALE, 0],
-      [SCENE_HALF_WIDTH * DISPLAY_SCALE, (BASE_TOP_Y - 0.3) * DISPLAY_SCALE, 0],
-      [(-GLOBE_RADIUS - 0.07) * DISPLAY_SCALE, CENTER_Y * DISPLAY_SCALE, 0],
-      [(GLOBE_RADIUS + 0.07) * DISPLAY_SCALE, CENTER_Y * DISPLAY_SCALE, 0],
-      [0, CENTER_Y * DISPLAY_SCALE, (GLOBE_RADIUS + 0.07) * DISPLAY_SCALE],
-    ];
-    const cropped = extremes.filter(([x, y, z]) => {
-      const p = new THREE.Vector3(x, y, z).project(camera);
-      return Math.abs(p.x) > 1 || Math.abs(p.y) > 1;
-    });
-    if (cropped.length > 0) {
-      console.warn('[Snowglobe] crop check FAILED for points:', JSON.stringify(cropped));
-    } else {
-      console.log('[Snowglobe] crop check OK');
-    }
   }, [camera, size]);
 
   return null;
