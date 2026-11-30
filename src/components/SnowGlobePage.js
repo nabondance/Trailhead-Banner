@@ -17,6 +17,10 @@ const SnowGlobeScene = dynamic(() => import('./SnowGlobeScene'), {
 });
 
 const YEAR = 2026;
+// Image export: a detailed globe is about 6 MB as PNG, over LinkedIn's 5 MB
+// image limit, and about 1 MB as a 95% JPEG with no visible difference
+const IMAGE_TYPE = 'image/jpeg';
+const IMAGE_QUALITY = 0.95;
 
 // `attempt` only makes a retry check again
 function detectWebGL(attempt = 0) {
@@ -133,7 +137,7 @@ function browserCapabilities(isClient) {
   if (!isClient) return { video: false, share: false, touch: false, motion: 'unknown' };
   let share = false;
   try {
-    const probe = new File([new Blob()], 'probe.png', { type: 'image/png' });
+    const probe = new File([new Blob()], 'probe.jpg', { type: 'image/jpeg' });
     share = !!navigator.canShare?.({ files: [probe] });
   } catch {
     share = false;
@@ -369,7 +373,7 @@ export default function SnowGlobePage({
     await buildGlobe(username);
   };
 
-  // High-res PNG of the globe as it is right now (2160×2700, see capture.js)
+  // High-res JPEG of the globe as it is right now (2160×2700, see capture.js)
   const captureImage = () =>
     new Promise((resolve, reject) => {
       const capture = glRef.current?.capture;
@@ -383,7 +387,7 @@ export default function SnowGlobePage({
           return;
         }
         // composite over the page background in case the backdrop hasn't
-        // loaded yet, so the PNG never ends up transparent
+        // loaded yet (JPEG has no transparency)
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
@@ -396,7 +400,8 @@ export default function SnowGlobePage({
           URL.revokeObjectURL(img.src);
           canvas.toBlob(
             (finalBlob) => (finalBlob ? resolve(finalBlob) : reject(new Error('Encode failed'))),
-            'image/png'
+            IMAGE_TYPE,
+            IMAGE_QUALITY
           );
         };
         img.onerror = () => reject(new Error('Decode failed'));
@@ -404,7 +409,7 @@ export default function SnowGlobePage({
       });
     });
 
-  const imageFileName = () => `snowglobe-${data.username}-${YEAR}.png`;
+  const imageFileName = () => `snowglobe-${data.username}-${YEAR}.jpg`;
 
   // Still images: if the snow has settled (no shake for a few seconds), stir
   // it up first and wait for the flurry, so an image is never half empty.
@@ -463,7 +468,7 @@ export default function SnowGlobePage({
     try {
       await stirForStill();
       const blob = await captureImage();
-      await openShareSheet(new File([blob], imageFileName(), { type: 'image/png' }));
+      await openShareSheet(new File([blob], imageFileName(), { type: IMAGE_TYPE }));
     } catch {
       setActionStatus('Sharing failed, please try again.');
     } finally {
