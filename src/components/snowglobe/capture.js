@@ -14,13 +14,16 @@ function SnapshotHelper({ onReady }) {
 
   useEffect(() => {
     if (!onReady) return;
-    const capture = (cb, targetWidth = 2160) => {
+    // `type`/`quality` as for canvas.toBlob. The backdrop fills the whole frame
+    // (the page only allows a capture once it has loaded), so a JPEG needs no
+    // background of its own.
+    const capture = (cb, type, quality, targetWidth = 2160) => {
       // 2160 wide on the 4:5 box → 2160×2700, same as the rewind image
       const canvas = gl.domElement;
       const prevRatio = gl.getPixelRatio();
       gl.setPixelRatio(targetWidth / canvas.clientWidth);
       gl.render(scene, camera);
-      canvas.toBlob(cb, 'image/png'); // grabs the bitmap synchronously, encodes async
+      canvas.toBlob(cb, type, quality); // grabs the bitmap synchronously, encodes async
       gl.setPixelRatio(prevRatio);
       gl.render(scene, camera);
     };

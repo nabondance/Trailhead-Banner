@@ -252,9 +252,7 @@ export default function SnowGlobePage({
   const countRef = useRef(null);
   const autoBuilt = useRef(false);
 
-  const lastShakeAt = useRef(0);
   const shake = (sway = true) => {
-    lastShakeAt.current = Date.now();
     setShakeSway(sway);
     setShakeNonce((n) => n + 1);
   };
@@ -381,51 +379,18 @@ export default function SnowGlobePage({
         reject(new Error('Globe not ready'));
         return;
       }
-      capture((blob) => {
-        if (!blob) {
-          reject(new Error('Empty capture'));
-          return;
-        }
-        // composite over the page background in case the backdrop hasn't
-        // loaded yet (JPEG has no transparency)
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.width;
-          canvas.height = img.height;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = getComputedStyle(document.body).backgroundColor || '#111';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0);
-          URL.revokeObjectURL(img.src);
-          canvas.toBlob(
-            (finalBlob) => (finalBlob ? resolve(finalBlob) : reject(new Error('Encode failed'))),
-            IMAGE_TYPE,
-            IMAGE_QUALITY
-          );
-        };
-        img.onerror = () => reject(new Error('Decode failed'));
-        img.src = URL.createObjectURL(blob);
-      });
+      capture((blob) => (blob ? resolve(blob) : reject(new Error('Empty capture'))), IMAGE_TYPE, IMAGE_QUALITY);
     });
 
   const imageFileName = () => `snowglobe-${data.username}-${YEAR}.jpg`;
-
-  // Still images: if the snow has settled (no shake for a few seconds), stir
-  // it up first and wait for the flurry, so an image is never half empty.
-  // No sway, so the globe stays centered in the picture.
-  const stirForStill = async () => {
-    if (Date.now() - lastShakeAt.current < 2500) return;
-    shake(false);
-    await new Promise((resolve) => setTimeout(resolve, 800));
-  };
 
   const downloadImage = async () => {
     if (busy) return;
     setBusy('image');
     setActionStatus('');
+    // the picture is the globe exactly as it is on screen: an arrangement
+    // made by shaking stays as the user left it
     try {
-      await stirForStill();
       downloadBlob(await captureImage(), imageFileName());
       setActionStatus('Image saved ❄️');
     } catch {
@@ -466,7 +431,6 @@ export default function SnowGlobePage({
     setBusy('share');
     setActionStatus('');
     try {
-      await stirForStill();
       const blob = await captureImage();
       await openShareSheet(new File([blob], imageFileName(), { type: IMAGE_TYPE }));
     } catch {
