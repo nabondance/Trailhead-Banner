@@ -64,7 +64,7 @@ body {
 
 .dark {
   --background: #121212;
-  --header-bg: #000; /* neon --text-nav only reaches 4.5:1 on near-black (4.65:1 here, 3.65:1 on #1f1f1f) */
+  --header-bg: #1f1f1f;
   --footer-bg: #1f1f1f;
   --middleground: #1f1f1f;
   --primary: #8a00c4;
@@ -81,7 +81,7 @@ body {
   --text-subtle: #a0a0a0;
   --text-header: #fff;
   --text-footer: #fff;
-  --text-nav: #9b51e0;
+  --text-nav: var(--primary); /* logo purple by choice, though only 2.26:1 on --header-bg */
   --nav-menu-bg: #000;
   --nav-menu-hover: #000;
   --text-form: #fff;
@@ -1342,8 +1342,9 @@ legend {
 /* Additional styles for very small screens */
 @media (width <= 425px) {
   .header-nav {
-    font-size: 0.8em;
-    gap: 10px;
+    font-size: min(1.1em, 4.6vw); /* tagline size, shrinking on the narrowest phones to stay on one line */
+    gap: min(12px, 2.5vw);
+    white-space: nowrap;
   }
 }
 
