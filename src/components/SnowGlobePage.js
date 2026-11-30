@@ -130,6 +130,11 @@ const personalUrl = (username) => `${window.location.origin}${personalPath(usern
    events right away. */
 const FLURRY_THRESHOLD = 18; // m/s²: a hard shake also tumbles everything
 const FLURRY_COOLDOWN_MS = 700;
+// m/s²: a phone held normally still reads tremor and sensor noise, which the
+// physics turns into sloshing (it reacts to changes in the motion). Readings
+// below this count as still; above it, motion starts from 0 (no jump).
+const MOTION_DEAD_ZONE = 1.5;
+const deadZone = (v) => (Math.abs(v) < MOTION_DEAD_ZONE ? 0 : v - Math.sign(v) * MOTION_DEAD_ZONE);
 
 /* What this browser can do, read once on the client (the server render
    assumes nothing): video export, sharing image files, touch and motion */
@@ -183,8 +188,8 @@ function useDeviceMotion(phoneMotion, onFlurry, enabled) {
       }
       // device axes → screen axes when the phone is turned sideways
       const angle = ((window.screen?.orientation?.angle ?? window.orientation ?? 0) * Math.PI) / 180;
-      const sx = x * Math.cos(angle) + y * Math.sin(angle);
-      const sy = -x * Math.sin(angle) + y * Math.cos(angle);
+      const sx = deadZone(x * Math.cos(angle) + y * Math.sin(angle));
+      const sy = deadZone(-x * Math.sin(angle) + y * Math.cos(angle));
       const nowT = performance.now();
       const dt = prevT ? Math.min((nowT - prevT) / 1000, 0.05) : 0.016;
       prevT = nowT;
