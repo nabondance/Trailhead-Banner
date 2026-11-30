@@ -46,7 +46,6 @@ function rankProgress(stats) {
    browser loads it from. null when the artwork can't be fetched: the item is
    left out of the globe. */
 async function cachedArtworkPath(logoUrl, folder) {
-  if (folder !== 'certifications' && folder !== 'stamps') return null;
   try {
     const file = folder === 'certifications' ? getCertificationFileName(logoUrl) : getStampFileName(logoUrl);
     const { cacheHit } = await getImage(logoUrl, folder);
@@ -84,7 +83,7 @@ export default async function handler(req, res) {
   const { username: rawUsername } = req.body || {};
   const year = YEAR;
 
-  if (!rawUsername || typeof rawUsername !== 'string' || rawUsername.length > 100) {
+  if (typeof rawUsername !== 'string' || !rawUsername.trim()) {
     return res.status(400).json({ error: 'Username is required', validationError: true });
   }
   // lowercase, like the form sends it: the personal link looks globes up by it
@@ -134,23 +133,11 @@ export default async function handler(req, res) {
     // Trailhead can answer 200 with only an error inside (rate limit, service
     // unavailable): that is not "nothing earned". Build nothing rather than
     // save an empty, quiet-year globe to the personal link.
-    const unavailable = REQUIRED_QUERIES.some((name) => {
-      const response = responseMap[name];
-      return !response || isUnusableErrorBody(response.data);
-    });
-    if (unavailable) {
+    if (REQUIRED_QUERIES.some((name) => isUnusableErrorBody(responseMap[name].data))) {
       return res.status(503).json({ error: 'Trailhead is temporarily unavailable' });
     }
 
-    const rankResponse = responseMap.GET_TRAILBLAZER_RANK;
-    if (!rankResponse?.data?.data?.profile) {
-      return res.status(404).json({
-        error: 'User not found',
-        message: `No Trailhead profile found for username: ${username}`,
-      });
-    }
-
-    const rankData = rankResponse.data?.data?.profile?.trailheadStats || {};
+    const rankData = responseMap.GET_TRAILBLAZER_RANK.data?.data?.profile?.trailheadStats || {};
     const certificationsData = responseMap.GET_USER_CERTIFICATIONS?.data?.data?.profile?.credential || {};
     const stampsData = responseMap.GET_STAMPS?.data?.data?.earnedStamps || {};
 
@@ -268,9 +255,6 @@ export default async function handler(req, res) {
 
     return res.status(200).json(globe);
   } catch (error) {
-    return handleBannerError(error, res, 'snowglobe-data', {
-      username: username ?? 'unknown',
-      year,
-    });
+    return handleBannerError(error, res, 'snowglobe-data', { username, year });
   }
 }
