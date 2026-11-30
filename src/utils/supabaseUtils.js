@@ -88,6 +88,8 @@ class SupabaseUtils {
             th_nb_sb: thb_data.superbadgesData?.earnedAwards?.edges?.length || 0,
             th_nb_badge: thb_data.rankData?.badges,
             th_nb_stamps: thb_data.stampsData?.totalCount,
+            th_nb_trails: thb_data.rankData?.trails,
+            th_rank: thb_data.rankData?.rank,
             th_certif: thb_data.certificationsData?.certifications || [],
             th_sb: thb_data.superbadgesData?.earnedAwards?.edges || [],
             th_stamps: thb_data.stampsData,
