@@ -452,15 +452,15 @@ export default function SnowGlobePage({
   };
 
   const downloadVideo = async () => {
-    const canvas = glRef.current?.gl?.domElement;
-    if (!canvas || busy) return;
+    const renderer = glRef.current?.gl;
+    if (!renderer || busy) return;
     setBusy('video');
     setActionStatus(`Recording ${RECORD_SECONDS} seconds of snow…`);
     // shake right after the recording starts, so every video catches the
     // flurry and the snow settling, even if nobody touches the globe
     const shakeTimer = setTimeout(() => shake(), 400);
     try {
-      const { blob } = await recordGlobeVideo(canvas);
+      const { blob } = await recordGlobeVideo(renderer);
       const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
       downloadBlob(blob, `snowglobe-${data.username}-${YEAR}.${ext}`);
       setActionStatus('Video saved ❄️');

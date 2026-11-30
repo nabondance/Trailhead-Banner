@@ -75,8 +75,9 @@ export default function SnowGlobeScene({
     [stats?.badges, stats?.trails, certFamilies]
   );
   const bigFlakes = Number.isFinite(stats?.superbadges) ? Math.max(0, stats.superbadges) : 0;
-  // supersample 1.5× beyond the display's pixel ratio (capped) for a crisper globe
-  const dpr = Math.min(window.devicePixelRatio * 1.5, 3);
+  // the screen's own pixel ratio (capped at 2); image and video exports render
+  // their own high-res frames, so the live view needs no supersampling
+  const dpr = Math.min(window.devicePixelRatio, 2);
   // the rank emblem tumbles with the achievements (the base now carries the username)
   const quietYear = isQuietYear({ achievements, totals });
   const tumblingItems = useMemo(() => {

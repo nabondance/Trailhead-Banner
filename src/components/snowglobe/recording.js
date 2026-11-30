@@ -175,8 +175,21 @@ function hiddenTabError() {
   return error;
 }
 
-/* Auto-pick the best available path */
-async function recordGlobeVideo(source) {
+/* Records the globe's renderer, picking the best available path. The live
+   view renders at the screen's pixel ratio; while recording it renders at
+   the video's own width, so the clip is as sharp as its 1080 px frame. */
+async function recordGlobeVideo(renderer) {
+  const source = renderer.domElement;
+  const liveRatio = renderer.getPixelRatio();
+  renderer.setPixelRatio(TARGET_WIDTH / source.clientWidth);
+  try {
+    return await recordWithBestPath(source);
+  } finally {
+    renderer.setPixelRatio(liveRatio);
+  }
+}
+
+async function recordWithBestPath(source) {
   const support = videoSupport();
   if (support.hasWebCodecs) {
     try {
