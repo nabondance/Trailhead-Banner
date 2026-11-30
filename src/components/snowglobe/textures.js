@@ -734,8 +734,11 @@ const RANK_ACCENTS = {
 };
 
 /* Repo fonts for canvas text (Dela Gothic One = the rewind's display font,
-   Great Vibes = the base engraving). Server-side canvases register TTFs via
-   FontUtils; the browser needs them loaded through the FontFace API first. */
+   Great Vibes = the base engraving, Anta = plaque and link pill). The browser
+   loads *-Latin.woff2 cuts made from the TTFs with pyftsubset: every Latin,
+   Greek and Cyrillic character and all OpenType features, without the
+   Japanese glyphs that made Dela Gothic One 2.4 MB. Server-side canvases
+   keep registering the full TTFs via FontUtils. */
 const fontsReady = {};
 function loadFont(family, url, descriptors) {
   if (!fontsReady[family]) {
