@@ -497,18 +497,11 @@ export default function SnowGlobePage({
           // the username unless there is no globe for it (unknown profile,
           // nothing saved after the Rewind period): an unknown name must not
           // read as someone's Rewind
-          <>
-            <h1>
-              {!error && !loadFailed && (data || open)
-                ? `${isOwner ? 'Your' : `${linkUsername}'s`} ${YEAR} Trailhead Rewind`
-                : `${YEAR} Trailhead Rewind`}
-            </h1>
-            {data && (
-              <p className='snowglobe-tagline'>
-                {isOwner ? 'Your' : 'Their'} {YEAR} Trailhead achievements, in a snow globe.
-              </p>
-            )}
-          </>
+          <h1>
+            {!error && !loadFailed && (data || open)
+              ? `${isOwner ? 'Your' : `${linkUsername}'s`} ${YEAR} Trailhead Rewind`
+              : `${YEAR} Trailhead Rewind`}
+          </h1>
         ) : (
           <>
             <h1>Your {YEAR} Trailhead Rewind</h1>
