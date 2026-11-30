@@ -2,13 +2,9 @@ import * as THREE from 'three';
 import { resetCtx, setFrame } from '../../banner/procedural/canvas.js';
 import { palette } from '../../banner/procedural/color.js';
 import { drawSky } from '../../banner/procedural/sky.js';
+import { smoothstep } from './constants';
 
 /* Canvas-generated textures and font/image loaders for the snow globe */
-
-/* Falling snow: a stellar dendrite crystal (see makeCrystalTexture) */
-function makeFlakeTexture() {
-  return makeCrystalTexture();
-}
 
 /* Superbadge flake: a different crystal from the falling snow, a sectored
    plate. Six broad, pointed petals around a hexagonal plate, each petal
@@ -423,10 +419,6 @@ function wrappedFbm(u, v, cellsX, cellsY, octaves, seed) {
 }
 
 const mix = (a, b, t) => a + (b - a) * t;
-const smoothstep = (e0, e1, x) => {
-  const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1);
-  return t * t * (3 - 2 * t);
-};
 
 /* FNV-1a string hash → uint32 seed (a char-code sum would give "ab" and
    "ba" the same wood) */

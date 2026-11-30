@@ -10,10 +10,11 @@ const BOUNCE = 0.35;
 
 const CENTER = new THREE.Vector3(0, CENTER_Y, 0);
 
-/* Horizontal radius of the glass sphere at a given height */
-function glassRadiusAt(y) {
+/* Horizontal radius of the glass sphere (or a sphere of another radius
+   around the same center) at a given height */
+function glassRadiusAt(y, radius = GLOBE_RADIUS) {
   const dy = y - CENTER_Y;
-  return Math.sqrt(Math.max(GLOBE_RADIUS * GLOBE_RADIUS - dy * dy, 0));
+  return Math.sqrt(Math.max(radius * radius - dy * dy, 0));
 }
 
 // Where the glass enters the wooden base: high, so most of the sphere shows

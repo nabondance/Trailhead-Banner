@@ -338,11 +338,7 @@ const FOOT_BOTTOM = -0.95;
 // Like a real globe in cross-section: the glass comes down to exactly the
 // wood's top edge, and the rank ring sits over that joint on the outside,
 // half on the glass foot and half on the wood's flared side.
-const sphereRadiusAt = (y, radius) => {
-  const dy = y - CENTER_Y;
-  return Math.sqrt(Math.max(radius * radius - dy * dy, 0));
-};
-const WOOD_TOP_RADIUS = sphereRadiusAt(GLASS_SEAT_Y, GLOBE_RADIUS + 0.02); // glass shell radius
+const WOOD_TOP_RADIUS = glassRadiusAt(GLASS_SEAT_Y, GLOBE_RADIUS + 0.02); // glass shell radius
 const RING_HALF_THICKNESS = 0.045;
 // ring center: a bit below the joint, and pushed out just enough that no
 // part of its upper half is inside the glass (which flares out above)
@@ -351,7 +347,7 @@ const RING_RADIUS = Array.from({ length: 13 }, (_, i) => (i / 12) * Math.PI).red
   (r, a) =>
     Math.max(
       r,
-      sphereRadiusAt(RING_CENTER_Y + RING_HALF_THICKNESS * Math.sin(a), GLOBE_RADIUS + 0.03) -
+      glassRadiusAt(RING_CENTER_Y + RING_HALF_THICKNESS * Math.sin(a), GLOBE_RADIUS + 0.03) -
         RING_HALF_THICKNESS * Math.cos(a)
     ),
   0
