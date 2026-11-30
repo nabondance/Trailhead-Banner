@@ -1,7 +1,6 @@
 import axios from 'axios';
 import RedisCacheUtils from '../../utils/redisCacheUtils.js';
 import { QUERY_MAP } from './queryBuilder.js';
-import { isTransientStatus } from '../../utils/generationCountUtils.js';
 import { isUnusableErrorBody } from '../../utils/graphqlUtils.js';
 
 const VALIDATION_CACHE_TTL = 3600; // 1 hour
@@ -73,13 +72,9 @@ export async function validateUsername(username) {
     }
   } catch (error) {
     console.error('Error validating username:', error);
-    // no answer, a timeout, a rate limit or a 5xx: Trailhead's problem, not the username's
-    result = {
-      valid: false,
-      state: 'invalid',
-      message: 'Internal server error',
-      unavailable: isTransientStatus(error?.response?.status ?? 0),
-    };
+    // no answer, a timeout or an HTTP error: Trailhead's problem, not the
+    // username's (a missing profile is a normal answer with a NOT_FOUND code)
+    result = { valid: false, state: 'invalid', message: 'Internal server error', unavailable: true };
   }
 
   if (result.valid) {
