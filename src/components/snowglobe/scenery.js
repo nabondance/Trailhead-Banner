@@ -551,7 +551,6 @@ function MakerMark({ year }) {
 /* Wooden base with the username engraved front and center */
 function Base({ username, woodYears, rankTitle, isMvp, stats, year, onLoaded }) {
   const metals = useMemo(() => getRankMetals(rankTitle), [rankTitle]);
-  const [nameTex, setNameTex] = useState(null);
   // the username seeds this globe's own piece of wood; years on Trailhead
   // set its growth rings
   const woodTex = useMemo(() => makeWoodTexture({ username, years: woodYears }), [username, woodYears]);
@@ -566,23 +565,18 @@ function Base({ username, woodYears, rankTitle, isMvp, stats, year, onLoaded }) 
 
   // bake the engraving only once the font is loaded, so measureText
   // sizes the arc for the real glyphs instead of the serif fallback
+  const nameFontLoaded = useFontsLoaded('Great Vibes', '/assets/fonts/GreatVibes-Regular.ttf');
+  const nameTex = useMemo(
+    () => (nameFontLoaded && username ? makeEngravedNameTexture(username) : null),
+    [nameFontLoaded, username]
+  );
+  useEffect(() => () => nameTex?.dispose(), [nameTex]);
+  const nameReady = !username || !!nameTex;
   useEffect(() => {
-    if (!username) {
-      onLoaded?.();
-      return undefined;
-    }
-    let cancelled = false;
-    loadFont('Great Vibes', '/assets/fonts/GreatVibes-Regular.ttf').then(() => {
-      if (cancelled) return;
-      setNameTex(makeEngravedNameTexture(username));
-      onLoaded?.();
-    });
-    return () => {
-      cancelled = true;
-    };
-    // onLoaded only reports back: a new callback must not redraw the name
+    if (nameReady) onLoaded?.();
+    // onLoaded only reports back: a new callback must not report again
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [username]);
+  }, [nameReady]);
 
   // Engraving size: full height for most names; a long name shrinks so it
   // always stays on the readable front (at most NAME_MAX_ARC radians wide)
