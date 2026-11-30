@@ -1,6 +1,7 @@
 'use client';
 
 import { useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import { useEffect } from 'react';
 import { loadFont, makeBackdropTexture } from './textures';
 
@@ -11,6 +12,9 @@ function SceneBackdrop({ username, rankTitle, year, sky, onLoaded }) {
   useEffect(() => {
     let cancelled = false;
     let tex = null;
+    // the backdrop's night color until its texture lands: never transparent,
+    // so an image taken early isn't saved on a black background
+    scene.background = new THREE.Color('#141418');
     Promise.all([
       loadFont('Dela Gothic One', '/assets/fonts/DelaGothicOne-Regular.ttf'),
       loadFont('Anta', '/assets/fonts/Anta-Regular.ttf'),
