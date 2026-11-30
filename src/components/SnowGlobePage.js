@@ -1,11 +1,11 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faCheck, faDownload, faLink, faShareNodes, faSnowflake, faVideo } from '@fortawesome/free-solid-svg-icons';
 import { videoSupport, recordGlobeVideo, RECORD_SECONDS } from './snowglobe/recording';
-import { extractUsernameFromUrl, validateUsernameFormat } from '../utils/usernameValidation';
+import { extractUsernameFromUrl, pastedProfileText, validateUsernameFormat } from '../utils/usernameValidation';
 import GenerationCount from './GenerationCount';
 import GlobeLegend from './snowglobe/GlobeLegend';
 import { useIsClient } from '../utils/useIsClient';
@@ -287,7 +287,20 @@ export default function SnowGlobePage({
     setInput(e.target.value);
   };
 
+  // a profile shared from the Trailhead app on a phone (same as the banner form)
+  const handleInputPaste = (e) => {
+    const pasted = pastedProfileText(e.clipboardData);
+    if (!pasted) return;
+    e.preventDefault();
+    if (error) setError('');
+    setInput(extractUsernameFromUrl(pasted));
+  };
+
   const inputRef = useRef(null);
+  // stable, so the scene's capture setup isn't redone on every render
+  const onGlobeReady = useCallback((gl) => {
+    glRef.current = gl;
+  }, []);
   const makeAnother = () => {
     // back to the empty form: the previous globe and its link go away, so
     // nothing on the page belongs to someone else's name
@@ -571,6 +584,7 @@ export default function SnowGlobePage({
               className={`input snowglobe-input ${error ? 'input-error' : ''}`}
               value={input}
               onChange={handleInputChange}
+              onPaste={handleInputPaste}
               placeholder='Enter Trailhead username or profile URL'
               autoComplete='off'
               autoCapitalize='none'

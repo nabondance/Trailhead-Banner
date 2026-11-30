@@ -21,6 +21,21 @@ export const extractUsernameFromUrl = (input) => {
   return urlCandidate;
 };
 
+/**
+ * Profile text from a paste event's clipboard, or null when it holds no link.
+ * Phones sharing from the Trailhead app put the link in text/uri-list or
+ * text/html and only its title in text/plain, so every format is read.
+ * @param {DataTransfer} clipboardData
+ * @returns {string|null}
+ */
+export const pastedProfileText = (clipboardData) => {
+  const pasted = ['text/uri-list', 'text/plain', 'text', 'text/html']
+    .map((type) => clipboardData?.getData(type))
+    .filter((value, index, values) => value && values.indexOf(value) === index)
+    .join('\n');
+  return /https?:\/\//i.test(pasted) ? pasted : null;
+};
+
 export const validateUsernameFormat = (username) => {
   if (!username) {
     return { valid: false, state: 'invalid', message: 'Enter a username' };
