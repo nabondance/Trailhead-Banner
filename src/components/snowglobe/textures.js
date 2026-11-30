@@ -906,7 +906,6 @@ export {
   makeWoodTexture,
   makeMvpRosetteTexture,
   makePlaqueTexture,
-  RANK_ACCENTS,
   loadFont,
   makeBackdropTexture,
 };

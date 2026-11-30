@@ -116,11 +116,7 @@ async function recordWebCodecs(source) {
     // a failed recording must not leave the (hardware) encoder open
     if (encoder.state !== 'closed') encoder.close();
   }
-  return {
-    blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }),
-    detail: `${codec} ${mirror.width}×${mirror.height} ${totalFrames}f via WebCodecs+mp4-muxer`,
-    suffix: 'webcodecs',
-  };
+  return { blob: new Blob([muxer.target.buffer], { type: 'video/mp4' }) };
 }
 
 /* Path 2: MediaRecorder on the mirror canvas (fragmented MP4 in Chrome) */
@@ -164,11 +160,7 @@ function recordMediaRecorder(source, mimeType) {
         reject(document.hidden ? hiddenTabError() : new Error('Empty file — captureStream delivered no frames'));
         return;
       }
-      resolve({
-        blob,
-        detail: `${mimeType} ${mirror.width}×${mirror.height} via MediaRecorder (fragmented — QuickTime will refuse it)`,
-        suffix: 'mediarecorder',
-      });
+      resolve({ blob });
     };
     // 1s timeslice: Safari has a history of empty single-blob recordings
     recorder.start(1000);
@@ -199,12 +191,4 @@ async function recordGlobeVideo(source) {
   throw new Error('Video recording is not supported in this browser');
 }
 
-export {
-  MEDIA_RECORDER_TYPES,
-  RECORD_SECONDS,
-  FPS,
-  videoSupport,
-  recordWebCodecs,
-  recordMediaRecorder,
-  recordGlobeVideo,
-};
+export { RECORD_SECONDS, videoSupport, recordGlobeVideo };

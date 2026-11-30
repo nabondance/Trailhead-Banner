@@ -650,4 +650,4 @@ function Base({ username, woodYears, rankTitle, isMvp, stats, year, onLoaded }) 
   );
 }
 
-export { SnowMound, GlobeShell, Base, RankRing, useRingEnvMap };
+export { GlobeShell, Base, useRingEnvMap };
