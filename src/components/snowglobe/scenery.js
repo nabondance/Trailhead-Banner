@@ -382,18 +382,19 @@ class BraidStrand extends THREE.Curve {
 /* Reflections for the ring only: a soft studio room baked into a PMREM map.
    Metal is defined by what it reflects; without it, the ring is flat color.
    Scoped to the ring so the glass, snow and wood keep their current look. */
+const envMaps = new WeakMap(); // one per renderer, shared by the glass, ring and tree
 function useRingEnvMap() {
   const { gl } = useThree();
-  const envMap = useMemo(() => {
-    const pmrem = new THREE.PMREMGenerator(gl);
-    const room = new RoomEnvironment();
-    const texture = pmrem.fromScene(room, 0.04).texture;
-    room.dispose?.();
-    pmrem.dispose();
-    return texture;
+  return useMemo(() => {
+    if (!envMaps.has(gl)) {
+      const pmrem = new THREE.PMREMGenerator(gl);
+      const room = new RoomEnvironment();
+      envMaps.set(gl, pmrem.fromScene(room, 0.04).texture);
+      room.dispose?.();
+      pmrem.dispose();
+    }
+    return envMaps.get(gl);
   }, [gl]);
-  useEffect(() => () => envMap.dispose(), [envMap]);
-  return envMap;
 }
 
 /* The rank ring: one solid metal for the first ranks, then a braid with one
