@@ -182,6 +182,9 @@ async function recordGlobeVideo(renderer) {
   const source = renderer.domElement;
   const liveRatio = renderer.getPixelRatio();
   renderer.setPixelRatio(TARGET_WIDTH / source.clientWidth);
+  // the resize clears the canvas: wait until a frame has been drawn at the
+  // new size, or the first video frame (the preview) would be blank
+  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   try {
     return await recordWithBestPath(source);
   } finally {
