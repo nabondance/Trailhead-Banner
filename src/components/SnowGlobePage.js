@@ -21,7 +21,8 @@ const YEAR = 2026;
 function detectWebGL(attempt = 0) {
   try {
     const canvas = document.createElement('canvas');
-    return !!(canvas.getContext('webgl2') || canvas.getContext('webgl'));
+    // three.js needs WebGL 2: a WebGL 1-only browser gets the help panel, not a crash
+    return !!canvas.getContext('webgl2');
   } catch {
     return false;
   }
