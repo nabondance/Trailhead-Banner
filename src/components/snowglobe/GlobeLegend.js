@@ -1,18 +1,13 @@
 'use client';
 
 import { getRankMetals } from './rankMetals';
-import { getSnowfall } from './snowStyles';
+import { getSnowfall, getSnowStyle } from './snowStyles';
 import { constellationFamilies, isQuietYear } from './constants';
 
 /* "Your globe, decoded": every personal detail of the globe and the data it
    comes from, in plain words, so the user can read their own globe. */
 
 const METAL_NAMES = { roseGold: 'rose gold' };
-const SNOW_NAMES = {
-  Champion: 'Icy blue snow',
-  Innovator: 'Iridescent snow',
-  Legend: 'Gold glitter snow',
-};
 
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -45,7 +40,7 @@ function legendItems(data, year) {
   if (data.agentblazerTitle) {
     items.push({
       icon: '❄️',
-      title: SNOW_NAMES[data.agentblazerTitle] || 'Classic white snow',
+      title: getSnowStyle(data.agentblazerTitle).label,
       text: `Agentblazer ${data.agentblazerTitle} in ${year}`,
     });
   }

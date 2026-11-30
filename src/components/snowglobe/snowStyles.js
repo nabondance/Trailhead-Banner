@@ -6,24 +6,28 @@
    sparkles: the glints on the snow floor (see scenery.js) */
 const SNOW_STYLES = {
   classic: {
+    label: 'Classic white snow',
     flakes: { color: '#dbe8fc' },
     powder: { color: '#eaf4ff' },
     sparkles: { color: '#fffaeb' },
   },
   // cool blue ice crystals that catch the light now and then
   Champion: {
+    label: 'Icy blue snow',
     flakes: { color: '#bfe0ff', tint2: '#ffffff', tintMix: 0.35, twinkle: 0.55 },
     powder: { color: '#d4eaff', twinkle: 0.3 },
     sparkles: { color: '#d6ecff' },
   },
   // holographic flakes whose color shifts as they tumble
   Innovator: {
+    label: 'Iridescent snow',
     flakes: { color: '#eef2ff', iridescence: 0.55, twinkle: 0.4 },
     powder: { color: '#f2f0ff', iridescence: 0.35 },
     sparkles: { color: '#f4ecff' },
   },
   // white snow shot through with gold glitter, glinting hard
   Legend: {
+    label: 'Gold glitter snow',
     flakes: { color: '#f4f7ff', tint2: '#ffcf5a', tintMix: 0.4, twinkle: 0.75 },
     powder: { color: '#fff4d6', tint2: '#ffd978', tintMix: 0.3, twinkle: 0.5 },
     sparkles: { color: '#ffd77a' },
@@ -39,8 +43,6 @@ function getSnowStyle(agentblazerTitle) {
 function getSparkles(style, topRank) {
   return topRank ? { color: '#ffe39a', count: 420, rate: 1.5 } : { ...style.sparkles };
 }
-
-export { SNOW_STYLES, getSnowStyle, getSparkles };
 
 /* Falling snow: how many flakes swirl when the globe is shaken, from the
    all-time badge count (log scale, so beginners still get a flurry and big
@@ -63,4 +65,4 @@ function getSnowfall(badges) {
   };
 }
 
-export { getSnowfall };
+export { getSnowStyle, getSparkles, getSnowfall };
