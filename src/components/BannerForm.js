@@ -15,7 +15,12 @@ import { Tooltip } from 'react-tooltip';
 import bannerBackground from '../data/banners.json';
 import COUNTERS_CONFIG from '../data/counters.json';
 import STAMP_CATEGORIES_CONFIG from '../data/stampCategories.json';
-import { extractUsernameFromUrl, validateUsernameFormat, validateUsernameWithApi } from '../utils/usernameValidation';
+import {
+  extractUsernameFromUrl,
+  pastedProfileText,
+  validateUsernameFormat,
+  validateUsernameWithApi,
+} from '../utils/usernameValidation';
 import { validateImageUrl } from '../utils/imageValidation';
 import {
   handleFileChange,
@@ -117,18 +122,10 @@ const BannerForm = ({ onSubmit, setMainError, onValidationError, onGenerateStart
   };
 
   const handleUsernamePaste = (e) => {
-    const clipboardData = e.clipboardData;
-    const pastedInput = ['text/uri-list', 'text/plain', 'text', 'text/html']
-      .map((type) => clipboardData?.getData(type))
-      .filter((value, index, values) => value && values.indexOf(value) === index)
-      .join('\n');
-
-    if (!pastedInput || !/https?:\/\//i.test(pastedInput)) {
-      return;
-    }
-
+    const pasted = pastedProfileText(e.clipboardData);
+    if (!pasted) return;
     e.preventDefault();
-    updateUsername(pastedInput);
+    updateUsername(pasted);
   };
 
   const handleUsernameKeyDown = (e) => {

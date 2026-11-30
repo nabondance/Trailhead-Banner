@@ -96,7 +96,8 @@ export function drawSky(ctx, art) {
   // Personal: one constellation per certification family. Company: one per certification (see constellations)
   const groups = art.constellations ? art.constellations.slice(0, cap(20)) : art.certs;
   for (const cert of groups) {
-    const c = place(90, W - 90);
+    // a constellation spans about 170×110: centers 190 apart don't overlap
+    const c = place(90, W - 90, 190);
     const count = cert.stars ? Math.min(cert.stars, 12) : Math.min(10, 3 + (cert.count ?? 2) + Math.floor(rng() * 2));
     const spread = cert.stars ? Math.min(1, 0.35 + count * 0.1) : 1;
     const stars = Array.from({ length: count }, () => ({

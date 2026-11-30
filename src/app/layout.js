@@ -108,7 +108,7 @@ const buildJsonLd = (bannerCount) => ({
         'Salesforce and Accredited Professional certification logos',
         'Superbadges, Agentblazer rank and Salesforce MVP ribbon',
         `${bannerBackgrounds.length} built-in backgrounds, custom image URL or upload`,
-        'Trailhead Rewind year-in-review banner',
+        "Trailhead Rewind: a 3D snow globe of the year's Trailhead achievements, to share as an image or video",
       ],
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       author: { '@id': author['@id'] },

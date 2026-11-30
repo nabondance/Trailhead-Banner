@@ -251,7 +251,7 @@ export function getCombinedAchievements(yearlyData) {
     achievements.push({
       type: 'stamp',
       logoUrl: stamp.node.iconUrl,
-      name: stamp.node.title,
+      name: stamp.node.name,
       folder: 'stamps',
       date: new Date(stamp.node.eventDate),
       data: stamp.node,

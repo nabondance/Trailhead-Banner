@@ -24,6 +24,7 @@ import BannerReveal from './BannerReveal';
 import { BANNER_SIZES } from '../banner/bannerSizes';
 import { PROCEDURAL_STYLES, DEFAULT_PROCEDURAL_STYLE } from '../banner/procedural/styles';
 import { getCroppedImage, resizeImageForPayload } from '../utils/cropUtils';
+import { downloadBlob } from '../utils/downloadUtils';
 import { extractUsernameFromUrl } from '../utils/usernameValidation';
 
 // Excel only reads a CSV as UTF-8 (accents, non-Latin names) when it starts with a byte order mark
@@ -254,19 +255,6 @@ const CompanyBannerForm = () => {
     const kind = e.target.value;
     setOptions((prev) => ({ ...prev, companyLogoKind: kind, companyLogoUrl: '' }));
     setUploadedLogoFile(null);
-  };
-
-  const downloadBlob = (blob, filename) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    // Some browsers ignore clicks on links that aren't in the page
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    // Revoking right away can cancel the download in some browsers (Safari, Firefox)
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   // All team CSVs in one zip: browsers often block or prompt for several downloads from one click

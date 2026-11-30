@@ -1,8 +1,10 @@
 import axios from 'axios';
 import RedisCacheUtils from '../../utils/redisCacheUtils.js';
 import { QUERY_MAP } from './queryBuilder.js';
+import { isUnusableErrorBody } from '../../utils/graphqlUtils.js';
 
 const VALIDATION_CACHE_TTL = 3600; // 1 hour
+const VALIDATION_TIMEOUT_MS = 15000; // same as the banner's required queries
 const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
 
 /**
@@ -32,12 +34,21 @@ export async function validateUsername(username) {
     const response = await axios.post(
       RANK_QUERY.url,
       { query: RANK_QUERY.query, variables },
-      { headers: { 'Content-Type': 'application/json' } }
+      { headers: { 'Content-Type': 'application/json' }, timeout: VALIDATION_TIMEOUT_MS }
     );
 
     const responseData = response.data;
 
-    if (responseData.errors) {
+    if (isUnusableErrorBody(responseData)) {
+      // a 200 carrying only an error (rate limit, service unavailable): Trailhead's
+      // problem, not the username's (a missing profile comes with a NOT_FOUND code)
+      result = {
+        valid: false,
+        state: 'invalid',
+        message: 'Trailhead is temporarily unavailable, please try again in a few minutes',
+        unavailable: true,
+      };
+    } else if (responseData.errors || !responseData.data?.profile) {
       result = {
         valid: false,
         state: 'invalid',
@@ -61,7 +72,9 @@ export async function validateUsername(username) {
     }
   } catch (error) {
     console.error('Error validating username:', error);
-    result = { valid: false, state: 'invalid', message: 'Internal server error' };
+    // no answer, a timeout or an HTTP error: Trailhead's problem, not the
+    // username's (a missing profile is a normal answer with a NOT_FOUND code)
+    result = { valid: false, state: 'invalid', message: 'Internal server error', unavailable: true };
   }
 
   if (result.valid) {

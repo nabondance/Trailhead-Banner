@@ -37,7 +37,7 @@ const USER_LEVEL_ERROR_CODES = new Set(['USER_NOT_FOUND', 'NOT_FOUND']);
  * True when a GraphQL body carries errors and no usable data
  * (e.g. `{ errors: [{ message: 'Service unavailable' }], data: null }`).
  */
-function isUnusableErrorBody(body) {
+export function isUnusableErrorBody(body) {
   if (!body?.errors?.length) return false;
   if (body.errors.every((e) => USER_LEVEL_ERROR_CODES.has(e?.extensions?.code))) return false;
   return !body.data || Object.values(body.data).every((value) => value == null);

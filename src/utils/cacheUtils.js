@@ -74,7 +74,9 @@ export const getImage = async (imageUrl, folder = 'images', options = {}) => {
       maxPixels: MAX_PHOTO_PIXELS,
     });
     if (!validation.valid) {
-      throw new Error(validation.error);
+      const invalid = new Error(validation.error);
+      invalid.invalidImage = true;
+      throw invalid;
     }
     // Caching is best-effort: a failed write must not discard the downloaded image
     const cacheWrite = uploadImage(imageBuffer, fileName, folder).catch((error) =>
@@ -87,7 +89,12 @@ export const getImage = async (imageUrl, folder = 'images', options = {}) => {
     return { buffer: imageBuffer, cacheHit };
   } catch (error) {
     console.error(`Error downloading or uploading image ${imageUrl}:`, error);
-    throw new Error('Failed to get image');
+    const failure = new Error('Failed to get image');
+    // `permanent`: trying again can't help (no image at that URL, or not an image)
+    const status = error.response?.status;
+    failure.permanent =
+      error.invalidImage === true || (status >= 400 && status < 500 && status !== 408 && status !== 429);
+    throw failure;
   }
 };
 
