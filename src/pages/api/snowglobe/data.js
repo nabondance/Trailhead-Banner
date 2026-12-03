@@ -6,6 +6,7 @@ import {
   getCombinedAchievements,
   getAgentblazerRankForYear,
   getMonthlyBreakdown,
+  getMostActiveMonth,
 } from '../../../utils/rewindUtils';
 import { waitUntil } from '@vercel/functions';
 import { enforceRateLimit } from '../../../utils/rateLimit';
@@ -252,6 +253,14 @@ export default async function handler(req, res) {
         year,
         processing_time_ms: Date.now() - startedAt,
         rank_title: rankData.rank?.title || null,
+        points: rankData.earnedPointsSum,
+        badges: rankData.earnedBadgesCount,
+        trails: rankData.completedTrailCount,
+        yearly_stamps: yearlyData.stamps,
+        yearly_certifications: yearlyData.certifications,
+        monthly_certifications: globe.activity.certifications,
+        monthly_stamps: globe.activity.stamps,
+        most_active_month: getMostActiveMonth(yearlyData.certifications),
         yearly_stamps_count: yearlyData.stamps.length,
         yearly_certifications_count: yearlyData.certifications.length,
         achievements: achievements.map(({ type, name }) => ({ type, name: name || null })),
