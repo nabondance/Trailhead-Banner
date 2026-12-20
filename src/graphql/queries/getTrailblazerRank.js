@@ -19,6 +19,7 @@ const GET_TRAILBLAZER_RANK = `
 
   fragment PublicProfile on PublicProfile {
     __typename
+    id
     name
     avatarUrl
     backgroundImageUrl

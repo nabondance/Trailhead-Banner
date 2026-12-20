@@ -98,6 +98,7 @@ class SupabaseUtils {
               ? `${thb_data.learnerStatusLevels.statusName}-${thb_data.learnerStatusLevels.title}-${thb_data.learnerStatusLevels.edition}`
               : null,
             th_community: thb_data.communityData,
+            th_user_id: thb_data.profileData?.thUserId,
             th_name: thb_data.profileData?.name,
             th_country: thb_data.profileData?.country,
             th_company_name: thb_data.profileData?.companyName,
@@ -247,6 +248,7 @@ class SupabaseUtils {
         groups: data.communityData?.communityConnections?.groups?.totalCount ?? null,
       },
       profileData: {
+        thUserId: data.profileData?.id ?? null,
         name: data.profileData?.name ?? null,
         country: data.profileData?.country ?? null,
         companyName: data.profileData?.companyName ?? null,
