@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - thb2.0
 
 # Comment env block if you do not want to apply fixes
 env:

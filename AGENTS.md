@@ -225,6 +225,15 @@ Before committing non-trivial changes, run `bash scripts/agent/verify.sh`. It st
 
 A pull request that changes UI files (`src/app/`, `src/components/`, `src/styles/`, `public/`, CSS) needs a `## Screenshots` section in its body: screenshots, the pages to check on the Vercel preview, or `n/a — <why>`. A hook refuses `gh pr create` without it.
 
+## THB 2.0 branch
+
+THB 2.0 (accounts + redesign) is built on the long-lived `thb2.0` branch and released with one PR `thb2.0` → `main`.
+
+- 2.0 work: branch from `thb2.0` and open the PR with `gh pr create --base thb2.0`
+- Fixes and non-UI work unrelated to 2.0: keep targeting `main`
+- Never rebase `thb2.0`: to bring in `main`, open a PR `main` → `thb2.0` and merge it with a merge commit
+- The production Supabase database is shared: 2.0 schema changes are additive only (new tables, nullable columns)
+
 ## Token-Saving References
 
 Instead of asking for details, read these directly:

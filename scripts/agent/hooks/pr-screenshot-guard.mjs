@@ -28,7 +28,7 @@ try {
   if (bodyFile && bodyFile !== '-') body += fs.readFileSync(path.resolve(cwd, bodyFile), 'utf8');
   if (SECTION.test(body)) process.exit(0);
 
-  const base = command.match(/--base[=\s]+(["']?)([^"'\s]+)\1/)?.[2] ?? 'main';
+  const base = command.match(/(?:--base|-B)[=\s]+(["']?)([^"'\s]+)\1/)?.[2] ?? 'main';
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
   const changed = git('diff', '--name-only', git('merge-base', `origin/${base}`, 'HEAD'), 'HEAD')
     .split('\n')

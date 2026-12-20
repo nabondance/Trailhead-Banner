@@ -7,7 +7,7 @@ argument-hint: '[pr number | pr url]'
 # CI Fix
 
 Commits and pushes fixes to the PR's branch: running this skill is the
-request to do so. It never force-pushes, never merges, never touches `main`.
+request to do so. It never force-pushes, never merges, never touches `main` or `thb2.0`.
 
 ## Steps
 
@@ -24,8 +24,8 @@ request to do so. It never force-pushes, never merges, never touches `main`.
      (`gh pr diff <pr> --name-only`).
    - **Flaky**: HTTP 429, timeouts, network errors, runner or registry
      outages, with nothing pointing at the diff.
-   - **Not the PR's**: it also fails on `main`
-     (`gh run list --branch main --workflow <name> --limit 3`), or needs a
+   - **Not the PR's**: it also fails on the PR's base branch, `main` or `thb2.0`
+     (`gh run list --branch <base> --workflow <name> --limit 3`), or needs a
      secret, a setting or an external service fixed.
 
 4. **Act**:
@@ -52,7 +52,7 @@ request to do so. It never force-pushes, never merges, never touches `main`.
 
 ## Never
 
-- Force-push, merge, or push to `main`.
+- Force-push, merge, or push to `main` or `thb2.0`.
 - Skip hooks (`--no-verify`), disable a linter or rule, add a suppression
   comment, or edit a workflow to make a check pass — propose those to the user
   instead.

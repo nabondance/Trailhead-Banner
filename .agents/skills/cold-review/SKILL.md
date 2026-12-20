@@ -13,8 +13,9 @@ GitHub.
 
 1. **Resolve the target.**
    - A PR number or URL: `gh pr view <pr> --json number,headRefOid,title,closingIssuesReferences`.
-   - No PR: the current branch against `main`. If `git status --porcelain` is
-     not empty, say that uncommitted changes are not part of the review.
+   - No PR: the current branch against its base, `thb2.0` for THB 2.0 work,
+     else `main`. If `git status --porcelain` is not empty, say that
+     uncommitted changes are not part of the review.
 
 2. **Diff and tree**, in one Bash call. The first output line is the work
    folder `<dir>`, printed before anything can fail; the diff is
@@ -23,7 +24,7 @@ GitHub.
    - PR:
      `d=$(mktemp -d) && echo "$d" && gh pr diff <pr> > "$d/change.diff" && git fetch -q origin "pull/<pr>/head" && git worktree add -q --detach "$d/tree" FETCH_HEAD`
    - Branch:
-     `d=$(mktemp -d) && echo "$d" && git fetch -q origin main && git diff "$(git merge-base origin/main HEAD)" HEAD > "$d/change.diff" && git worktree add -q --detach "$d/tree" HEAD`
+     `d=$(mktemp -d) && echo "$d" && git fetch -q origin main && b=main && if git fetch -q origin thb2.0 2>/dev/null && [ "$(git rev-list --count origin/thb2.0..HEAD)" -lt "$(git rev-list --count origin/main..HEAD)" ]; then b=thb2.0; fi && echo "base: $b" && git diff "$(git merge-base "origin/$b" HEAD)" HEAD > "$d/change.diff" && git worktree add -q --detach "$d/tree" HEAD`
 
    An empty diff → say so and go to step 5. Any other failure → report its
    stderr and go to step 5.
