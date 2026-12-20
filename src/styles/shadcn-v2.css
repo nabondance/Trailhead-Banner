@@ -1,0 +1,77 @@
+@import url('./shadcn.css');
+
+/*
+ * V2 direction — plain, tool-like layout using the existing Trailhead Banner palette
+ * (the --primary / --secondary / --foreground / --highlight values from globals.css).
+ * Rules this file and the V2 screens follow:
+ *   - Colours have one role each: foreground (text), primary (anything clickable), highlight
+ *     (current selection only), secondary (focus ring, second chart series). No gradients.
+ *   - Type: Barlow Condensed for headings, IBM Plex Sans for text.
+ *     Scale is a perfect fourth from 16px: 16 / 21 / 28 / 38 / 50. Secondary text is 14px.
+ *   - Spacing sits on an 8px grid (4px inside small controls). Text blocks stay under ~65 characters.
+ *   - 1px rules and a 6px radius; no drop shadows, no cards nested in cards.
+ */
+:root {
+  --radius: 0.375rem;
+  --background: #fff;
+  --foreground: #003e6b;
+  --card: #fff;
+  --card-foreground: #003e6b;
+  --popover: #fff;
+  --popover-foreground: #003e6b;
+  --primary: #009edb;
+  --primary-foreground: #fff;
+  --secondary: #e6f7ff;
+  --secondary-foreground: #003e6b;
+  --muted: #f0faff;
+  --muted-foreground: rgb(0 62 107 / 72%);
+  --accent: #e6f7ff;
+  --accent-foreground: #003e6b;
+  --destructive: #ba0517;
+  --border: rgb(0 158 219 / 40%);
+  --input: #009edb;
+  --ring: #8a00c4;
+  --signal: #f60;
+  --success: #2e844a;
+  --warning: #dd7a01;
+  --chart-1: #009edb;
+  --chart-2: #8a00c4;
+  --chart-3: #f60;
+  --chart-4: #003e6b;
+  --chart-5: #66c4e9;
+}
+
+.dark {
+  --background: #121212;
+  --foreground: #fff;
+  --card: #1f1f1f;
+  --card-foreground: #fff;
+  --popover: #1f1f1f;
+  --popover-foreground: #fff;
+  --primary: #8a00c4;
+  --primary-foreground: #fff;
+  --secondary: #1f1f1f;
+  --secondary-foreground: #fff;
+  --muted: #1f1f1f;
+  --muted-foreground: #b3b3b3;
+  --accent: #2a2a2a;
+  --accent-foreground: #fff;
+  --destructive: #ff6b6b;
+  --border: rgb(155 81 224 / 45%);
+  --input: #9b51e0;
+  --ring: #03dac6;
+  --signal: #03dac6;
+  --success: #2e844a;
+  --warning: #dd7a01;
+  --chart-1: #9b51e0;
+  --chart-2: #009edb;
+  --chart-3: #03dac6;
+  --chart-4: #b3b3b3;
+  --chart-5: #8a00c4;
+}
+
+@theme inline {
+  --font-sans: var(--font-plex);
+  --font-heading: var(--font-barlow);
+  --color-signal: var(--signal);
+}

@@ -1,0 +1,118 @@
+@import url('tailwindcss');
+@import url('tw-animate-css');
+@import url('shadcn/tailwind.css');
+
+@custom-variant dark (&:is(.dark *));
+
+/* Trailhead Banner theme: sky blue + purple in light mode, purple + cyan in dark mode */
+:root {
+  --radius: 0.75rem;
+  --background: #f6fbfe;
+  --foreground: #0b2b4a;
+  --card: #fff;
+  --card-foreground: #0b2b4a;
+  --popover: #fff;
+  --popover-foreground: #0b2b4a;
+  --primary: #0a7cc4;
+  --primary-foreground: #fff;
+  --secondary: #e4f3fc;
+  --secondary-foreground: #0b3a66;
+  --muted: #edf5fa;
+  --muted-foreground: #54708a;
+  --accent: #def0fb;
+  --accent-foreground: #0b3a66;
+  --destructive: #ba0517;
+  --border: #d3e5f1;
+  --input: #c5dcec;
+  --ring: #0a7cc4;
+  --brand-2: #8a00c4;
+  --success: #2e844a;
+  --warning: #b86200;
+  --chart-1: #0a7cc4;
+  --chart-2: #8a00c4;
+  --chart-3: #f60;
+  --chart-4: #2e844a;
+  --chart-5: #03b5a5;
+}
+
+.dark {
+  --background: #0d0b14;
+  --foreground: #ece9f5;
+  --card: #15121f;
+  --card-foreground: #ece9f5;
+  --popover: #1a1626;
+  --popover-foreground: #ece9f5;
+  --primary: #9333ea;
+  --primary-foreground: #fff;
+  --secondary: #221c31;
+  --secondary-foreground: #ece9f5;
+  --muted: #1c1828;
+  --muted-foreground: #a69fbb;
+  --accent: #2a2140;
+  --accent-foreground: #ece9f5;
+  --destructive: #ff6b6b;
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 15%);
+  --ring: #a855f7;
+  --brand-2: #22c9e6;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --chart-1: #a855f7;
+  --chart-2: #22c9e6;
+  --chart-3: #fb923c;
+  --chart-4: #4ade80;
+  --chart-5: #03dac6;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-heading: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-brand-2: var(--brand-2);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
