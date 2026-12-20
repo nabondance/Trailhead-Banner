@@ -1,6 +1,6 @@
-import LegalPage from '../../components/LegalPage';
-import JsonLd from '../../components/JsonLd';
-import { breadcrumbJsonLd } from '../../utils/seoUtils';
+import LegalPage from '../../../components/LegalPage';
+import JsonLd from '../../../components/JsonLd';
+import { breadcrumbJsonLd } from '../../../utils/seoUtils';
 
 export const metadata = {
   title: 'Legal – Trailhead Banner',

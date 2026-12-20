@@ -1,8 +1,8 @@
 import { notFound, permanentRedirect } from 'next/navigation';
-import SnowGlobePage from '../../../../components/SnowGlobePage';
-import SupabaseUtils from '../../../../utils/supabaseUtils';
-import { REWIND_YEAR, isRewindOpen } from '../../../../utils/rewindPeriod';
-import { REWIND_LINK_USERNAME } from '../../../../utils/usernameValidation';
+import SnowGlobePage from '../../../../../components/SnowGlobePage';
+import SupabaseUtils from '../../../../../utils/supabaseUtils';
+import { REWIND_YEAR, isRewindOpen } from '../../../../../utils/rewindPeriod';
+import { REWIND_LINK_USERNAME } from '../../../../../utils/usernameValidation';
 
 async function linkUsername(params) {
   const { username } = await params;

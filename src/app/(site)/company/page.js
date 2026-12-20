@@ -1,6 +1,6 @@
-import CompanyBannerForm from '../../components/CompanyBannerForm';
-import GenerationCount from '../../components/GenerationCount';
-import { getGenerationCount } from '../../utils/bannerCountUtils';
+import CompanyBannerForm from '../../../components/CompanyBannerForm';
+import GenerationCount from '../../../components/GenerationCount';
+import { getGenerationCount } from '../../../utils/bannerCountUtils';
 
 export const metadata = {
   title: 'Company Banner Generator – Trailhead Banner',

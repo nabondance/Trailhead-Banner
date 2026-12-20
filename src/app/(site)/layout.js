@@ -1,15 +1,15 @@
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import Script from 'next/script';
 
-import '../styles/globals.css';
+import '../../styles/globals.css';
 
-import TrailheadBannerHeader from '../components/TrailheadBannerHeader';
-import TrailheadBannerFooter from '../components/TrailheadBannerFooter';
-import JsonLd from '../components/JsonLd';
-import bannerBackgrounds from '../data/banners.json';
-import { getBannerCount } from '../utils/bannerCountUtils';
+import TrailheadBannerHeader from '../../components/TrailheadBannerHeader';
+import TrailheadBannerFooter from '../../components/TrailheadBannerFooter';
+import JsonLd from '../../components/JsonLd';
+import bannerBackgrounds from '../../data/banners.json';
+import { getBannerCount } from '../../utils/bannerCountUtils';
 
-import ThemeProvider from '../components/ThemeProvider';
+import ThemeProvider from '../../components/ThemeProvider';
 
 import { Inter } from 'next/font/google';
 import { config } from '@fortawesome/fontawesome-svg-core';

@@ -1,6 +1,6 @@
-import Sponsors from '../../components/Sponsors';
-import JsonLd from '../../components/JsonLd';
-import { breadcrumbJsonLd } from '../../utils/seoUtils';
+import Sponsors from '../../../components/Sponsors';
+import JsonLd from '../../../components/JsonLd';
+import { breadcrumbJsonLd } from '../../../utils/seoUtils';
 
 export const metadata = {
   title: 'Sponsors – Trailhead Banner',

@@ -1,9 +1,9 @@
-import SnowGlobePage from '../../components/SnowGlobePage';
-import RewindWaitingPage from '../../components/RewindWaitingPage';
-import JsonLd from '../../components/JsonLd';
-import { breadcrumbJsonLd } from '../../utils/seoUtils';
-import { getGenerationCount } from '../../utils/bannerCountUtils';
-import { REWIND_YEAR, isRewindOpen } from '../../utils/rewindPeriod';
+import SnowGlobePage from '../../../components/SnowGlobePage';
+import RewindWaitingPage from '../../../components/RewindWaitingPage';
+import JsonLd from '../../../components/JsonLd';
+import { breadcrumbJsonLd } from '../../../utils/seoUtils';
+import { getGenerationCount } from '../../../utils/bannerCountUtils';
+import { REWIND_YEAR, isRewindOpen } from '../../../utils/rewindPeriod';
 
 // re-render hourly: the page opens and closes with the Rewind period, which a
 // page built once at deploy time would miss
