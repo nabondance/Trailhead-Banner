@@ -1,0 +1,169 @@
+'use client';
+
+import { useState } from 'react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+
+export function Avatar({ user, size = 'size-8' }) {
+  return (
+    <span
+      className={`${size} flex items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-background`}
+    >
+      {user.initials}
+    </span>
+  );
+}
+
+const GENERATORS = [
+  ['Banner generator', '/'],
+  ['Company banner', '/company'],
+  ['Trailhead Rewind', '/rewind'],
+];
+const PAGES = [
+  ['How-To', '/how-to'],
+  ['Gallery', '/gallery'],
+];
+const FLAT = [
+  ['Banner', '/', true],
+  ['Company', '/company'],
+  ['Rewind', '/rewind'],
+  ['How-To', '/how-to'],
+  ['Gallery', '/gallery'],
+];
+
+function MenuLinks({ brandFont }) {
+  return (
+    <nav className={`${brandFont} flex flex-col`}>
+      <span className='px-1 pt-2 pb-1 font-sans text-xs tracking-widest text-muted-foreground uppercase'>
+        Generators
+      </span>
+      {GENERATORS.map(([label, href], i) => (
+        <a
+          key={href}
+          href={href}
+          className={`flex h-12 items-center rounded-md px-3 text-lg hover:bg-muted ${
+            i === 0 ? 'bg-muted shadow-[inset_3px_0_0_var(--brand)]' : ''
+          }`}
+        >
+          {label}
+        </a>
+      ))}
+      <span className='px-1 pt-4 pb-1 font-sans text-xs tracking-widest text-muted-foreground uppercase'>Learn</span>
+      {PAGES.map(([label, href]) => (
+        <a key={href} href={href} className='flex h-12 items-center rounded-md px-3 text-lg hover:bg-muted'>
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+function ThemeRow({ dark, toggle }) {
+  return (
+    <button
+      type='button'
+      onClick={toggle}
+      className='flex h-12 w-full items-center justify-between rounded-md px-3 text-sm hover:bg-muted'
+    >
+      Theme
+      <span className='flex items-center gap-2 text-muted-foreground'>
+        {dark ? <Moon className='size-4' /> : <Sun className='size-4' />} {dark ? 'Dark' : 'Light'}
+      </span>
+    </button>
+  );
+}
+
+export function MobileHeaderActions({ variant, brandFont, dark, toggleTheme, themeIcon, user }) {
+  const [open, setOpen] = useState(false);
+
+  if (variant === 'b')
+    return (
+      <div className='ml-auto flex items-center gap-1 md:hidden'>
+        <Button variant='ghost' size='icon' aria-label='Toggle theme' onClick={toggleTheme}>
+          {themeIcon}
+        </Button>
+        <Button variant='outline' size='sm'>
+          Sign in
+        </Button>
+      </div>
+    );
+
+  if (variant === 'a')
+    return (
+      <div className='ml-auto flex items-center gap-1 md:hidden'>
+        {user ? (
+          <a href='/account-draft' aria-label='Account'>
+            <Avatar user={user} />
+          </a>
+        ) : (
+          <Button variant='outline' size='sm' nativeButton={false} render={<a href='/login-draft' />}>
+            Sign in
+          </Button>
+        )}
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger render={<Button variant='ghost' size='icon' aria-label='Open menu' />}>
+            <Menu className='size-5' />
+          </SheetTrigger>
+          <SheetContent side='right' className='w-80 gap-0 p-4 pt-14'>
+            <SheetTitle className='sr-only'>Menu</SheetTitle>
+            <MenuLinks brandFont={brandFont} />
+            {user && (
+              <div className='mt-4 border-t pt-2'>
+                <span className='block px-1 pt-2 pb-1 text-xs tracking-widest text-muted-foreground uppercase'>
+                  {user.name}
+                </span>
+                <a href='/account-draft' className='flex h-12 items-center rounded-md px-3 text-base hover:bg-muted'>
+                  Account
+                </a>
+                <a href='/home-draft' className='flex h-12 items-center rounded-md px-3 text-base hover:bg-muted'>
+                  Sign out
+                </a>
+              </div>
+            )}
+            <div className='mt-auto border-t pt-2'>
+              <ThemeRow dark={dark} toggle={toggleTheme} />
+            </div>
+          </SheetContent>
+        </Sheet>
+      </div>
+    );
+
+  return (
+    <div className='ml-auto flex items-center gap-1 md:hidden'>
+      <Button variant='outline' size='sm'>
+        Sign in
+      </Button>
+      <Button variant='ghost' size='icon' aria-label={open ? 'Close menu' : 'Open menu'} onClick={() => setOpen(!open)}>
+        {open ? <X className='size-5' /> : <Menu className='size-5' />}
+      </Button>
+      {open && (
+        <div className='absolute inset-x-0 top-16 z-30 h-[calc(100svh-4rem)] overflow-y-auto bg-background px-4 pt-2 pb-6 md:hidden'>
+          <MenuLinks brandFont={brandFont} />
+          <div className='mt-4 border-t pt-2'>
+            <ThemeRow dark={dark} toggle={toggleTheme} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function MobileSubnav({ variant, brandFont }) {
+  if (variant !== 'b') return null;
+  return (
+    <nav
+      className={`${brandFont} flex h-11 items-center gap-5 overflow-x-auto border-t px-4 text-sm whitespace-nowrap md:hidden`}
+    >
+      {FLAT.map(([label, href, active]) => (
+        <a
+          key={href}
+          href={href}
+          className={`flex h-full items-center border-b-2 ${active ? 'border-brand' : 'border-transparent text-muted-foreground'}`}
+        >
+          {label}
+        </a>
+      ))}
+    </nav>
+  );
+}
