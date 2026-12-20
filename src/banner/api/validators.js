@@ -13,17 +13,20 @@ const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
  * A valid profile's rank response also seeds the GET_TRAILBLAZER_RANK query cache.
  *
  * @param {string} username
+ * @param {Object} [options]
+ * @param {boolean} [options.fresh] - Skip the cached result: a username can change hands
+ *   within the cache TTL, so account claims must read the current profile
  * @returns {Promise<{valid: boolean, state: string, message: string, thUserId?: string}>}
  *   `thUserId` (valid profiles only): the profile's stable Trailhead user ID
  */
-export async function validateUsername(username) {
+export async function validateUsername(username, { fresh = false } = {}) {
   if (!username) {
     return { valid: false, state: 'invalid', message: 'Username is required' };
   }
 
   // v2: valid results carry thUserId
   const cacheKey = `validation:v2:${username}`;
-  const cached = await RedisCacheUtils.getCachedQuery(cacheKey);
+  const cached = fresh ? null : await RedisCacheUtils.getCachedQuery(cacheKey);
   if (cached) {
     return cached;
   }

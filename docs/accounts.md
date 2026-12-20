@@ -37,13 +37,13 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 
 ## Auth routes
 
-| Route                                           | What it does                                                                                                                                      |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                        |
-| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                 |
-| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                    |
-| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                              |
-| `POST /api/account/trailhead`                   | Claims a Trailhead username `{ username }`: `400` bad format, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account` |
+| Route                                           | What it does                                                                                                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                     |
+| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                              |
+| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                 |
+| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                           |
+| `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account` |
 
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/?auth_error=1`.
 

@@ -1,7 +1,7 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { getApiUser } from '../../../utils/auth/apiClient';
 import { validateUsername } from '../../../banner/api/validators';
-import { validateUsernameFormat } from '../../../utils/usernameValidation';
+import { REWIND_LINK_USERNAME, validateUsernameFormat } from '../../../utils/usernameValidation';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
 
 const PROFILE_COLUMNS = 'trailhead_username, th_user_id, th_verified_at';
@@ -11,6 +11,10 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ error: 'Method not allowed' });
+  }
+  // JSON only: a cross-origin JSON POST needs a CORS preflight, which a plain HTML form cannot send
+  if (!req.headers['content-type']?.startsWith('application/json')) {
+    return res.status(415).json({ error: 'Send JSON' });
   }
   if (!(await enforceRateLimit(req, res, 'account'))) return;
 
@@ -22,11 +26,16 @@ export default async function handler(req, res) {
   const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
   const format = validateUsernameFormat(username);
   if (!format.valid) return res.status(400).json({ error: format.message, state: format.state });
+  if (!REWIND_LINK_USERNAME.test(username)) {
+    return res.status(400).json({ error: 'Enter a valid Trailhead username', state: 'invalid' });
+  }
 
-  const profile = await validateUsername(username);
-  if (!profile.valid || !profile.thUserId) {
-    const status = profile.unavailable || profile.valid ? 503 : 422;
-    return res.status(status).json({ error: profile.message, state: profile.state });
+  const profile = await validateUsername(username, { fresh: true });
+  if (!profile.valid) {
+    return res.status(profile.unavailable ? 503 : 422).json({ error: profile.message, state: profile.state });
+  }
+  if (!profile.thUserId) {
+    return res.status(503).json({ error: 'Could not read the Trailhead profile, try again', state: 'invalid' });
   }
 
   const { data: current, error: readError } = await supabase
