@@ -1,0 +1,61 @@
+import { enforceRateLimit } from '../../../utils/rateLimit';
+import { getApiUser } from '../../../utils/auth/apiClient';
+import { validateUsername } from '../../../banner/api/validators';
+import { validateUsernameFormat } from '../../../utils/usernameValidation';
+import { supabase as serviceClient } from '../../../utils/supabaseUtils';
+
+const PROFILE_COLUMNS = 'trailhead_username, th_user_id, th_verified_at';
+
+// POST { username }: claim a Trailhead profile for the signed-in account
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ error: 'Method not allowed' });
+  }
+  if (!(await enforceRateLimit(req, res, 'account'))) return;
+
+  res.setHeader('Cache-Control', 'private, no-store');
+  const { supabase, user } = await getApiUser(req, res);
+  if (!user) return res.status(401).json({ error: 'Not signed in' });
+  if (!serviceClient) return res.status(503).json({ error: 'Accounts are not available' });
+
+  const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';
+  const format = validateUsernameFormat(username);
+  if (!format.valid) return res.status(400).json({ error: format.message, state: format.state });
+
+  const profile = await validateUsername(username);
+  if (!profile.valid || !profile.thUserId) {
+    const status = profile.unavailable || profile.valid ? 503 : 422;
+    return res.status(status).json({ error: profile.message, state: profile.state });
+  }
+
+  const { data: current, error: readError } = await supabase
+    .from('profiles')
+    .select('th_user_id, th_verified_at')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (readError || !current) {
+    console.error('[Account] Profile read failed:', readError?.message ?? 'no profile row');
+    return res.status(500).json({ error: 'Could not load the profile' });
+  }
+
+  // Same th_user_id = same Trailhead profile (renamed or re-typed): a verification still holds
+  const sameProfile = current.th_user_id === profile.thUserId;
+  // Service role: these columns are not writable with the user's session (see docs/accounts.md)
+  const { data: saved, error: writeError } = await serviceClient
+    .from('profiles')
+    .update({
+      trailhead_username: username,
+      th_user_id: profile.thUserId,
+      th_verified_at: sameProfile ? current.th_verified_at : null,
+    })
+    .eq('id', user.id)
+    .select(PROFILE_COLUMNS)
+    .single();
+  if (writeError) {
+    console.error('[Account] Username claim failed:', writeError.message);
+    return res.status(500).json({ error: 'Could not save the username' });
+  }
+
+  return res.status(200).json({ profile: saved });
+}

@@ -37,12 +37,13 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 
 ## Auth routes
 
-| Route                                           | What it does                                                                                         |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                           |
-| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                    |
-| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                       |
-| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP) |
+| Route                                           | What it does                                                                                                                                      |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                        |
+| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                 |
+| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                    |
+| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                              |
+| `POST /api/account/trailhead`                   | Claims a Trailhead username `{ username }`: `400` bad format, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account` |
 
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/?auth_error=1`.
 
@@ -55,8 +56,8 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 | Column                | Type        | Written by                                                  |
 | --------------------- | ----------- | ----------------------------------------------------------- |
 | `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                |
-| `trailhead_username`  | text        | server, when the user claims a username                     |
-| `th_user_id`          | text        | server, resolved from the username (see below)              |
+| `trailhead_username`  | text        | `POST /api/account/trailhead`                               |
+| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below) |
 | `th_verified_at`      | timestamptz | server, after the ownership check                           |
 | `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink) |
 | `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                         |
@@ -69,6 +70,8 @@ RLS, owner only: a user can read their own row and update only `preferences` and
 `github_username` comes from the GitHub identity data, which users cannot edit (unlike `user_metadata`), so star-gated perks can trust it.
 
 `th_user_id` is the profile `id` returned by the Trailhead profile API: the user's ID in the Trailblazer identity org. Usernames can change, the ID does not, so a claimed profile is matched on it. Several accounts may claim the same profile until one verifies it: a partial unique index allows only one verified owner per `th_user_id`.
+
+Usernames are never updated automatically: the Trailhead API only looks profiles up by username, so a rename is learned when the user claims the new one. A claim with the same `th_user_id` is the same profile and keeps `th_verified_at`; a claim of another profile clears it.
 
 ### `banners`
 
