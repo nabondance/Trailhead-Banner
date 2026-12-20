@@ -58,6 +58,7 @@
     "@fortawesome/react-fontawesome": "^3.5.0",
     "@napi-rs/canvas": "^1.2.1",
     "@react-three/fiber": "^9.6.1",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "@theme-toggles/react": "^5.0.5",
     "@upstash/ratelimit": "^2.2.3",
