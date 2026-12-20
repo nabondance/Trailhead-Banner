@@ -1,0 +1,85 @@
+# Accounts
+
+Reference guide for user accounts: Supabase Auth with Google and GitHub, cookie sessions through `@supabase/ssr`. Each accounts PR keeps this page up to date.
+
+## Rules
+
+- **Auth never gates the core loop.** Typing a username, generating and downloading a banner stays anonymous.
+- **Auth never slows or blocks banner generation.** The proxy skips every API route. `/api/banner/standard` only reads the session after the response is sent, to attribute the banner (see `banners`).
+- **OAuth only** (Google, GitHub). No passwords, no email login: the Email provider is disabled in Supabase Auth.
+- **The browser never holds the service role key.** Signed-in reads and writes use the anon key with the user's session, under RLS.
+
+## Supabase clients
+
+| Where                             | Helper                                                   | Key          | Runs as                    |
+| --------------------------------- | -------------------------------------------------------- | ------------ | -------------------------- |
+| Server Components, Route Handlers | `getUser()` / `createSupabaseServerClient()`             | anon         | the signed-in user (RLS)   |
+| Pages Router API routes           | `getApiUser(req, res)` / `createSupabaseApiClient()`     | anon         | the signed-in user (RLS)   |
+| Client Components (auth)          | `getSupabaseAuthBrowserClient()`                         | anon         | the signed-in user (RLS)   |
+| Client Components (public data)   | `supabaseBrowser` (`src/utils/supabaseBrowserClient.js`) | anon         | always anonymous           |
+| Server analytics writes           | `src/utils/supabaseUtils.js`                             | service role | bypasses RLS (server only) |
+
+The auth helpers live in `src/utils/auth/`. `getUser()` and `getApiUser()` return `{ supabase, user }` and check the session against Supabase Auth: never trust the cookie alone. They return a null client and user when the Supabase env vars are missing.
+
+`supabaseBrowser` stays a separate, anonymous client so the `announcement` and `generation_count` policies keep applying to signed-in users.
+
+## Proxy
+
+`src/proxy.js` (Next 16 renamed Middleware to Proxy) refreshes an expired session before a page renders, because Server Components cannot write cookies.
+
+- Matcher: pages only. API routes, `_next` files and static assets are excluded.
+- Visitors without an `sb-<project-ref>-auth-token` cookie return straight away, with no Supabase call.
+- With a session, `getClaims()` refreshes it if needed. The project still uses the legacy symmetric JWT secret, so this is a call to Supabase Auth on each page request of a signed-in user. Moving the project to asymmetric JWT signing keys makes it a local check.
+
+An API route that needs the user reads and refreshes the session itself with `getApiUser(req, res)`.
+
+Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`.
+
+## Auth routes
+
+| Route                                           | What it does                                                                                                                                                                                                   |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                     |
+| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                              |
+| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                 |
+| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                           |
+| `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account` |
+
+`next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/?auth_error=1`.
+
+## Tables
+
+### `profiles`
+
+One row per user, created by the `on_auth_user_created` trigger when the user first signs in.
+
+| Column                | Type        | Written by                                                  |
+| --------------------- | ----------- | ----------------------------------------------------------- |
+| `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                |
+| `trailhead_username`  | text        | `POST /api/account/trailhead`                               |
+| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below) |
+| `th_verified_at`      | timestamptz | server, after the ownership check                           |
+| `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink) |
+| `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                         |
+| `email_notifications` | boolean     | the user                                                    |
+| `created_at`          | timestamptz | default                                                     |
+| `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                           |
+
+RLS, owner only: a user can read their own row and update only `preferences` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
+
+`github_username` comes from the GitHub identity data, which users cannot edit (unlike `user_metadata`), so star-gated perks can trust it.
+
+`th_user_id` is the profile `id` returned by the Trailhead profile API: the user's ID in the Trailblazer identity org. Usernames can change, the ID does not, so a claimed profile is matched on it. Several accounts may claim the same profile until one verifies it: a partial unique index allows only one verified owner per `th_user_id`.
+
+Usernames are never updated automatically: the Trailhead API only looks profiles up by username, so a rename is learned when the user claims the new one. A claim with the same `th_user_id` is the same profile and keeps `th_verified_at`; a claim of another profile clears it.
+
+### `banners`
+
+Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) is the THB account that generated the banner: filled by `/api/banner/standard` when the request carries a valid, unexpired session, null otherwise.
+
+## Testing locally
+
+1. `bash scripts/agent/dev-start.sh` on port 3000 (`http://localhost:3000/**` is in the Supabase redirect allowlist).
+2. Open `/auth/login?provider=github`, accept, and you land back on `/`.
+3. Open `/api/account/me`: it returns your user and profile.
+4. Sign out from the browser console: `fetch('/auth/signout', { method: 'POST' })`.

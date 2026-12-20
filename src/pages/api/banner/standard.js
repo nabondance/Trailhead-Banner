@@ -7,6 +7,7 @@ import { buildStandardQueries } from '../../../banner/api/queryBuilder';
 import { fetchUserData, createTimingTracker, handleBannerError } from '../../../banner/api/shared';
 import { fetchSfdxHardisBadgeBundle } from '../../../utils/sfdxHardisBadgeUtils';
 import { enforceRateLimit } from '../../../utils/rateLimit';
+import { getRequestUserIdWithoutRefresh } from '../../../utils/auth/requestUserId';
 import '../../../utils/fonts.js'; // Register fonts with @napi-rs/canvas
 
 export const config = {
@@ -160,11 +161,14 @@ export default async function handler(req, res) {
       communityData,
       timings: allTimings,
     };
-    // waitUntil keeps the function alive after the response so the insert can finish
+    // waitUntil keeps the function alive after the response so the insert can finish.
+    // The signed-in user (if any) is looked up there too, so auth never delays the banner
     waitUntil(
-      SupabaseUtils.updateBannerCounter(thb_data).catch((error) => {
-        console.error('Error updating banner counter:', error.message);
-      })
+      getRequestUserIdWithoutRefresh(req)
+        .then((userId) => SupabaseUtils.updateBannerCounter({ ...thb_data, userId }))
+        .catch((error) => {
+          console.error('Error updating banner counter:', error.message);
+        })
     );
 
     // Send response

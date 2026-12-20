@@ -98,6 +98,8 @@ class SupabaseUtils {
               ? `${thb_data.learnerStatusLevels.statusName}-${thb_data.learnerStatusLevels.title}-${thb_data.learnerStatusLevels.edition}`
               : null,
             th_community: thb_data.communityData,
+            th_user_id: thb_data.profileData?.thUserId,
+            user_id: thb_data.userId,
             th_name: thb_data.profileData?.name,
             th_country: thb_data.profileData?.country,
             th_company_name: thb_data.profileData?.companyName,
@@ -165,6 +167,7 @@ class SupabaseUtils {
     // Clean the data as needed
     const cleanedData = {
       th_username: data.th_username,
+      userId: data.userId ?? null,
       thb_processing_time: data.thb_processing_time,
       thb_options: SupabaseUtils.sanitizeThbOptions(data.options),
       thb_version: packageJson.version,
@@ -247,6 +250,7 @@ class SupabaseUtils {
         groups: data.communityData?.communityConnections?.groups?.totalCount ?? null,
       },
       profileData: {
+        thUserId: data.profileData?.id ?? null,
         name: data.profileData?.name ?? null,
         country: data.profileData?.country ?? null,
         companyName: data.profileData?.companyName ?? null,

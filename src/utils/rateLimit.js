@@ -26,6 +26,8 @@ const LIMITS = {
   // retries, and for colleagues sharing an office IP.
   companyFetchUsers: { tokens: 3000, window: '10 m' },
   company: { tokens: 30, window: '10 m' },
+  // account endpoints (signed-in users): reads and profile updates
+  account: { tokens: 60, window: '1 m' },
 };
 
 const limiters = new Map();

@@ -10,7 +10,7 @@ class RedisCacheUtils {
   static CACHE_TTL_SECONDS = 900; // 15 minutes
   static MAX_TTL_SECONDS = 1800; // 30 minutes: cap on a sliding entry's total lifetime
   // Bump when the stored format changes, so deployments on another version never read it
-  static CACHE_KEY_VERSION = 'v2';
+  static CACHE_KEY_VERSION = 'v3';
   static redisClient = null;
   static redisAvailable = null;
 

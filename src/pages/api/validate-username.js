@@ -20,5 +20,6 @@ export default async function handler(req, res) {
   const statusCode =
     validationResult.state === 'invalid' && validationResult.message === 'Internal server error' ? 500 : 200;
 
-  return res.status(statusCode).json(validationResult);
+  const { thUserId, ...publicResult } = validationResult;
+  return res.status(statusCode).json(publicResult);
 }
