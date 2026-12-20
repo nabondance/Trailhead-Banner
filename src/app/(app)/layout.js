@@ -1,9 +1,14 @@
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { Inter } from 'next/font/google';
+import localFont from 'next/font/local';
 import Script from 'next/script';
 
 import '@/styles/app.css';
 
 import ThemeProvider from '@/components/ThemeProvider';
+
+const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const anta = localFont({ src: '../../../public/assets/fonts/Anta.woff2', variable: '--font-anta', display: 'swap' });
 
 export const metadata = {
   metadataBase: new URL('https://thb.nabondance.me'),
@@ -25,7 +30,7 @@ export const metadata = {
 // Separate root layout from (site): Tailwind's preflight must not reach the pages still styled by globals.css
 export default function AppLayout({ children }) {
   return (
-    <html lang='en' suppressHydrationWarning>
+    <html lang='en' className={`${inter.variable} ${anta.variable}`} suppressHydrationWarning>
       <head>
         <Script
           src='https://cloud.umami.is/script.js'

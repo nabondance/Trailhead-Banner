@@ -235,7 +235,7 @@ THB 2.0 (accounts + redesign) is built on the long-lived `thb2.0` branch and rel
 - Fixes and non-UI work unrelated to 2.0: keep targeting `main`
 - Never rebase `thb2.0`: to bring in `main`, open a PR `main` → `thb2.0` and merge it with a merge commit
 - The production Supabase database is shared: 2.0 schema changes are additive only (new tables, nullable columns)
-- New and redesigned pages go in `src/app/(app)/`. Its root layout is separate so Tailwind's preflight never reaches the `(site)` pages; moving between the two groups is a full page load. Unknown URLs render `src/app/global-not-found.js`
+- New and redesigned pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Its root layout is separate so Tailwind's preflight never reaches the `(site)` pages; moving between the two groups is a full page load. Unknown URLs render `src/app/global-not-found.js`
 
 ## Token-Saving References
 

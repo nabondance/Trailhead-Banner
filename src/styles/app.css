@@ -6,74 +6,72 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Values from the palette in globals.css */
+/* THB 2.0 charter, see DESIGN.md */
 :root {
   --radius: 0.375rem;
-  --background: #fff;
-  --foreground: #003e6b;
+  --background: #f3f7fa;
+  --foreground: #0b2a45;
   --card: #fff;
-  --card-foreground: #003e6b;
+  --card-foreground: #0b2a45;
   --popover: #fff;
-  --popover-foreground: #003e6b;
+  --popover-foreground: #0b2a45;
   --primary: #009edb;
-  --primary-foreground: #fff;
-  --secondary: #e6f7ff;
-  --secondary-foreground: #003e6b;
-  --muted: #f0faff;
-  --muted-foreground: #666;
-  --accent: #e6f7ff;
-  --accent-foreground: #003e6b;
+  --primary-foreground: #04131d;
+  --secondary: #e7f0f6;
+  --secondary-foreground: #0b2a45;
+  --muted: #e7f0f6;
+  --muted-foreground: #4d6175;
+  --accent: #e7f0f6;
+  --accent-foreground: #0b2a45;
   --destructive: #ba0517;
-  --border: rgb(0 158 219 / 40%);
-  --input: #009edb;
+  --border: #d6e3ec;
+  --input: #c3d5e2;
   --ring: #8a00c4;
   --brand: #8a00c4;
-  --highlight: #f60;
+  --highlight: #ff7a59;
   --success: #2e844a;
   --warning: #dd7a01;
   --chart-1: #009edb;
-  --chart-2: #8a00c4;
-  --chart-3: #f60;
-  --chart-4: #003e6b;
+  --chart-2: #ff7a59;
+  --chart-3: #8a00c4;
+  --chart-4: #0b2a45;
   --chart-5: #66c4e9;
 }
 
 .dark {
-  --background: #121212;
-  --foreground: #fff;
-  --card: #1f1f1f;
-  --card-foreground: #fff;
-  --popover: #1f1f1f;
-  --popover-foreground: #fff;
-  --primary: #8a00c4;
-  --primary-foreground: #fff;
-  --secondary: #1f1f1f;
-  --secondary-foreground: #fff;
-  --muted: #1f1f1f;
-  --muted-foreground: #a0a0a0;
-  --accent: #2a2a2a;
-  --accent-foreground: #fff;
+  --background: #0a0d12;
+  --foreground: #eef2f6;
+  --card: #121720;
+  --card-foreground: #eef2f6;
+  --popover: #121720;
+  --popover-foreground: #eef2f6;
+  --primary: #009edb;
+  --primary-foreground: #04131d;
+  --secondary: #1a202b;
+  --secondary-foreground: #eef2f6;
+  --muted: #1a202b;
+  --muted-foreground: #9aa6b4;
+  --accent: #1a202b;
+  --accent-foreground: #eef2f6;
   --destructive: #ff6b6b;
-  --border: rgb(155 81 224 / 45%);
-  --input: #9b51e0;
-  --ring: #03dac6;
+  --border: rgb(255 255 255 / 9%);
+  --input: rgb(255 255 255 / 16%);
+  --ring: #8a00c4;
   --brand: #8a00c4;
-  --highlight: #03dac6;
+  --highlight: #ff7a59;
   --success: #2e844a;
   --warning: #dd7a01;
-  --chart-1: #9b51e0;
-  --chart-2: #009edb;
-  --chart-3: #03dac6;
-  --chart-4: #b3b3b3;
-  --chart-5: #8a00c4;
-}
-
-@theme {
-  --font-sans: arial, helvetica, sans-serif;
+  --chart-1: #009edb;
+  --chart-2: #ff7a59;
+  --chart-3: #9b51e0;
+  --chart-4: #9aa6b4;
+  --chart-5: #66c4e9;
 }
 
 @theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
+  --font-brand: var(--font-anta), var(--font-inter), sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
