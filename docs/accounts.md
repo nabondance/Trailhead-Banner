@@ -5,7 +5,7 @@ Reference guide for user accounts: Supabase Auth with Google and GitHub, cookie 
 ## Rules
 
 - **Auth never gates the core loop.** Typing a username, generating and downloading a banner stays anonymous.
-- **Auth never touches `/api/banner/**`.** The proxy skips every API route, so banner generation pays nothing for accounts.
+- **Auth never slows or blocks banner generation.** The proxy skips every API route. `/api/banner/standard` only reads the session after the response is sent, to attribute the banner (see `banners`).
 - **OAuth only** (Google, GitHub). No passwords, no email login: the Email provider is disabled in Supabase Auth.
 - **The browser never holds the service role key.** Signed-in reads and writes use the anon key with the user's session, under RLS.
 
@@ -32,6 +32,8 @@ The auth helpers live in `src/utils/auth/`. `getUser()` and `getApiUser()` retur
 - With a session, `getClaims()` refreshes it if needed. The project still uses the legacy symmetric JWT secret, so this is a call to Supabase Auth on each page request of a signed-in user. Moving the project to asymmetric JWT signing keys makes it a local check.
 
 An API route that needs the user reads and refreshes the session itself with `getApiUser(req, res)`.
+
+Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`.
 
 ## Auth routes
 
@@ -70,7 +72,7 @@ RLS, owner only: a user can read their own row and update only `preferences` and
 
 ### `banners`
 
-Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) will attribute a banner to a signed-in user.
+Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) is the THB account that generated the banner: filled by `/api/banner/standard` when the request carries a valid, unexpired session, null otherwise.
 
 ## Testing locally
 
