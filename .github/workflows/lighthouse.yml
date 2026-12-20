@@ -5,6 +5,7 @@ on:
   pull_request:
     branches:
       - main
+      - thb2.0
     types: [opened, synchronize, reopened]
     paths:
       - 'src/**'
