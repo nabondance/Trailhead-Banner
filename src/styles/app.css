@@ -1,3 +1,5 @@
+/* Tailwind v4 syntax (module imports, @theme, @custom-variant, @apply) that stylelint-config-standard does not know */
+/* stylelint-disable import-notation, at-rule-no-unknown, at-rule-prelude-no-invalid */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
