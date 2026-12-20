@@ -57,6 +57,7 @@
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@fortawesome/react-fontawesome": "^3.5.0",
     "@napi-rs/canvas": "^1.0.2",
+    "@once-ui-system/core": "^2.0.0",
     "@supabase/supabase-js": "^2.110.7",
     "@theme-toggles/react": "^4.1.0",
     "@upstash/redis": "^1.38.0",
@@ -70,7 +71,9 @@
     "react-dom": "^19.2.7",
     "react-easy-crop": "^6.2.2",
     "react-github-btn": "^1.4.0",
-    "react-tooltip": "^6.0.8"
+    "react-icons": "^5.7.0",
+    "react-tooltip": "^6.0.8",
+    "sass": "^1.105.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",

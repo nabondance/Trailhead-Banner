@@ -1,0 +1,105 @@
+// Every generator THB has or plans (from the ClickUp backlog). `status` drives tags and routing:
+// live → usable now, beta → usable but new, seasonal → only part of the year, soon → announced only.
+export const generators = [
+  {
+    id: 'banner',
+    href: '/v2',
+    name: 'LinkedIn Banner',
+    short: 'Banner',
+    icon: 'image',
+    status: 'live',
+    format: '1584 × 396',
+    description: 'Rank, badges, certifications and superbadges on your LinkedIn background.',
+  },
+  {
+    id: 'company',
+    href: '/v2/generators/company',
+    name: 'Company Banner',
+    short: 'Company',
+    icon: 'organization',
+    status: 'beta',
+    format: '1584 × 396 and more',
+    description: 'Your whole team on one banner: combined certifications, badges and ranks.',
+  },
+  {
+    id: 'rewind',
+    href: '/v2/generators/rewind',
+    name: 'Trailhead Rewind',
+    short: 'Rewind',
+    icon: 'calendar',
+    status: 'seasonal',
+    format: 'Square card',
+    description: 'Your year on Trailhead, wrapped in a shareable card. Back every December.',
+  },
+  {
+    id: 'pfp',
+    href: '/v2/generators/pfp',
+    name: 'Profile Picture',
+    short: 'Profile picture',
+    icon: 'person',
+    status: 'soon',
+    format: 'Circle, 800 × 800',
+    description: 'Your photo framed by your Trailhead rank ring.',
+  },
+  {
+    id: 'wallpaper',
+    href: '/v2/generators/wallpaper',
+    name: 'Wallpapers',
+    short: 'Wallpapers',
+    icon: 'screen',
+    status: 'soon',
+    format: 'Desktop and phone',
+    description: 'Desktop and phone wallpapers built from your profile.',
+  },
+  {
+    id: 'mosaic',
+    href: '/v2/generators/mosaic',
+    name: 'Badge Mosaic Poster',
+    short: 'Mosaic',
+    icon: 'checkbox',
+    status: 'soon',
+    format: 'Print ready, A2',
+    description: 'Every badge you ever earned, as one printable poster.',
+  },
+  {
+    id: 'compare',
+    href: '/v2/generators/compare',
+    name: 'Comparison Card',
+    short: 'Compare',
+    icon: 'chevronsLeftRight',
+    status: 'soon',
+    format: '1200 × 630',
+    description: 'Two Trailblazers side by side. Friendly rivalry, ready to post.',
+  },
+  {
+    id: 'mascot',
+    href: '/v2/generators/mascot',
+    name: 'Your Trailhead Mascot',
+    short: 'Mascot',
+    icon: 'paw',
+    status: 'soon',
+    format: 'Square card',
+    description: 'Astro, Codey, Appy… find out which mascot matches your profile.',
+  },
+  {
+    id: 'recap',
+    href: '/v2/generators/recap',
+    name: 'All Years Recap',
+    short: 'Recap',
+    icon: 'time',
+    status: 'soon',
+    format: 'Timeline image',
+    description: 'Your whole Trailhead journey, year by year.',
+  },
+];
+
+export const statusTag = {
+  live: null,
+  beta: { label: 'Beta', scheme: 'brand' },
+  seasonal: { label: 'December', scheme: 'accent' },
+  soon: { label: 'Soon', scheme: 'neutral' },
+};
+
+export const getGenerator = (id) => generators.find((g) => g.id === id);
+export const usable = generators.filter((g) => g.status !== 'soon');
+export const upcoming = generators.filter((g) => g.status === 'soon');
