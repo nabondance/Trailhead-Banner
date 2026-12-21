@@ -494,33 +494,3 @@ html:not(.dark) .lbg-coral {
     print-color-adjust: exact;
   }
 }
-
-/* 404 button: an outline of dots that come and go like the page's dots; faster on hover */
-.btn-dot {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: btn-dot var(--dur) ease-in-out var(--delay) infinite alternate;
-}
-
-.group:hover .btn-dot {
-  animation-duration: 0.5s;
-}
-
-@keyframes btn-dot {
-  0% {
-    opacity: 0.1;
-    transform: translate(0, 0) scale(0.5);
-  }
-
-  100% {
-    opacity: 1;
-    transform: translate(var(--jx), var(--jy)) scale(1.1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .btn-dot {
-    animation: none;
-    opacity: 0.8;
-  }
-}

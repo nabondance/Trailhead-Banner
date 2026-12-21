@@ -176,45 +176,230 @@ function outlinePoints(w, h, r, gap) {
 
 const BTN_W = 236;
 const BTN_H = 58;
-// Seeded per dot so server and browser render the same outline
-const OUTLINE = outlinePoints(BTN_W, BTN_H, 16, 9).map(([x, y], i) => {
-  const r = (k) => {
-    const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
-    return Math.round((v - Math.floor(v)) * 100) / 100;
-  };
-  return { x, y, delay: -r(1) * 3, dur: 1.2 + r(2) * 1.8, jx: (r(3) - 0.5) * 3, jy: (r(4) - 0.5) * 3 };
-});
 
-function DotButton({ brandFont }) {
+const PAD = 28;
+const insideRounded = (x, y, w, h, r) => {
+  const cx = Math.min(Math.max(x, r), w - r);
+  const cy = Math.min(Math.max(y, r), h - r);
+  return Math.hypot(x - cx, y - cy) <= r;
+};
+
+// The dotted button on a canvas, so the dots can travel, fill and burst.
+// twinkle: dots come and go; march: comets run around the outline; halftone: a dot fill rises from the
+// edges and fills the button on hover; gather: the dots fly in and assemble, a ripple runs on hover.
+// Every mode bursts its dots outward on click before leaving.
+function DotCanvasButton({ brandFont, mode }) {
+  const link = useRef(null);
+  const canvas = useRef(null);
+  const [hover, setHover] = useState(false);
+  const live = useRef({ hover: false, burst: false });
+
+  useEffect(() => {
+    const cv = canvas.current;
+    const ctx = cv.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const W = BTN_W + PAD * 2;
+    const H = BTN_H + PAD * 2;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = W * dpr;
+    cv.height = H * dpr;
+    cv.style.width = `${W}px`;
+    cv.style.height = `${H}px`;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const rim = outlinePoints(BTN_W, BTN_H, 16, 9).map(([x, y], i, all) => {
+      const seed = Math.sin(i * 12.9898) * 43758.5453;
+      const j = seed - Math.floor(seed);
+      const a = j * Math.PI * 2;
+      const far = 120 + j * 260;
+      return {
+        x: x + PAD,
+        y: y + PAD,
+        u: i / all.length,
+        j,
+        sx: Math.cos(a) * far,
+        sy: Math.sin(a) * far,
+        vx: 0,
+        vy: 0,
+      };
+    });
+    const fill = [];
+    for (let y = 9; y < BTN_H - 4; y += 9)
+      for (let x = 9; x < BTN_W - 4; x += 9)
+        if (insideRounded(x, y, BTN_W, BTN_H, 16)) {
+          const edge = Math.min(x, y, BTN_W - x, BTN_H - y);
+          fill.push({ x: x + PAD, y: y + PAD, edge, j: (Math.sin(x * 7.1 + y * 3.3) * 999) % 1 });
+        }
+
+    // cloud: dots scattered around where the edge would be, densest on it; hover pulls them onto it
+    const sdf = (x, y) => {
+      const qx = Math.abs(x - BTN_W / 2) - (BTN_W / 2 - 16);
+      const qy = Math.abs(y - BTN_H / 2) - (BTN_H / 2 - 16);
+      return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - 16;
+    };
+    const cloud = [];
+    if (mode === 'cloud')
+      for (let y = -PAD + 3; y < BTN_H + PAD; y += 6)
+        for (let x = -PAD + 3; x < BTN_W + PAD; x += 6) {
+          const sd = sdf(x, y);
+          const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+          const j = v - Math.floor(v);
+          const inner = sd < 0 ? 0.08 : 0;
+          if (j > Math.exp(-((sd / 8) ** 2)) * 0.9 + inner) continue;
+          const nx = sdf(x + 0.5, y) - sdf(x - 0.5, y);
+          const ny = sdf(x, y + 0.5) - sdf(x, y - 0.5);
+          const n = Math.hypot(nx, ny) || 1;
+          cloud.push({ x: x + PAD, y: y + PAD, sd, nx: nx / n, ny: ny / n, j });
+        }
+
+    let raf = 0;
+    let hoverT = 0;
+    let burst = 0;
+    const start = performance.now();
+    let last = start;
+    const state = live.current;
+    state.burst = false;
+
+    const dot = (x, y, r, a) => {
+      if (a <= 0.02 || r <= 0.1) return;
+      ctx.globalAlpha = Math.min(1, a);
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    };
+
+    const frame = (now) => {
+      const t = still ? 2 : (now - start) / 1000;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      hoverT += ((state.hover ? 1 : 0) - hoverT) * Math.min(1, dt * 8);
+      if (state.burst) burst += dt;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = getComputedStyle(cv).color;
+
+      if (mode === 'halftone') {
+        // Idle: a dot fringe along the edges. Hover: the fill rises to the middle and the dots grow
+        // until they nearly touch, so the white label reads on an almost solid button
+        const reach = 7 + hoverT * 40;
+        for (const d of fill) {
+          const k = Math.min(1, Math.max(0, 1 - d.edge / reach) + hoverT * 0.6);
+          const shimmer = 0.9 + 0.1 * Math.sin(t * 3 + d.j * 20);
+          dot(d.x, d.y, (0.6 + 2.6 * k + hoverT * 2.4 * k) * shimmer, 0.25 + 0.75 * k);
+        }
+      }
+
+      for (const d of cloud) {
+        const pull = hoverT * (Math.abs(d.sd) < 26 ? 1 : 0);
+        let x = d.x - d.nx * d.sd * pull + Math.sin(t * 1.1 + d.j * 40) * 1.2 * (1 - pull);
+        let y = d.y - d.ny * d.sd * pull + Math.cos(t * 0.9 + d.j * 60) * 1.2 * (1 - pull);
+        const v = 0.5 + 0.5 * Math.sin(t * (0.9 + d.j * 1.8) + d.j * 50);
+        const near = Math.exp(-((d.sd / 10) ** 2));
+        let a = (0.15 + 0.85 * v) * (0.35 + 0.65 * near);
+        if (state.burst) {
+          const bx = d.x - (PAD + BTN_W / 2);
+          const by = d.y - (PAD + BTN_H / 2);
+          const len = Math.hypot(bx, by) || 1;
+          const go = burst * (240 + d.j * 260);
+          x += (bx / len) * go;
+          y += (by / len) * go;
+          a *= Math.max(0, 1 - burst / 0.45);
+        }
+        dot(x, y, 0.7 + 1.3 * v * (0.5 + 0.5 * near) + pull * 0.4, a + pull * 0.4);
+      }
+
+      for (const d of mode === 'cloud' ? [] : rim) {
+        let x = d.x;
+        let y = d.y;
+        let r = 2;
+        let a = 1;
+        if (mode === 'twinkle') {
+          const speed = 1 + hoverT * 3;
+          const v = 0.5 + 0.5 * Math.sin(t * (1.2 + d.j * 1.6) * speed + d.j * 40);
+          a = 0.12 + 0.88 * v;
+          r = 1.1 + 1.2 * v;
+          x += Math.sin(t * 1.3 + d.j * 30) * 1.5;
+          y += Math.cos(t * 1.1 + d.j * 50) * 1.5;
+        } else if (mode === 'march') {
+          const heads = hoverT > 0.5 ? 4 : 2;
+          const speed = 0.18 + hoverT * 0.35;
+          let v = 0;
+          for (let k = 0; k < heads; k++) {
+            const head = (t * speed + k / heads) % 1;
+            const behind = (head - d.u + 1) % 1;
+            v = Math.max(v, Math.exp(-behind * 22));
+          }
+          a = 0.15 + 0.85 * v;
+          r = 1.1 + 1.6 * v;
+        } else if (mode === 'halftone') {
+          a = 0.9;
+          r = 1.8;
+        } else {
+          // gather: fly in with a stagger, then a ripple runs around the outline on hover
+          const p = Math.min(1, Math.max(0, (t - d.j * 0.6) / 1.1));
+          const ease = 1 - (1 - p) ** 3;
+          x += d.sx * (1 - ease);
+          y += d.sy * (1 - ease);
+          const ripple = hoverT * Math.max(0, Math.sin((d.u - t * 0.9) * Math.PI * 6)) ** 4;
+          const nx = (d.x - (PAD + BTN_W / 2)) / (BTN_W / 2);
+          const ny = (d.y - (PAD + BTN_H / 2)) / (BTN_H / 2);
+          const len = Math.hypot(nx, ny) || 1;
+          x += (nx / len) * ripple * 5;
+          y += (ny / len) * ripple * 5;
+          a = 0.3 + 0.7 * ease;
+          r = 1.6 + ripple * 1.2 + 0.3 * Math.sin(t * 2 + d.j * 30);
+        }
+        if (state.burst) {
+          const nx = d.x - (PAD + BTN_W / 2);
+          const ny = d.y - (PAD + BTN_H / 2);
+          const len = Math.hypot(nx, ny) || 1;
+          const go = burst * (240 + d.j * 260);
+          x += (nx / len) * go;
+          y += (ny / len) * go;
+          a *= Math.max(0, 1 - burst / 0.45);
+        }
+        dot(x, y, r, a);
+      }
+      ctx.globalAlpha = 1;
+      if (!still || state.burst) raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [mode]);
+
+  const setH = (v) => {
+    setHover(v);
+    live.current.hover = v;
+  };
+  const go = (e) => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    e.preventDefault();
+    live.current.burst = true;
+    setTimeout(() => (window.location.href = link.current.href), 420);
+  };
+
   return (
     <a
+      ref={link}
       href='/home-draft'
-      className='group relative mt-10 inline-flex items-center justify-center'
+      onPointerEnter={() => setH(true)}
+      onPointerLeave={() => setH(false)}
+      onFocus={() => setH(true)}
+      onBlur={() => setH(false)}
+      onClick={go}
+      className='relative mt-10 inline-flex items-center justify-center outline-none'
       style={{ width: BTN_W, height: BTN_H }}
     >
-      <svg
+      <canvas
+        ref={canvas}
         aria-hidden='true'
-        className='absolute -inset-1.5 overflow-visible text-brand'
-        viewBox={`-6 -6 ${BTN_W + 12} ${BTN_H + 12}`}
+        className='pointer-events-none absolute text-brand'
+        style={{ left: -PAD, top: -PAD }}
+      />
+      <span
+        className={`${brandFont} relative text-xl tracking-wide transition-colors duration-300 ${
+          hover && mode === 'halftone' ? 'text-white' : hover ? 'text-brand' : ''
+        }`}
       >
-        {OUTLINE.map((d, i) => (
-          <circle
-            key={i}
-            cx={d.x}
-            cy={d.y}
-            r='2'
-            fill='currentColor'
-            className='btn-dot'
-            style={{
-              '--delay': `${d.delay}s`,
-              '--dur': `${d.dur}s`,
-              '--jx': `${d.jx}px`,
-              '--jy': `${d.jy}px`,
-            }}
-          />
-        ))}
-      </svg>
-      <span className={`${brandFont} relative text-xl tracking-wide transition group-hover:text-brand`}>
         Make a banner
       </span>
     </a>
@@ -222,7 +407,8 @@ function DotButton({ brandFont }) {
 }
 
 function Cta({ kind, brandFont }) {
-  if (kind === 'dots') return <DotButton brandFont={brandFont} />;
+  if (['cloud', 'twinkle', 'march', 'halftone', 'gather'].includes(kind))
+    return <DotCanvasButton key={kind} brandFont={brandFont} mode={kind} />;
   if (kind === 'preview')
     return (
       <a
@@ -259,7 +445,7 @@ function Cta({ kind, brandFont }) {
 }
 
 export default function NotFoundDraft({ brandFont, stars }) {
-  const [cta, setCta] = useState('dots');
+  const [cta, setCta] = useState('cloud');
   return (
     <Shell
       brandFont={brandFont}
@@ -268,7 +454,9 @@ export default function NotFoundDraft({ brandFont, stars }) {
       sideDots={false}
       footerDots={false}
       backdrop={<DotTwinkle />}
-      panel={<DraftPanel rows={[['Button', cta, setCta, ['dots', 'primary', 'logo', 'preview']]]} />}
+      panel={
+        <DraftPanel rows={[['Button', cta, setCta, ['cloud', 'twinkle', 'march', 'halftone', 'gather', 'preview']]]} />
+      }
     >
       <main
         data-dots-calm
