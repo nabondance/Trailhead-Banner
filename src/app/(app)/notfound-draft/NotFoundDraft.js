@@ -148,7 +148,81 @@ function DotTwinkle() {
   );
 }
 
-function Cta({ kind }) {
+// Points along a rounded rectangle, every `gap` px, for the dotted button outline
+function outlinePoints(w, h, r, gap) {
+  const pts = [];
+  const add = (x, y) => pts.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+  const line = (x1, y1, x2, y2) => {
+    const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / gap));
+    for (let i = 0; i < n; i++) add(x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n);
+  };
+  const arc = (cx, cy, a0) => {
+    const n = Math.max(1, Math.round((Math.PI * r) / 2 / gap));
+    for (let i = 0; i < n; i++) {
+      const a = a0 + ((Math.PI / 2) * i) / n;
+      add(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+  };
+  line(r, 0, w - r, 0);
+  arc(w - r, r, -Math.PI / 2);
+  line(w, r, w, h - r);
+  arc(w - r, h - r, 0);
+  line(w - r, h, r, h);
+  arc(r, h - r, Math.PI / 2);
+  line(0, h - r, 0, r);
+  arc(r, r, Math.PI);
+  return pts;
+}
+
+const BTN_W = 236;
+const BTN_H = 58;
+// Seeded per dot so server and browser render the same outline
+const OUTLINE = outlinePoints(BTN_W, BTN_H, 16, 9).map(([x, y], i) => {
+  const r = (k) => {
+    const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+    return Math.round((v - Math.floor(v)) * 100) / 100;
+  };
+  return { x, y, delay: -r(1) * 3, dur: 1.2 + r(2) * 1.8, jx: (r(3) - 0.5) * 3, jy: (r(4) - 0.5) * 3 };
+});
+
+function DotButton({ brandFont }) {
+  return (
+    <a
+      href='/home-draft'
+      className='group relative mt-10 inline-flex items-center justify-center'
+      style={{ width: BTN_W, height: BTN_H }}
+    >
+      <svg
+        aria-hidden='true'
+        className='absolute -inset-1.5 overflow-visible text-brand'
+        viewBox={`-6 -6 ${BTN_W + 12} ${BTN_H + 12}`}
+      >
+        {OUTLINE.map((d, i) => (
+          <circle
+            key={i}
+            cx={d.x}
+            cy={d.y}
+            r='2'
+            fill='currentColor'
+            className='btn-dot'
+            style={{
+              '--delay': `${d.delay}s`,
+              '--dur': `${d.dur}s`,
+              '--jx': `${d.jx}px`,
+              '--jy': `${d.jy}px`,
+            }}
+          />
+        ))}
+      </svg>
+      <span className={`${brandFont} relative text-xl tracking-wide transition group-hover:text-brand`}>
+        Make a banner
+      </span>
+    </a>
+  );
+}
+
+function Cta({ kind, brandFont }) {
+  if (kind === 'dots') return <DotButton brandFont={brandFont} />;
   if (kind === 'preview')
     return (
       <a
@@ -185,7 +259,7 @@ function Cta({ kind }) {
 }
 
 export default function NotFoundDraft({ brandFont, stars }) {
-  const [cta, setCta] = useState('primary');
+  const [cta, setCta] = useState('dots');
   return (
     <Shell
       brandFont={brandFont}
@@ -194,7 +268,7 @@ export default function NotFoundDraft({ brandFont, stars }) {
       sideDots={false}
       footerDots={false}
       backdrop={<DotTwinkle />}
-      panel={<DraftPanel rows={[['Button', cta, setCta, ['primary', 'logo', 'preview']]]} />}
+      panel={<DraftPanel rows={[['Button', cta, setCta, ['dots', 'primary', 'logo', 'preview']]]} />}
     >
       <main
         data-dots-calm
@@ -206,7 +280,7 @@ export default function NotFoundDraft({ brandFont, stars }) {
           404
         </p>
         <h1 className={`${brandFont} mt-4 text-3xl sm:text-4xl`}>Page not found</h1>
-        <Cta kind={cta} />
+        <Cta kind={cta} brandFont={brandFont} />
       </main>
     </Shell>
   );
