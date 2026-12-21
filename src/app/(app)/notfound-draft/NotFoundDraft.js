@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import Shell from '../home-draft/Shell';
+import Shell, { DraftPanel } from '../home-draft/Shell';
 import { TINTS } from '../home-draft/HomeDraft';
 
 const STEP = 26;
@@ -147,7 +148,44 @@ function DotTwinkle() {
   );
 }
 
+function Cta({ kind }) {
+  if (kind === 'preview')
+    return (
+      <a
+        href='/home-draft'
+        className='group relative mt-10 block w-full max-w-md overflow-hidden rounded-xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:border-primary hover:shadow-md'
+      >
+        <Image
+          src='/assets/examples/default.webp'
+          alt=''
+          width={792}
+          height={198}
+          className='aspect-[4/1] w-full object-cover'
+        />
+        <span className='flex items-center justify-between px-4 py-3 text-sm font-semibold'>
+          Make yours
+          <ArrowRight className='size-4 transition group-hover:translate-x-0.5' />
+        </span>
+      </a>
+    );
+  return (
+    <Button
+      size='lg'
+      className='group mt-10 h-12 px-7 text-base font-semibold'
+      nativeButton={false}
+      render={<a href='/home-draft' />}
+    >
+      {kind === 'logo' && (
+        <Image src='/assets/logos/trailhead-banner-logo.svg' alt='' width={24} height={24} className='-ml-1 size-6' />
+      )}
+      Make a banner
+      {kind === 'primary' && <ArrowRight className='transition group-hover:translate-x-0.5' />}
+    </Button>
+  );
+}
+
 export default function NotFoundDraft({ brandFont, stars }) {
+  const [cta, setCta] = useState('primary');
   return (
     <Shell
       brandFont={brandFont}
@@ -156,6 +194,7 @@ export default function NotFoundDraft({ brandFont, stars }) {
       sideDots={false}
       footerDots={false}
       backdrop={<DotTwinkle />}
+      panel={<DraftPanel rows={[['Button', cta, setCta, ['primary', 'logo', 'preview']]]} />}
     >
       <main
         data-dots-calm
@@ -167,15 +206,7 @@ export default function NotFoundDraft({ brandFont, stars }) {
           404
         </p>
         <h1 className={`${brandFont} mt-4 text-3xl sm:text-4xl`}>Page not found</h1>
-        <Button
-          size='lg'
-          className='group mt-10 h-12 rounded-full bg-gradient-to-r from-brand to-primary px-7 text-base font-semibold text-white shadow-lg shadow-brand/25 transition hover:shadow-xl hover:shadow-brand/40 hover:brightness-110'
-          nativeButton={false}
-          render={<a href='/home-draft' />}
-        >
-          Make a banner
-          <ArrowRight className='transition group-hover:translate-x-1' />
-        </Button>
+        <Cta kind={cta} />
       </main>
     </Shell>
   );
