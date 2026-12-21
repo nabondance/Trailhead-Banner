@@ -38,15 +38,7 @@ const PAGES = [
   ],
   ['Sponsors', '/sponsors-draft', 'decided', '', []],
   ['QR code', '/qrcode-draft', 'decided', '', []],
-  [
-    '404',
-    '/notfound-draft',
-    'review',
-    'Motion',
-    [
-      'Big 404 and one button; the margin dots move across the page: drift, twinkle, orbit or waves (Motion in the panel)',
-    ],
-  ],
+  ['404', '/notfound-draft', 'review', '', ['Big 404, one button, twinkling dots over the page. Open: the title']],
 ];
 
 const CROSS = [
