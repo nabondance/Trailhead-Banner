@@ -108,6 +108,8 @@ export default function Shell({
   children,
   dots = true,
   sideDots = dots,
+  footerDots = dots,
+  backdrop,
   panel,
   content = 1024,
 }) {
@@ -120,7 +122,11 @@ export default function Shell({
   const themeIcon = mounted && (resolvedTheme === 'dark' ? <Sun /> : <Moon />);
 
   return (
-    <div className='flex min-h-svh flex-col bg-background text-foreground' style={{ '--tint': TINTS.purple }}>
+    <div
+      className='relative isolate flex min-h-svh flex-col bg-background text-foreground'
+      style={{ '--tint': TINTS.purple }}
+    >
+      {backdrop}
       <header className={`${brandFont} sticky top-0 z-40 border-b bg-background/85 backdrop-blur`}>
         <div className={`mx-auto flex h-16 ${width} items-center gap-8 px-4`}>
           <a href='/home-draft' className='flex items-center gap-3'>
@@ -171,7 +177,7 @@ export default function Shell({
       </div>
 
       <footer className='relative isolate border-t'>
-        {dots && <FooterDots color={TINTS.purple} />}
+        {footerDots && <FooterDots color={TINTS.purple} />}
         <div
           data-dots-avoid
           className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm sm:pt-14 sm:grid-cols-2 md:grid-cols-4'

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Shell from '../home-draft/Shell';
 import { TINTS } from '../home-draft/HomeDraft';
@@ -32,15 +33,22 @@ function DotTwinkle() {
     let dots = [];
     let raf = 0;
 
-    const density = (x) => {
+    // Like the margin dots plus the footer's U: full at the sides and along the bottom, lighter in the middle
+    const density = (x, y) => {
       const edge = Math.min(x, w - x);
-      return Math.max(0.3, Math.max(0, 1 - edge / REACH) ** 1.2);
+      const side = Math.max(0, 1 - edge / REACH) ** 1.2;
+      const bottom = Math.max(0, 1 - (h - y) / 220) ** 0.7;
+      return Math.max(0.3, side, bottom);
     };
+    let calmBox = null;
+    let avoid = [];
     const calmAt = (x, y) => {
-      const cx = (x - w / 2) / Math.min(360, w * 0.42);
-      const cy = (y - h * 0.4) / (h * 0.3);
+      if (!calmBox) return 0;
+      const cx = (x - calmBox.x) / calmBox.rx;
+      const cy = (y - calmBox.y) / calmBox.ry;
       return Math.max(0, 1 - Math.hypot(cx, cy)) ** 0.8;
     };
+    const avoided = (x, y) => avoid.some((r) => x > r.l && x < r.r && y > r.t && y < r.b);
 
     const build = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -51,12 +59,31 @@ function DotTwinkle() {
       cv.style.width = `${w}px`;
       cv.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const origin = box.getBoundingClientRect();
+      const calm = document.querySelector('[data-dots-calm]')?.getBoundingClientRect();
+      calmBox = calm && {
+        x: calm.left - origin.left + calm.width / 2,
+        y: calm.top - origin.top + calm.height / 2,
+        rx: calm.width / 2 + 120,
+        ry: calm.height / 2 + 80,
+      };
+      // Footer text stays clear, as with the footer's own dots
+      avoid = [...document.querySelectorAll('[data-dots-avoid]')].flatMap((n) => {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        return [...range.getClientRects()].map((r) => ({
+          l: r.left - origin.left - 8,
+          r: r.right - origin.left + 8,
+          t: r.top - origin.top - 6,
+          b: r.bottom - origin.top + 6,
+        }));
+      });
       dots = [];
       for (let y = STEP / 2; y < h; y += STEP)
         for (let x = STEP / 2; x < w; x += STEP) {
           const seed = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
           const j = seed - Math.floor(seed);
-          dots.push({ hx: x, hy: y, j });
+          dots.push({ hx: x, hy: y, j, density: density(x, y), avoided: avoided(x, y) });
         }
     };
 
@@ -77,9 +104,9 @@ function DotTwinkle() {
       [cr, cg, cb] = document.documentElement.classList.contains('dark') ? dark : light;
       for (const d of dots) {
         // A starry grid: each dot fades in and out on its own rhythm
-        if (d.j > density(d.hx) + 0.35) continue;
+        if (d.j > d.density + 0.35 || d.avoided) continue;
         const pulse = (0.5 + 0.5 * Math.sin(t * (0.6 + d.j * 1.4) + d.j * 40)) ** 2;
-        draw(d.hx, d.hy, pulse * (0.4 + 0.6 * density(d.hx)));
+        draw(d.hx, d.hy, pulse * (0.4 + 0.6 * d.density));
       }
       if (!still) raf = requestAnimationFrame(frame);
     };
@@ -111,7 +138,10 @@ function DotTwinkle() {
   }, []);
 
   return (
-    <div aria-hidden='true' className='pointer-events-none absolute inset-0 -z-10 opacity-90 dark:opacity-70'>
+    <div
+      aria-hidden='true'
+      className='pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-90 dark:opacity-70'
+    >
       <canvas ref={canvas} />
     </div>
   );
@@ -119,22 +149,32 @@ function DotTwinkle() {
 
 export default function NotFoundDraft({ brandFont, stars }) {
   return (
-    <Shell brandFont={brandFont} stars={stars} content={640} sideDots={false}>
-      <DotTwinkle />
-      <main className='mx-auto flex w-full max-w-2xl flex-col items-center px-4 pt-16 text-center sm:pt-24'>
+    <Shell
+      brandFont={brandFont}
+      stars={stars}
+      content={640}
+      sideDots={false}
+      footerDots={false}
+      backdrop={<DotTwinkle />}
+    >
+      <main
+        data-dots-calm
+        className='mx-auto flex w-full max-w-2xl flex-col items-center px-4 pt-16 text-center sm:pt-24'
+      >
         <p
           className={`${brandFont} bg-gradient-to-r from-brand to-primary bg-clip-text text-[9rem] leading-none text-transparent sm:text-[14rem]`}
         >
           404
         </p>
-        <h1 className={`${brandFont} mt-4 text-3xl sm:text-4xl`}>This trail doesn&apos;t exist</h1>
+        <h1 className={`${brandFont} mt-4 text-3xl sm:text-4xl`}>Page not found</h1>
         <Button
           size='lg'
-          className='mt-8 h-11 px-6 font-semibold'
+          className='group mt-10 h-12 rounded-full bg-gradient-to-r from-brand to-primary px-7 text-base font-semibold text-white shadow-lg shadow-brand/25 transition hover:shadow-xl hover:shadow-brand/40 hover:brightness-110'
           nativeButton={false}
           render={<a href='/home-draft' />}
         >
           Make a banner
+          <ArrowRight className='transition group-hover:translate-x-1' />
         </Button>
       </main>
     </Shell>
