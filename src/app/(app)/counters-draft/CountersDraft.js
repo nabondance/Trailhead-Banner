@@ -1,6 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { ArrowRight } from 'lucide-react';
+import scout from '@/assets/logos/Rank/scout.png';
+import hiker from '@/assets/logos/Rank/hiker.png';
+import explorer from '@/assets/logos/Rank/explorer.png';
+import adventurer from '@/assets/logos/Rank/adventurer.png';
+import mountaineer from '@/assets/logos/Rank/mountaineer.png';
+import expeditioner from '@/assets/logos/Rank/expeditioner.png';
+import ranger from '@/assets/logos/Rank/ranger.png';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Shell, { DraftPanel } from '../home-draft/Shell';
@@ -14,6 +23,10 @@ const CONTEXTS = [
     sub: 'With your Trailhead data: rank, badges and certifications.',
     line: 'banners generated and still counting',
     short: 'banners generated',
+    noun: 'banners',
+    last: 'Last banner made',
+    inline: 'made so far.',
+    link: 'See examples',
     cta: 'Generate banner',
     rate: 1,
   },
@@ -24,6 +37,10 @@ const CONTEXTS = [
     sub: 'Your teammates certifications, on one banner.',
     line: 'team banners generated and still counting',
     short: 'team banners generated',
+    noun: 'team banners',
+    last: 'Last team banner made',
+    inline: 'made so far.',
+    link: 'See examples',
     cta: 'Generate',
     rate: 4,
   },
@@ -34,23 +51,63 @@ const CONTEXTS = [
     sub: 'Your 2026 badges, certifications and stamps.',
     line: 'Rewinds of 2026 already shaken',
     short: 'Rewinds of 2026 shaken',
+    noun: 'globes shaken',
+    last: 'Last globe shaken',
+    inline: 'shaken so far this year.',
     cta: 'Let it snow',
     rate: 2,
   },
 ];
 
+// [id, name, description, where it sits: top (above the title), sub (in the subtitle), mid (above the form), below]
 const STYLES = [
-  ['a', 'Line', 'The current draft: a quiet sentence, the number in purple. A short pulse when it changes.', false],
-  ['b', 'Live chip', 'A pill with a green live dot. A "+1" rises from the number on each new generation.', false],
-  ['c', 'Odometer', 'The digits roll like a counter, in the logo font. Feels alive without extra UI.', false],
   [
-    'd',
-    'Stat under the form',
-    'A large rolling number below the form: proof once the visitor has read the pitch.',
-    true,
+    'f',
+    'Announcement pill',
+    'The pill above the title that Vercel, Linear or shadcn use, with a link to the gallery.',
+    'top',
   ],
-  ['e', 'Card', 'Like production: a card above the form, the number rolling in the logo font.', false],
+  ['g', 'Rank stack', 'The avatar-stack pattern, with Trailhead ranks instead of faces.', 'below'],
+  ['h', 'In the subtitle', 'No extra UI: the count is part of the sentence.', 'sub'],
+  ['i', 'Last one', 'When the last banner was made, ticking every second: live, from real events.', 'below'],
+  ['j', 'Stats strip', 'Stripe or Supabase style: every count side by side, the page own one in purple.', 'below'],
+  ['k', 'Dot digits', 'The number in the site dots, like an LED board. Changed digits re-form dot by dot.', 'below'],
 ];
+
+const EARLIER = [
+  ['a', 'Line', 'A quiet sentence, the number in purple. A short pulse when it changes.', 'mid'],
+  ['b', 'Live chip', 'A pill with a green live dot. A "+1" rises from the number on each new generation.', 'mid'],
+  ['c', 'Odometer', 'The digits roll like a counter, in the logo font.', 'mid'],
+  ['d', 'Stat under the form', 'A large rolling number below the form.', 'below'],
+  ['e', 'Card', 'Like production: a card above the form.', 'mid'],
+];
+const ALL = [...STYLES, ...EARLIER];
+
+const RANKS = [
+  ['Scout', scout],
+  ['Hiker', hiker],
+  ['Explorer', explorer],
+  ['Adventurer', adventurer],
+  ['Mountaineer', mountaineer],
+  ['Expeditioner', expeditioner],
+  ['Ranger', ranger],
+];
+
+// 5x7 dot-matrix digits
+const GLYPHS = {
+  0: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
+  2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
+  3: ['11111', '00010', '00100', '00010', '00001', '10001', '01110'],
+  4: ['00010', '00110', '01010', '10010', '11111', '00010', '00010'],
+  5: ['11111', '10000', '11110', '00001', '00001', '10001', '01110'],
+  6: ['00110', '01000', '10000', '11110', '10001', '10001', '01110'],
+  7: ['11111', '00001', '00010', '00100', '01000', '01000', '01000'],
+  8: ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
+  9: ['01110', '10001', '10001', '01111', '00001', '00010', '01100'],
+  ',': ['00', '00', '00', '00', '01', '01', '10'],
+  '+': ['000', '000', '010', '111', '010', '000', '000'],
+};
 
 const RULES = [
   'Starts at the count rendered by the server: the number is there on first paint (today: 0, then 4 s of count-up).',
@@ -69,6 +126,7 @@ const rounded = (n) => (n < 1000 ? `${n}` : `${fmt(floorK(n))}+`);
 function useLive(target, state, pace, rate) {
   const [value, setValue] = useState(state === 'first load' ? floorK(target) : target);
   const [bump, setBump] = useState(0);
+  const [lastAt, setLastAt] = useState(() => Date.now() - 12000);
 
   useEffect(() => {
     let raf;
@@ -90,6 +148,7 @@ function useLive(target, state, pace, rate) {
           () => {
             setValue((v) => v + 1);
             setBump((b) => b + 1);
+            setLastAt(Date.now());
             tick(0);
           },
           wait + (min + Math.random() * (max - min)) * rate
@@ -103,7 +162,7 @@ function useLive(target, state, pace, rate) {
     };
   }, [target, state, pace, rate]);
 
-  return { value, bump, offline: state === 'offline' };
+  return { value, bump, lastAt, offline: state === 'offline' };
 }
 
 function Digit({ d }) {
@@ -150,9 +209,177 @@ function LiveDot({ offline }) {
   );
 }
 
-function Counter({ style, live, ctx, brandFont, large }) {
+function DotDigits({ text, large }) {
+  const step = large ? 7 : 6;
+  const r = large ? 2.5 : 2.1;
+  const dots = [];
+  let x = 0;
+  [...text].forEach((ch, ci) => {
+    const glyph = GLYPHS[ch];
+    if (!glyph) return;
+    // keyed from the right, so a digit keeps its dots when the number grows
+    const slot = text.length - ci;
+    glyph.forEach((row, ry) =>
+      [...row].forEach((bit, cx) =>
+        dots.push({
+          key: `${slot}-${cx}-${ry}`,
+          x: x + cx * step,
+          y: ry * step,
+          on: bit === '1',
+          d: (cx * 7 + ry * 13 + slot * 5) % 10,
+        })
+      )
+    );
+    x += (glyph[0].length + 1.5) * step;
+  });
+  const w = x - 1.5 * step;
+  return (
+    <svg
+      width={w}
+      height={7 * step}
+      viewBox={`${-step / 2} ${-step / 2} ${w} ${7 * step}`}
+      role='img'
+      aria-label={text}
+      className='text-brand'
+    >
+      {dots.map((d) => (
+        <circle
+          key={d.key}
+          cx={d.x}
+          cy={d.y}
+          r={r}
+          fill='currentColor'
+          className='transition-opacity duration-500 motion-reduce:transition-none'
+          style={{ opacity: d.on ? 1 : 0.08, transitionDelay: `${d.d * 40}ms` }}
+        />
+      ))}
+    </svg>
+  );
+}
+
+const ago = (ms) => {
+  const s = Math.max(0, Math.round(ms / 1000));
+  if (s < 2) return 'just now';
+  return s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ago`;
+};
+
+function LastOne({ live, ctx, text, large }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  if (live.offline)
+    return (
+      <p className='text-sm text-muted-foreground'>
+        <span className='font-semibold text-foreground'>{text}</span> {ctx.noun}
+      </p>
+    );
+  return (
+    <p
+      className={`flex items-center justify-center text-sm text-muted-foreground ${large ? 'gap-x-2' : 'flex-col gap-1'}`}
+    >
+      <span className='inline-flex items-center gap-2'>
+        <span key={live.bump} className={`size-1.5 rounded-full bg-brand ${live.bump ? 'count-flash' : ''}`} />
+        <span suppressHydrationWarning>
+          {ctx.last} {ago(now - live.lastAt)}
+        </span>
+      </span>
+      {large && <span aria-hidden>·</span>}
+      <span>
+        <span className='font-semibold text-foreground tabular-nums'>{text}</span> in total
+      </span>
+    </p>
+  );
+}
+
+function Strip({ lives, ctx, brandFont, stars, large }) {
+  const items = [
+    ['home', lives.home, 'banners'],
+    ['company', lives.company, 'team banners'],
+    ['rewind', lives.rewind, 'Rewinds 2026'],
+    ['stars', null, 'GitHub stars'],
+  ];
+  return (
+    <dl
+      className={`grid w-full gap-y-4 border-t pt-5 ${large ? 'max-w-2xl grid-cols-2 sm:grid-cols-4' : 'grid-cols-2'}`}
+    >
+      {items.map(([id, l, label]) => (
+        <div
+          key={id}
+          className={`flex flex-col-reverse items-center ${large ? 'sm:border-l sm:first:border-l-0' : ''}`}
+        >
+          <dt className='mt-1 text-xs text-muted-foreground'>{label}</dt>
+          <dd
+            className={`${brandFont} ${large ? 'text-3xl' : 'text-xl'} ${id === ctx.id ? 'text-brand' : 'text-foreground'}`}
+          >
+            {l ? l.offline ? rounded(l.value) : <Odometer value={l.value} /> : fmt(stars ?? 49)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Counter({ style, live, ctx, brandFont, large, lives, stars }) {
   const text = live.offline ? rounded(live.value) : fmt(live.value);
   const number = live.offline ? text : <Odometer value={live.value} />;
+
+  if (style === 'f')
+    return (
+      <a
+        href='/gallery-draft'
+        className={`group inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-muted-foreground shadow-xs transition hover:border-primary ${large ? 'text-sm' : 'text-xs'}`}
+      >
+        <span>
+          <span className='font-semibold text-foreground tabular-nums'>{number}</span> {ctx.noun}
+        </span>
+        {ctx.link && (
+          <>
+            <span className='h-3.5 w-px bg-border' />
+            <span className='inline-flex items-center gap-1 font-medium text-brand'>
+              {ctx.link}
+              <ArrowRight className='size-3.5 transition group-hover:translate-x-0.5' />
+            </span>
+          </>
+        )}
+      </a>
+    );
+  if (style === 'g')
+    return (
+      <div className='flex flex-col items-center gap-2'>
+        <div className='flex'>
+          {RANKS.map(([name, src]) => (
+            <span
+              key={name}
+              title={name}
+              className={`-ml-2 flex items-center justify-center rounded-full bg-card shadow-xs ring-2 ring-background first:ml-0 ${large ? 'size-10' : 'size-8'}`}
+            >
+              <Image src={src} alt='' className='h-auto w-[78%]' />
+            </span>
+          ))}
+        </div>
+        <p className='text-sm text-muted-foreground'>
+          <span className='font-semibold text-foreground tabular-nums'>{number}</span> {ctx.noun}, from Scouts to
+          Rangers
+        </p>
+      </div>
+    );
+  if (style === 'h')
+    return (
+      <span>
+        <span className='font-semibold text-foreground tabular-nums'>{number}</span> {ctx.inline}
+      </span>
+    );
+  if (style === 'i') return <LastOne live={live} ctx={ctx} text={text} large={large} />;
+  if (style === 'j') return <Strip lives={lives} ctx={ctx} brandFont={brandFont} stars={stars} large={large} />;
+  if (style === 'k')
+    return (
+      <div className='flex flex-col items-center'>
+        <DotDigits text={text} large={large} />
+        <span className='mt-3 text-xs font-medium tracking-wide text-muted-foreground uppercase'>{ctx.short}</span>
+      </div>
+    );
 
   if (style === 'a')
     return (
@@ -211,71 +438,108 @@ function Counter({ style, live, ctx, brandFont, large }) {
   );
 }
 
-function MiniHero({ ctx, style, below, live, brandFont }) {
-  const counter = <Counter style={style} live={live} ctx={ctx} brandFont={brandFont} />;
+function Hero({ ctx, place, counter, brandFont, large }) {
+  const at = (where, gap) => place === where && <div className={`flex w-full justify-center ${gap}`}>{counter}</div>;
   return (
-    <div className='flex flex-col items-center rounded-xl border bg-background p-5 text-center'>
-      <p className='text-xs text-muted-foreground'>{ctx.page}</p>
-      <p className={`${brandFont} mt-2 text-xl leading-tight`}>{ctx.title}</p>
-      <p className='mt-1 text-sm text-muted-foreground'>{ctx.sub}</p>
-      {!below && <div className='mt-4'>{counter}</div>}
-      <div className='mt-3 flex w-full gap-2 text-sm'>
-        <div className='h-9 flex-1 truncate rounded-md border bg-card px-3 text-left leading-9 text-muted-foreground'>
-          Username
+    <>
+      {at('top', large ? 'mb-6' : 'mb-3')}
+      <p className={`${brandFont} ${large ? 'text-4xl sm:text-5xl' : 'text-xl leading-tight'}`}>{ctx.title}</p>
+      <p className={large ? 'mt-3 text-lg text-muted-foreground' : 'mt-1 text-sm text-muted-foreground'}>
+        {ctx.sub}
+        {place === 'sub' && <> {counter}</>}
+      </p>
+      {at('mid', large ? 'mt-6' : 'mt-4')}
+      {large ? (
+        <div className='mx-auto mt-6 flex w-full max-w-xl flex-col gap-2 sm:flex-row'>
+          <Input className='h-11 bg-background text-base' placeholder='Trailhead username or profile URL' />
+          <Button size='lg' className='h-11 px-6 text-base font-semibold'>
+            {ctx.cta}
+          </Button>
         </div>
-        <div className='h-9 rounded-md bg-primary px-3 leading-9 font-semibold text-primary-foreground'>{ctx.cta}</div>
-      </div>
-      {below && <div className='mt-6'>{counter}</div>}
-    </div>
+      ) : (
+        <div className='mt-4 flex w-full gap-2 text-sm'>
+          <div className='h-9 flex-1 truncate rounded-md border bg-card px-3 text-left leading-9 text-muted-foreground'>
+            Username
+          </div>
+          <div className='h-9 rounded-md bg-primary px-3 leading-9 font-semibold text-primary-foreground'>
+            {ctx.cta}
+          </div>
+        </div>
+      )}
+      {at('below', large ? 'mt-10' : 'mt-6')}
+    </>
   );
 }
 
-function Board({ brandFont, counts, state, pace, style }) {
+function Grid({ styles, lives, brandFont, stars }) {
+  return styles.map(([id, name, desc, place]) => (
+    <section key={id} className='mt-8'>
+      <h2 className='font-semibold'>
+        <span className='text-brand'>{id})</span> {name}
+      </h2>
+      <p className='mt-1 text-sm text-muted-foreground'>{desc}</p>
+      <div className='mt-4 grid gap-3 md:grid-cols-3'>
+        {CONTEXTS.map((ctx) => (
+          <div key={ctx.id} className='flex flex-col items-center rounded-xl border bg-background p-5 text-center'>
+            <p className='mb-2 text-xs text-muted-foreground'>{ctx.page}</p>
+            <Hero
+              ctx={ctx}
+              place={place}
+              brandFont={brandFont}
+              counter={
+                <Counter style={id} live={lives[ctx.id]} ctx={ctx} brandFont={brandFont} lives={lives} stars={stars} />
+              }
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  ));
+}
+
+function Board({ brandFont, counts, state, pace, style, stars }) {
   const lives = {
     home: useLive(counts.home, state, pace, CONTEXTS[0].rate),
     company: useLive(counts.company, state, pace, CONTEXTS[1].rate),
     rewind: useLive(counts.rewind, state, pace, CONTEXTS[2].rate),
   };
-  const below = STYLES.find(([id]) => id === style)[3];
-  const home = <Counter style={style} live={lives.home} ctx={CONTEXTS[0]} brandFont={brandFont} large />;
+  const place = ALL.find(([id]) => id === style)[3];
 
   return (
     <>
-      <section className='mt-10 rounded-2xl border bg-background p-6 text-center sm:p-10'>
-        <p className='text-xs text-muted-foreground'>
+      <section className='mt-10 flex flex-col items-center rounded-2xl border bg-background p-6 text-center sm:p-10'>
+        <p className='mb-6 text-xs text-muted-foreground'>
           At real size on the home, style {style} (switch it in the panel)
         </p>
-        <h2 className={`${brandFont} mt-6 text-4xl sm:text-5xl`}>Generate your LinkedIn banner</h2>
-        <p className='mt-3 text-lg text-muted-foreground'>With your Trailhead data: rank, badges and certifications.</p>
-        {!below && <div className='mt-6'>{home}</div>}
-        <div className='mx-auto mt-3 flex max-w-xl flex-col gap-2 sm:flex-row'>
-          <Input className='h-11 bg-background text-base' placeholder='Trailhead username or profile URL' />
-          <Button size='lg' className='h-11 px-6 text-base font-semibold'>
-            Generate banner
-          </Button>
-        </div>
-        {below && <div className='mt-10'>{home}</div>}
+        <Hero
+          large
+          ctx={CONTEXTS[0]}
+          place={place}
+          brandFont={brandFont}
+          counter={
+            <Counter
+              style={style}
+              live={lives.home}
+              ctx={CONTEXTS[0]}
+              brandFont={brandFont}
+              lives={lives}
+              stars={stars}
+              large
+            />
+          }
+        />
       </section>
-
-      {STYLES.map(([id, name, desc, under]) => (
-        <section key={id} className='mt-8'>
-          <h2 className='font-semibold'>
-            <span className='text-brand'>{id})</span> {name}
-          </h2>
-          <p className='mt-1 text-sm text-muted-foreground'>{desc}</p>
-          <div className='mt-4 grid gap-3 md:grid-cols-3'>
-            {CONTEXTS.map((ctx) => (
-              <MiniHero key={ctx.id} ctx={ctx} style={id} below={under} live={lives[ctx.id]} brandFont={brandFont} />
-            ))}
-          </div>
-        </section>
-      ))}
+      <Grid styles={STYLES} lives={lives} brandFont={brandFont} stars={stars} />
+      <details className='mt-10'>
+        <summary className='cursor-pointer font-semibold'>Earlier styles (a to e)</summary>
+        <Grid styles={EARLIER} lives={lives} brandFont={brandFont} stars={stars} />
+      </details>
     </>
   );
 }
 
 export default function CountersDraft({ brandFont, stars, counts }) {
-  const [style, setStyle] = useState('e');
+  const [style, setStyle] = useState('f');
   const [state, setState] = useState('live');
   const [pace, setPace] = useState('calm');
 
@@ -287,7 +551,7 @@ export default function CountersDraft({ brandFont, stars, counts }) {
       panel={
         <DraftPanel
           rows={[
-            ['Real size', style, setStyle, ['a', 'b', 'c', 'd', 'e']],
+            ['Real size', style, setStyle, ALL.map(([id]) => id)],
             ['State', state, setState, ['live', 'first load', 'offline']],
             ['Pace', pace, setPace, ['calm', 'busy']],
           ]}
@@ -301,7 +565,15 @@ export default function CountersDraft({ brandFont, stars, counts }) {
           title='Counters that feel live'
           intro='The live count of generated banners, company banners and Rewinds, on the three generator pages. Production-scale figures, simulated new generations.'
         />
-        <Board key={`${state}-${pace}`} brandFont={brandFont} counts={counts} state={state} pace={pace} style={style} />
+        <Board
+          key={`${state}-${pace}`}
+          brandFont={brandFont}
+          counts={counts}
+          state={state}
+          pace={pace}
+          style={style}
+          stars={stars}
+        />
         <section className='mt-12 rounded-xl border bg-card p-5'>
           <h2 className='font-semibold'>Behaviour, the same for every style</h2>
           <ul className='mt-3 list-disc space-y-1.5 pl-5 text-sm text-muted-foreground marker:text-brand'>
