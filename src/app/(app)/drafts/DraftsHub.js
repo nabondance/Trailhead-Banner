@@ -43,7 +43,7 @@ const PAGES = [
     '/notfound-draft',
     'review',
     '',
-    ['"This trail doesn\'t exist" with three ways out: banner, Gallery, How-To'],
+    ['Big 404 and one button; the margin dots roll in as waves across the page (move the pointer too)'],
   ],
 ];
 

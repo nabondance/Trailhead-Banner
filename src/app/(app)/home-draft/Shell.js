@@ -101,7 +101,16 @@ function AccountMenu({ user }) {
   );
 }
 
-export default function Shell({ brandFont, stars, user, children, dots = true, panel, content = 1024 }) {
+export default function Shell({
+  brandFont,
+  stars,
+  user,
+  children,
+  dots = true,
+  sideDots = dots,
+  panel,
+  content = 1024,
+}) {
   // Same header width on every page, so it never shifts between pages; the footer stays narrower
   const width = 'max-w-7xl';
   const { resolvedTheme, setTheme } = useTheme();
@@ -157,7 +166,7 @@ export default function Shell({ brandFont, stars, user, children, dots = true, p
       </header>
 
       <div className='relative isolate min-h-[calc(100svh-4rem)] flex-1 pb-16'>
-        {dots && <SideDots color={TINTS.purple} mode='sprinkle' content={content} />}
+        {sideDots && <SideDots color={TINTS.purple} mode='sprinkle' content={content} />}
         {children}
       </div>
 
