@@ -6,20 +6,7 @@ import { Button } from '@/components/ui/button';
 import sponsors from '@/data/sponsors.json';
 import Shell from '../home-draft/Shell';
 import { PageHeader } from '../home-draft/Content';
-
-// Inverted corner so the tab looks cut out of the card
-const notch = (pos) =>
-  `pointer-events-none absolute size-4 ${pos} bg-[radial-gradient(circle_at_100%_100%,transparent_15.5px,var(--background)_16px)]`;
-
-function PoweredLabel() {
-  return (
-    <span className='absolute -top-px -left-px rounded-br-2xl bg-background pt-[7px] pr-4 pb-1.5 pl-[5px] text-[11px] font-medium tracking-widest text-muted-foreground uppercase'>
-      Powered by
-      <span className={notch('top-0 -right-4')} />
-      <span className={notch('-bottom-4 left-0')} />
-    </span>
-  );
-}
+import { PoweredByCard } from '../home-draft/HomeDraft';
 
 const COVERS = [
   [Server, 'Hosting and data'],
@@ -36,16 +23,7 @@ export default function SponsorsDraft({ brandFont, stars }) {
         <PageHeader brandFont={brandFont} eyebrow='Sponsors' title='Free and open source, thanks to them' />
 
         {poweredBy.map((s) => (
-          <a
-            key={s.name}
-            href={s.url}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='relative mt-12 block aspect-[4/1] overflow-hidden rounded-2xl bg-white hover:ring-2 hover:ring-primary'
-          >
-            <Image src={s.image} alt={s.name} fill className='object-cover' unoptimized />
-            <PoweredLabel />
-          </a>
+          <PoweredByCard key={s.name} s={s} className='mt-12' />
         ))}
 
         <section className='mt-12'>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
-import { ChevronDown, Copy, Download, Moon, SlidersHorizontal, Star, Sun } from 'lucide-react';
+import { ChevronDown, Copy, Download, Heart, Moon, SlidersHorizontal, Star, Sun } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -95,6 +95,29 @@ function Result({ variant, extra }) {
   );
 }
 
+// Inverted corner so the tab looks cut out of the card
+const notch = (pos) =>
+  `pointer-events-none absolute size-4 ${pos} bg-[radial-gradient(circle_at_100%_100%,transparent_15.5px,var(--background)_16px)]`;
+
+// The image fills the card; "Powered by" is a tab in the page background color
+export function PoweredByCard({ s, className = '' }) {
+  return (
+    <a
+      href={s.url}
+      target='_blank'
+      rel='noopener noreferrer'
+      className={`relative block aspect-[4/1] overflow-hidden rounded-2xl bg-white hover:ring-2 hover:ring-primary ${className}`}
+    >
+      <Image src={s.image} alt={s.name} fill className='object-cover' unoptimized />
+      <span className='absolute -top-px -left-px rounded-br-2xl bg-background pt-[7px] pr-4 pb-1.5 pl-[5px] text-left text-[11px] font-medium tracking-widest text-muted-foreground uppercase'>
+        Powered by
+        <span className={notch('top-0 -right-4')} />
+        <span className={notch('-bottom-4 left-0')} />
+      </span>
+    </a>
+  );
+}
+
 function Sponsors() {
   const poweredBy = sponsors.filter((s) => s.tier === 'powered_by');
   const backers = sponsors.filter((s) => s.tier === 'sponsor');
@@ -105,12 +128,7 @@ function Sponsors() {
         Trailhead Banner is free and open source. It exists thanks to these supporters.
       </p>
       {poweredBy.map((s) => (
-        <a key={s.name} href={s.url} target='_blank' rel='noopener noreferrer' className='mt-6 block'>
-          <span className='text-xs tracking-widest text-muted-foreground uppercase'>Powered by</span>
-          <span className='relative mt-2 block aspect-[4/1] overflow-hidden rounded-lg'>
-            <Image src={s.image} alt={s.name} fill className='object-cover' unoptimized />
-          </span>
-        </a>
+        <PoweredByCard key={s.name} s={s} className='mt-6' />
       ))}
       {backers.length > 0 && (
         <div className='mt-6'>
@@ -127,6 +145,14 @@ function Sponsors() {
                 <Image src={s.image} alt='' width={24} height={24} className='rounded-full' unoptimized /> {s.name}
               </a>
             ))}
+            <a
+              href='https://github.com/sponsors/nabondance'
+              target='_blank'
+              rel='noopener noreferrer'
+              className='flex items-center gap-1.5 rounded-full border border-dashed py-1 pr-3 pl-2 text-sm text-muted-foreground hover:border-primary hover:text-foreground'
+            >
+              <Heart className='size-3.5' /> Your name here
+            </a>
           </div>
         </div>
       )}
