@@ -27,14 +27,12 @@ export default function SponsorsDraft({ brandFont, stars }) {
             href={s.url}
             target='_blank'
             rel='noopener noreferrer'
-            className='mt-12 block overflow-hidden rounded-2xl border bg-card hover:border-primary'
+            className='relative mt-12 block aspect-[4/1] overflow-hidden rounded-2xl border bg-white hover:border-primary'
           >
-            <div className='flex items-center justify-between px-5 pt-4 text-xs tracking-widest text-muted-foreground uppercase'>
-              Powered by <span className='normal-case tracking-normal'>{s.name}</span>
-            </div>
-            <div className='relative mt-3 aspect-[4/1]'>
-              <Image src={s.image} alt={s.name} fill className='object-cover' unoptimized />
-            </div>
+            <Image src={s.image} alt={s.name} fill className='object-cover' unoptimized />
+            <span className='absolute top-3 left-3 rounded-full bg-background/85 px-3 py-1 text-xs tracking-widest text-muted-foreground uppercase shadow-sm backdrop-blur'>
+              Powered by
+            </span>
           </a>
         ))}
 
