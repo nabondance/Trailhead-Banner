@@ -151,8 +151,7 @@ export default function GalleryDraft({ brandFont, stars }) {
           <Sparkles className='size-4 text-brand' /> Procedural styles
         </h3>
         <p className='mt-1 text-sm text-muted-foreground'>
-          Drawn from your own Trailhead profile: your rank sets the colors, your badges and certifications shape the
-          picture. No two are alike.
+          Made from your Trailhead profile. Yours changes as you earn badges and certifications.
         </p>
         <div className='mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
           {PROCEDURAL_STYLES.map((p) => (
