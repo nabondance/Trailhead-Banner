@@ -7,7 +7,7 @@ export function PageHeader({ brandFont, eyebrow, title, intro, children }) {
   return (
     <header className='max-w-3xl'>
       {eyebrow && <p className='text-sm font-medium text-brand'>{eyebrow}</p>}
-      <h1 className={`${brandFont} mt-2 text-4xl sm:text-5xl`}>{title}</h1>
+      <h1 className={`${brandFont} mt-2 text-4xl text-balance sm:text-5xl`}>{title}</h1>
       {intro && <p className='mt-4 text-lg text-muted-foreground'>{intro}</p>}
       {children}
     </header>
