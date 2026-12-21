@@ -64,8 +64,8 @@ const PAGES = [
     'review',
     '',
     [
-      'Four "short version" cards above the full text (wording to validate)',
-      'Same document layout as the How-To; the text itself changes with the 2.0 privacy update',
+      'Same document layout as the How-To, four "short version" cards above the full text',
+      'Card wording and the text itself: done in the 2.0 privacy update task (with the "Last updated" date)',
     ],
   ],
   [

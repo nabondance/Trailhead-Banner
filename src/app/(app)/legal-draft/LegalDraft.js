@@ -22,7 +22,16 @@ const SECTIONS = [
 const SUMMARY = [
   [Database, 'Public Trailhead data only', 'We read what your public Trailhead profile shows, nothing else.'],
   [Cookie, 'No cookies, no tracking', 'No ads, no selling or sharing of your data.'],
-  [Trash2, 'Deletion on request', 'Email contact@nabondance.me and we delete your data.'],
+  [
+    Trash2,
+    'Deletion on request',
+    <>
+      Ask and we delete your data:
+      <a href='mailto:contact@nabondance.me' className='mt-0.5 block font-medium text-foreground hover:underline'>
+        contact@nabondance.me
+      </a>
+    </>,
+  ],
   [Scale, 'French law', 'Not affiliated with or endorsed by Salesforce.'],
 ];
 

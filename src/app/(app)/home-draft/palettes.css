@@ -428,13 +428,16 @@ html:not(.dark) .lbg-coral {
   scroll-margin-top: 7rem;
 }
 
-.prose-thb section[id] > h2 {
+.prose-thb section[id] > h2,
+.prose-thb :is(h2, h3)[id] {
   position: relative;
   isolation: isolate;
   width: fit-content;
 }
 
-.section-flash > h2::after {
+/* Linked target: a section (How-To) or a heading on its own (Legal) */
+.section-flash > h2::after,
+:is(h2, h3).section-flash::after {
   position: absolute;
   z-index: -1;
   right: -0.25rem;
@@ -448,7 +451,8 @@ html:not(.dark) .lbg-coral {
   animation: flash-marker 2.6s ease-out forwards;
 }
 
-.dark .section-flash > h2::after {
+.dark .section-flash > h2::after,
+.dark :is(h2, h3).section-flash::after {
   background: color-mix(in oklab, var(--brand) 45%, transparent);
 }
 
