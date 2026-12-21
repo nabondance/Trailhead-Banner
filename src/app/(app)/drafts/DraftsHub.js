@@ -22,19 +22,7 @@ const PAGES = [
       'Wording: "still counting" kept? Rewind: "Rewinds of 2026 already shaken"',
     ],
   ],
-  [
-    'Gallery',
-    '/gallery-draft',
-    'review',
-    'Structure, Cards, User',
-    [
-      'Tabs (Example banners | Backgrounds) or one long page with two sections',
-      'Cards: caption under the image, or image only with the caption on hover',
-      'Signed out: the heart stays visible and opens a "Sign in to keep your favorites" popover',
-      'New: the 7 procedural styles shown under the backgrounds',
-      '"Use this style" / "Use": opens the generator prefilled (planned task)',
-    ],
-  ],
+  ['Gallery', '/gallery-draft', 'decided', 'User', []],
   [
     'Trailhead Rewind',
     '/rewind-draft',
