@@ -25,6 +25,7 @@ const CONTEXTS = [
     short: 'banners generated',
     noun: 'banners',
     last: 'Last banner made',
+    prod: ['Already', 'amazing banners generated and still counting!'],
     inline: 'made so far.',
     link: 'See examples',
     cta: 'Generate banner',
@@ -39,6 +40,7 @@ const CONTEXTS = [
     short: 'team banners generated',
     noun: 'team banners',
     last: 'Last team banner made',
+    prod: ['Already', 'amazing company banners generated and still counting!'],
     inline: 'made so far.',
     link: 'See examples',
     cta: 'Generate',
@@ -53,14 +55,22 @@ const CONTEXTS = [
     short: 'Rewinds of 2026 shaken',
     noun: 'globes shaken',
     last: 'Last globe shaken',
+    prod: ['', 'Rewinds of 2026 already shaken'],
     inline: 'shaken so far this year.',
     cta: 'Let it snow',
     rate: 2,
   },
 ];
 
-// [id, name, description, where it sits: top (above the title), sub (in the subtitle), mid (above the form), below]
+// [id, name, description, where it sits: top (above the title), sub (in the subtitle), mid (above the form), form (on the form), below]
 const STYLES = [
+  [
+    'l',
+    'Production, modernized',
+    'The production counter and its sentence, in the 2.0 look: a light purple bar above the form.',
+    'mid',
+  ],
+  ['m', 'Production, on the form', 'The same sentence as the header band of the form, like Convertio.', 'form'],
   [
     'f',
     'Announcement pill',
@@ -168,7 +178,8 @@ function useLive(target, state, pace, rate) {
 function Digit({ d }) {
   return (
     // Anta has no tabular digits: the column takes the width of the digit it shows
-    <span className='relative inline-block h-[1.15em] overflow-hidden leading-[1.15em] transition-[width]'>
+    // clip-path instead of overflow: hidden keeps the digit's baseline, so it lines up with the text around it
+    <span className='relative inline-block h-[1.15em] leading-[1.15em] transition-[width] [clip-path:inset(0)]'>
       <span className='invisible'>{d}</span>
       <span
         className='odo-strip absolute inset-x-0 top-0 flex flex-col items-center'
@@ -185,7 +196,7 @@ function Digit({ d }) {
 function Odometer({ value }) {
   const chars = [...fmt(value)];
   return (
-    <span className='inline-flex align-bottom'>
+    <span className='inline-flex align-baseline'>
       <span className='sr-only'>{fmt(value)}</span>
       <span aria-hidden className='inline-flex'>
         {chars.map((ch, i) =>
@@ -327,6 +338,23 @@ function Counter({ style, live, ctx, brandFont, large, lives, stars }) {
   const text = live.offline ? rounded(live.value) : fmt(live.value);
   const number = live.offline ? text : <Odometer value={live.value} />;
 
+  if (style === 'l' || style === 'm') {
+    const [before, after] = ctx.prod;
+    const sentence = (
+      <>
+        {before && `${before} `}
+        <span className='font-semibold text-brand tabular-nums'>{number}</span> {after}
+      </>
+    );
+    if (style === 'm') return <p className={large ? 'text-[15px]' : 'text-xs'}>{sentence}</p>;
+    return (
+      <p
+        className={`mx-auto w-full max-w-xl rounded-xl border border-brand/15 bg-brand/5 px-4 font-medium text-foreground ${large ? 'py-2.5 text-[15px]' : 'py-2 text-xs'}`}
+      >
+        {sentence}
+      </p>
+    );
+  }
   if (style === 'f')
     return (
       <a
@@ -451,7 +479,34 @@ function Hero({ ctx, place, counter, brandFont, large }) {
         {place === 'sub' && <> {counter}</>}
       </p>
       {at('mid', large ? 'mt-6' : 'mt-4')}
-      {large ? (
+      {place === 'form' ? (
+        <div
+          className={`mx-auto w-full overflow-hidden rounded-xl border bg-card shadow-sm ${large ? 'mt-6 max-w-xl' : 'mt-4'}`}
+        >
+          <div className={`border-b bg-brand/5 font-medium text-foreground ${large ? 'px-4 py-2.5' : 'px-3 py-2'}`}>
+            {counter}
+          </div>
+          <div className={`flex gap-2 ${large ? 'flex-col p-3 sm:flex-row' : 'p-2 text-sm'}`}>
+            {large ? (
+              <>
+                <Input className='h-11 bg-background text-base' placeholder='Trailhead username or profile URL' />
+                <Button size='lg' className='h-11 px-6 text-base font-semibold'>
+                  {ctx.cta}
+                </Button>
+              </>
+            ) : (
+              <>
+                <div className='h-9 flex-1 truncate rounded-md border bg-background px-3 text-left leading-9 text-muted-foreground'>
+                  Username
+                </div>
+                <div className='h-9 rounded-md bg-primary px-3 leading-9 font-semibold text-primary-foreground'>
+                  {ctx.cta}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      ) : large ? (
         <div className='mx-auto mt-6 flex w-full max-w-xl flex-col gap-2 sm:flex-row'>
           <Input className='h-11 bg-background text-base' placeholder='Trailhead username or profile URL' />
           <Button size='lg' className='h-11 px-6 text-base font-semibold'>
@@ -541,7 +596,7 @@ function Board({ brandFont, counts, state, pace, style, stars }) {
 }
 
 export default function CountersDraft({ brandFont, stars, counts }) {
-  const [style, setStyle] = useState('f');
+  const [style, setStyle] = useState('l');
   const [state, setState] = useState('live');
   const [pace, setPace] = useState('calm');
 
