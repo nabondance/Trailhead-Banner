@@ -124,9 +124,6 @@ function Sponsors() {
   return (
     <section className='mx-auto mt-20 max-w-3xl px-4 text-center'>
       <h2 className='text-xl font-semibold'>Sponsors</h2>
-      <p className='mt-1 text-sm text-muted-foreground'>
-        Trailhead Banner is free and open source. It exists thanks to these supporters.
-      </p>
       {poweredBy.map((s) => (
         <PoweredByCard key={s.name} s={s} className='mt-6' />
       ))}
