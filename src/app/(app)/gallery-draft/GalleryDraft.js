@@ -188,6 +188,7 @@ export default function GalleryDraft({ brandFont, stars }) {
     <Shell
       brandFont={brandFont}
       stars={stars}
+      content={1280}
       user={signedIn ? DEMO_USER : null}
       panel={
         <DraftPanel

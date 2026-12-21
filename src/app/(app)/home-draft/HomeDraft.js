@@ -275,37 +275,36 @@ const SIDE_DOTS = Object.fromEntries(
 );
 const FOOTER_DOTS = Object.fromEntries(DOT_MODES.map((m) => [m, [makeSideDots(11, m, 760), makeSideDots(58, m, 760)]]));
 
-// Footer: dots stay in the margins and fade out before the text column (max-w-5xl, 16px padding)
-const FOOTER_MASK =
-  'linear-gradient(to right, black calc(50% - 620px), transparent calc(50% - 504px), transparent calc(50% + 504px), black calc(50% + 620px))';
-
-export const SideDots = ({ color, mode, footer = false }) => (
-  <div
-    aria-hidden='true'
-    className='pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-90 max-sm:hidden dark:opacity-60'
-    style={{
-      maskImage: footer ? FOOTER_MASK : 'linear-gradient(to bottom, transparent, black 8%)',
-      WebkitMaskImage: footer ? FOOTER_MASK : 'linear-gradient(to bottom, transparent, black 8%)',
-    }}
-  >
-    {[
-      [(footer ? FOOTER_DOTS : SIDE_DOTS)[mode][0], 'left-0'],
-      [(footer ? FOOTER_DOTS : SIDE_DOTS)[mode][1], 'right-0 -scale-x-100'],
-    ].map(([dots, pos]) => (
-      <svg
-        key={pos}
-        className={`absolute ${footer ? 'top-0' : 'bottom-0'} ${pos}`}
-        width={footer ? 840 : 520}
-        height={footer ? 2400 : PAGE_DOTS_HEIGHT}
-        viewBox={`0 0 ${footer ? 840 : 520} ${footer ? 2400 : PAGE_DOTS_HEIGHT}`}
-      >
-        {dots.map(([x, y, r, o], i) => (
-          <circle key={i} cx={x} cy={y} r={r} fill={color} fillOpacity={o} />
-        ))}
-      </svg>
-    ))}
-  </div>
-);
+// Dots live in the free margins only: the mask (palettes.css) fades them out 16px before the content
+// column (content = its width in px), so they never run behind text, whatever the screen width
+export const SideDots = ({ color, mode, footer = false, content = 1024 }) => {
+  return (
+    <div
+      aria-hidden='true'
+      className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-90 max-sm:hidden dark:opacity-60 ${
+        footer ? 'dots-mask-footer' : 'dots-mask'
+      }`}
+      style={{ '--content-half': `${(footer ? 1024 : content) / 2}px` }}
+    >
+      {[
+        [(footer ? FOOTER_DOTS : SIDE_DOTS)[mode][0], 'left-0'],
+        [(footer ? FOOTER_DOTS : SIDE_DOTS)[mode][1], 'right-0 -scale-x-100'],
+      ].map(([dots, pos]) => (
+        <svg
+          key={pos}
+          className={`absolute ${footer ? 'top-0' : 'bottom-0'} ${pos}`}
+          width={footer ? 840 : 520}
+          height={footer ? 2400 : PAGE_DOTS_HEIGHT}
+          viewBox={`0 0 ${footer ? 840 : 520} ${footer ? 2400 : PAGE_DOTS_HEIGHT}`}
+        >
+          {dots.map(([x, y, r, o], i) => (
+            <circle key={i} cx={x} cy={y} r={r} fill={color} fillOpacity={o} />
+          ))}
+        </svg>
+      ))}
+    </div>
+  );
+};
 
 function Deco({ kind, tint }) {
   const c = TINTS[tint];
@@ -326,7 +325,7 @@ function Deco({ kind, tint }) {
         }}
       />
     );
-  if (DOT_MODES.includes(kind)) return <SideDots color={c} mode={kind} />;
+  if (DOT_MODES.includes(kind)) return <SideDots color={c} mode={kind} content={768} />;
   if (kind === 'sides')
     return (
       <TopoLines
@@ -564,7 +563,10 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
             With your Trailhead data: rank, badges and certifications.
           </p>
           <p className='mt-6 text-sm text-muted-foreground'>
-            <span className='font-semibold text-foreground' style={pep === 'on' ? { color: TINTS[tint] } : undefined}>
+            <span
+              className={`font-semibold ${pep === 'on' && tint === 'purple' ? 'text-brand' : 'text-foreground'}`}
+              style={pep === 'on' && tint !== 'purple' ? { color: TINTS[tint] } : undefined}
+            >
               {count}
             </span>{' '}
             banners generated and still counting

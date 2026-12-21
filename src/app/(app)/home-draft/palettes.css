@@ -242,3 +242,134 @@ html:not(.dark) .lbg-coral {
     filter: brightness(1) sepia(0) contrast(1) blur(0);
   }
 }
+
+/* Side dots: only in the free margins around the content column (--content-half set per page) */
+.dots-mask,
+.dots-mask-footer {
+  --dots-margin: linear-gradient(
+    to right,
+    #000 calc(50% - var(--content-half) - 112px),
+    transparent calc(50% - var(--content-half) - 16px),
+    transparent calc(50% + var(--content-half) + 16px),
+    #000 calc(50% + var(--content-half) + 112px)
+  );
+}
+
+.dots-mask {
+  mask-image: linear-gradient(to bottom, transparent, #000 8%), var(--dots-margin);
+  mask-composite: intersect;
+}
+
+.dots-mask-footer {
+  mask-image: var(--dots-margin);
+}
+
+/* Rewind seasonal night (colors sampled from the snow globe artwork) */
+.rewind-night {
+  background:
+    radial-gradient(60% 50% at 80% 10%, rgb(140 30 110 / 35%), transparent 70%),
+    radial-gradient(50% 40% at 10% 30%, rgb(34 152 90 / 18%), transparent 70%), linear-gradient(#150a12, #0d070c);
+}
+
+.text-rewind {
+  color: #4fd48c;
+}
+
+.snowflake {
+  animation-name: snowfall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes snowfall {
+  to {
+    transform: translate(var(--drift), 110vh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    animation: none;
+  }
+}
+
+/* Long-form text (How-To, Legal, Releases) */
+.prose-thb {
+  line-height: 1.7;
+}
+
+.prose-thb h2 {
+  margin: 3rem 0 1rem;
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.3;
+  scroll-margin-top: 6rem;
+}
+
+.prose-thb h3 {
+  margin: 2rem 0 0.5rem;
+  scroll-margin-top: 6rem;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.prose-thb > section:first-child > h2:first-child,
+.prose-thb > h2:first-child {
+  margin-top: 0;
+}
+
+.prose-thb p,
+.prose-thb ul,
+.prose-thb ol {
+  margin: 0.75rem 0;
+  color: var(--muted-foreground);
+}
+
+.prose-thb strong {
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.prose-thb ul {
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.prose-thb ol {
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
+.prose-thb li {
+  margin: 0.35rem 0;
+  padding-left: 0.25rem;
+}
+
+.prose-thb li::marker {
+  color: var(--brand);
+}
+
+.prose-thb a:not([data-slot]) {
+  color: var(--foreground);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--primary);
+  text-underline-offset: 4px;
+}
+
+.prose-thb code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  background: var(--muted);
+  font-size: 0.875em;
+}
+
+.prose-thb hr {
+  margin: 3rem 0;
+  border-color: var(--border);
+}
+
+/* Purple as text in dark: the logo purple is 2.7:1 on ink, this one 6.7:1 */
+.dark .text-brand {
+  color: #b47ff0;
+}

@@ -240,6 +240,7 @@ export default function CompanyDraft({ brandFont, stars }) {
     <Shell
       brandFont={brandFont}
       stars={stars}
+      content={768}
       panel={
         <DraftPanel
           rows={[
