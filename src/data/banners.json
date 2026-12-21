@@ -20,13 +20,13 @@
   {
     "src": "/assets/background-library/highland-waterfalls.png",
     "alt": "Highland Waterfalls",
-    "credit": "Trailblazer.me",
+    "credit": "trailblazer.me",
     "focusY": 1
   },
   {
     "src": "/assets/background-library/tropical-beach.png",
     "alt": "Tropical Beach",
-    "credit": "Trailblazer.me"
+    "credit": "trailblazer.me"
   },
   {
     "src": "/assets/background-library/NYC_dreamforce_1.png",
@@ -73,7 +73,7 @@
   {
     "src": "/assets/background-library/clouds_mongo.jpg",
     "alt": "Clouds",
-    "credit": "Trailblazer.me",
+    "credit": "trailblazer.me",
     "focusY": 0
   },
   {
@@ -139,59 +139,59 @@
   {
     "src": "/assets/background-library/golden-sun.png",
     "alt": "Golden sun",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 1
   },
   {
     "src": "/assets/background-library/trailhead-mfe-background.png",
     "alt": "Trailhead MFE Background",
-    "credit": "Trailblazer.me"
+    "credit": "trailblazer.me"
   },
   {
     "src": "/assets/background-library/marquee-our-story-bg.png",
     "alt": "Our Story Background 1",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 1
   },
   {
     "src": "/assets/background-library/our-story-marquee.png",
     "alt": "Our Story Background 2",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 1
   },
   {
     "src": "/assets/background-library/service_background-1.png",
     "alt": "Service Background 1",
-    "credit": "Salesforce.com"
+    "credit": "salesforce.com"
   },
   {
     "src": "/assets/background-library/salescloud_faq-1.png",
     "alt": "Sales Cloud Background 1",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 1
   },
   {
     "src": "/assets/background-library/hero-block__variation-1.png",
     "alt": "Hero Block Variation 1",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 0.45
   },
   {
     "src": "/assets/background-library/hero-block__variation-2.png",
     "alt": "Hero Block Variation 2",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 0.7
   },
   {
     "src": "/assets/background-library/hero-block__variation-3.png",
     "alt": "Hero Block Variation 3",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 0.45
   },
   {
     "src": "/assets/background-library/hero-block__variation-4.png",
     "alt": "Hero Block Variation 4",
-    "credit": "Salesforce.com",
+    "credit": "salesforce.com",
     "focusY": 0.35
   }
 ]
