@@ -49,13 +49,14 @@ const STYLES = [
     'A large rolling number below the form: proof once the visitor has read the pitch.',
     true,
   ],
+  ['e', 'Card', 'Like production: a card above the form, the number rolling in the logo font.', false],
 ];
 
 const RULES = [
   'Starts at the count rendered by the server: the number is there on first paint (today: 0, then 4 s of count-up).',
   'If the live count differs, it catches up from there in about a second (State: first load).',
   'Every new generation, from anyone: +1 with a short animation, one at a time.',
-  'Live updates lost: the rounded figure ("43,000+") and a grey dot until the connection is back (State: offline).',
+  'Live updates lost: the rounded figure ("45,000+") and a grey dot until the connection is back (State: offline).',
   'Count unknown (database down and no build-time figure): the counter is hidden, never "0".',
   'Screen readers get the number once, updates are not announced. Reduced motion: no roll, no pulse, no ping.',
   'One component everywhere, only the wording changes. Rewind counts the current edition only.',
@@ -191,6 +192,15 @@ function Counter({ style, live, ctx, brandFont, large }) {
         {ctx.line}
       </p>
     );
+  if (style === 'e')
+    return (
+      <p
+        className={`mx-auto flex w-full flex-wrap items-baseline justify-center gap-x-2 rounded-xl border bg-card px-4 py-3 font-medium text-foreground shadow-sm ${large ? 'max-w-xl text-base' : 'text-sm'}`}
+      >
+        <span className={`${brandFont} ${large ? 'text-3xl' : 'text-2xl'} text-brand`}>{number}</span>
+        {ctx.line}
+      </p>
+    );
   return (
     <div className='flex flex-col items-center'>
       <span className={`${brandFont} ${large ? 'text-5xl' : 'text-4xl'} text-brand`}>{number}</span>
@@ -231,7 +241,7 @@ function Board({ brandFont, counts, state, pace, style }) {
 
   return (
     <>
-      <section className='mt-10 rounded-2xl border bg-card p-6 text-center sm:p-10'>
+      <section className='mt-10 rounded-2xl border bg-background p-6 text-center sm:p-10'>
         <p className='text-xs text-muted-foreground'>
           At real size on the home, style {style} (switch it in the panel)
         </p>
@@ -265,7 +275,7 @@ function Board({ brandFont, counts, state, pace, style }) {
 }
 
 export default function CountersDraft({ brandFont, stars, counts }) {
-  const [style, setStyle] = useState('c');
+  const [style, setStyle] = useState('e');
   const [state, setState] = useState('live');
   const [pace, setPace] = useState('calm');
 
@@ -277,7 +287,7 @@ export default function CountersDraft({ brandFont, stars, counts }) {
       panel={
         <DraftPanel
           rows={[
-            ['Real size', style, setStyle, ['a', 'b', 'c', 'd']],
+            ['Real size', style, setStyle, ['a', 'b', 'c', 'd', 'e']],
             ['State', state, setState, ['live', 'first load', 'offline']],
             ['Pace', pace, setPace, ['calm', 'busy']],
           ]}
