@@ -374,6 +374,11 @@ html:not(.dark) .lbg-coral {
   color: #b47ff0;
 }
 
+/* Purple icons in dark: closer to the logo than the text purple, still 4:1 on cards (3:1 needed for icons) */
+.dark svg.text-brand {
+  color: #9b51e0;
+}
+
 /* Generation counters */
 .count-flash {
   animation: count-flash 0.8s ease-out;
