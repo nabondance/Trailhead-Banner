@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Button } from '@/components/ui/button';
-import { SideDots, StarButton, TINTS } from './HomeDraft';
+import { FooterDots, SideDots, StarButton, TINTS } from './HomeDraft';
 import { Avatar, MobileHeaderActions } from './MobileNav';
 import GeneratorsMenu from './GeneratorsMenu';
 
@@ -162,8 +162,8 @@ export default function Shell({ brandFont, stars, user, children, dots = true, p
       </div>
 
       <footer className='relative isolate border-t'>
-        {dots && <SideDots color={TINTS.purple} mode='sprinkle' footer />}
-        <div className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm sm:grid-cols-2 md:grid-cols-4'>
+        {dots && <FooterDots color={TINTS.purple} />}
+        <div className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm sm:pt-12 sm:grid-cols-2 md:grid-cols-4'>
           <div className='space-y-3'>
             <div className='flex items-center gap-2'>
               <Image src='/assets/logos/trailhead-banner-logo.svg' alt='' width={28} height={28} />
@@ -187,7 +187,10 @@ export default function Shell({ brandFont, stars, user, children, dots = true, p
             </div>
           ))}
         </div>
-        <div className='mx-auto max-w-5xl px-4 pb-8 text-xs text-muted-foreground'>
+        <div
+          data-dots-avoid
+          className={`mx-auto max-w-5xl px-4 pb-8 text-xs text-muted-foreground ${dots ? 'sm:pb-24' : ''}`}
+        >
           © 2025-2026 Trailhead Banner by{' '}
           <a href='https://nabondance.me' className='hover:text-foreground'>
             nabondance.me

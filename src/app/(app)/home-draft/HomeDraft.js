@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
@@ -305,6 +305,90 @@ export const SideDots = ({ color, mode, footer = false, content = 1024 }) => {
     </div>
   );
 };
+
+// Stable per-dot randomness: a resize must not reshuffle the dots
+const hash = (...n) => {
+  let h = 2166136261;
+  for (const v of n) h = Math.imul(h ^ v, 16777619);
+  h = Math.imul(h ^ (h >>> 15), 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+};
+
+const U_SIDE_REACH = 760;
+const U_BOTTOM_REACH = 140;
+
+// Footer dots as a U: the side bands run down and join along the bottom edge, under the copyright line.
+// Columns keep the page grid (13px + 26px steps from each edge, mirrored on the right) so they line up
+// with the page dots above the border; the side bands fade out 16px before the content column.
+function makeUDots(width, height, contentHalf, avoid = []) {
+  const margin = width / 2 - contentHalf;
+  const cols = [];
+  for (let k = 0; 13 + 26 * k < width / 2; k++) cols.push([13 + 26 * k, k, 0]);
+  for (let k = 0; width - 13 - 26 * k > width / 2; k++) {
+    cols.push([width - 13 - 26 * k, k, 1]);
+  }
+  const lastLeft = cols.filter((c) => c[2] === 0).at(-1)?.[0] ?? 0;
+  const dots = [];
+  for (let y = 13, row = 0; y < height; y += 26, row++) {
+    const sizeCurve = 0.45 + hash(row, 7) * 0.6;
+    const fadeCurve = 0.6 + hash(row, 9) * 0.8;
+    for (const [x, k, side] of cols) {
+      // Where the two mirrored grids meet in the middle, drop a right column that would crowd the left one
+      if (side === 1 && x - lastLeft < 18) continue;
+      const fromEdge = 13 + 26 * k;
+      const sideFade = Math.min(1, Math.max(0, (margin - 16 - fromEdge) / 96));
+      const sideT = Math.max(0, 1 - fromEdge / U_SIDE_REACH) * sideFade;
+      const bottomT = Math.max(0, 1 - (height - y) / U_BOTTOM_REACH) ** 0.7;
+      const t = Math.max(sideT, bottomT);
+      if (hash(k, row, side) >= t ** 1.2) continue;
+      if (avoid.some(([l, tp, r, b]) => x > l - 8 && x < r + 8 && y > tp - 6 && y < b + 6)) continue;
+      dots.push([x, y, 0.5 + 1.6 * t ** sizeCurve, 0.25 + 0.75 * t ** fadeCurve]);
+    }
+  }
+  return dots;
+}
+
+export function FooterDots({ color, content = 1024 }) {
+  const ref = useRef(null);
+  const [size, setSize] = useState(null);
+  useEffect(() => {
+    const el = ref.current;
+    // Faint dots may reach the copyright line, but never sit on a word
+    const measure = () => {
+      const box = el.getBoundingClientRect();
+      const avoid = [...el.parentElement.querySelectorAll('[data-dots-avoid]')].flatMap((n) => {
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        return [...range.getClientRects()].map((r) => [
+          r.left - box.left,
+          r.top - box.top,
+          r.right - box.left,
+          r.bottom - box.top,
+        ]);
+      });
+      setSize([el.clientWidth, el.clientHeight, avoid]);
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const dots = size ? makeUDots(size[0], size[1], content / 2, size[2]) : [];
+  return (
+    <div
+      ref={ref}
+      aria-hidden='true'
+      className='pointer-events-none absolute inset-0 -z-10 overflow-hidden opacity-90 max-sm:hidden dark:opacity-60'
+    >
+      {size && (
+        <svg className='absolute inset-0' width={size[0]} height={size[1]}>
+          {dots.map(([x, y, r, o]) => (
+            <circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill={color} fillOpacity={o} />
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+}
 
 function Deco({ kind, tint }) {
   const c = TINTS[tint];
@@ -632,8 +716,8 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
       </div>
 
       <footer className='relative isolate border-t' style={{ '--tint': TINTS[tint] }}>
-        {DOT_MODES.includes(deco) && <SideDots color={TINTS[tint]} mode={deco} footer />}
-        <div className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm sm:grid-cols-2 md:grid-cols-4'>
+        {DOT_MODES.includes(deco) && <FooterDots color={TINTS[tint]} />}
+        <div className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm sm:pt-12 sm:grid-cols-2 md:grid-cols-4'>
           <div className='space-y-3'>
             <div className='flex items-center gap-2'>
               <Image src='/assets/logos/trailhead-banner-logo.svg' alt='' width={28} height={28} />
@@ -684,7 +768,7 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
             </div>
           ))}
         </div>
-        <div className='mx-auto max-w-5xl px-4 pb-8 text-xs text-muted-foreground'>
+        <div data-dots-avoid className='mx-auto max-w-5xl px-4 pb-8 text-xs text-muted-foreground sm:pb-24'>
           © 2025-2026 Trailhead Banner by{' '}
           <a href='https://nabondance.me' className='hover:text-foreground'>
             nabondance.me
