@@ -42,8 +42,10 @@ const PAGES = [
     '404',
     '/notfound-draft',
     'review',
-    '',
-    ['Big 404 and one button; the margin dots roll in as waves across the page (move the pointer too)'],
+    'Motion',
+    [
+      'Big 404 and one button; the margin dots move across the page: drift, twinkle, orbit or waves (Motion in the panel)',
+    ],
   ],
 ];
 
