@@ -36,7 +36,16 @@ const PAGES = [
       'Card wording and the text itself: done in the 2.0 privacy update task (with the "Last updated" date)',
     ],
   ],
-  ['Sponsors', '/sponsors-draft', 'decided', '', []],
+  [
+    'Sponsors',
+    '/sponsors-draft',
+    'review',
+    'Label',
+    [
+      '"Powered by" label on the Think2 image: pill, tab (cut out of the card), ribbon or gradient',
+      'Next: the sponsor block where sponsors appear on the generator pages (home, company)',
+    ],
+  ],
   ['QR code', '/qrcode-draft', 'review', '', ['A card to show at events, with SVG, PNG and Print buttons']],
   [
     '404',
