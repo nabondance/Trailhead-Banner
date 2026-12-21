@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { ArrowRight, Globe, Search, Sparkles } from 'lucide-react';
+import { ArrowRight, Globe, ImageIcon, Search, Sparkles } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import faq from '@/data/faq.json';
@@ -24,11 +24,30 @@ const SECTIONS = [
   ['personalize-banner', 'Customize it'],
   ['custom-background', 'Use your own background'],
   ['modify-linkedin-banner', 'Set it on LinkedIn'],
+  ['company-banner', 'Company banner'],
+  ['your-account', 'Your account'],
   ['common-issues', 'Common issues'],
   ['faq', 'FAQ'],
 ];
 
 const ext = { target: '_blank', rel: 'noopener noreferrer' };
+
+// Already answered under "Common issues"
+const FAQ = faq.filter(
+  ({ question }) =>
+    question !== 'Why are my certifications missing from the banner?' &&
+    question !== 'Why does Trailhead Banner say my profile is private?'
+);
+
+// Placeholder until the real capture is taken (needs signed-in Trailhead and LinkedIn accounts)
+function Shot({ label }) {
+  return (
+    <div className='mt-4 flex aspect-[625/300] max-w-[625px] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed bg-card text-center text-sm text-muted-foreground'>
+      <ImageIcon className='size-6' />
+      Screenshot to add: {label}
+    </div>
+  );
+}
 
 export default function HowToDraft({ brandFont, stars }) {
   return (
@@ -102,6 +121,7 @@ export default function HowToDraft({ brandFont, stars }) {
                 Under <strong>Your Profile Privacy</strong>, select <strong>Public</strong>.
               </li>
             </ol>
+            <Shot label='Trailhead settings, Your Profile Privacy set to Public' />
           </section>
 
           <section id='make-certifications-public'>
@@ -120,6 +140,7 @@ export default function HowToDraft({ brandFont, stars }) {
                 <strong>Make my certifications public to all</strong>.
               </li>
             </ol>
+            <Shot label='Trailhead Academy profile, Certification Privacy' />
           </section>
 
           <section id='generate-banner'>
@@ -171,6 +192,58 @@ export default function HowToDraft({ brandFont, stars }) {
                 Click <strong>Change photo</strong>, upload your new banner, then <strong>Save</strong>.
               </li>
             </ol>
+            <Shot label='LinkedIn profile, the pencil on the banner' />
+          </section>
+
+          <section id='company-banner'>
+            <h2>Make a company banner</h2>
+            <p>
+              One banner for a whole team: the certifications, superbadges and Agentblazer levels of every teammate.
+            </p>
+            <ol>
+              <li>
+                Open the <a href='/company-draft'>company banner</a> page.
+              </li>
+              <li>
+                Add your teammates&apos; Trailhead usernames: type one and press Enter, or paste a list. Each one is
+                checked right away: found, private or not found.
+              </li>
+              <li>
+                Optional: in <strong>Customize your banner</strong>, add your company logo, or turn on the CSV export of
+                the team data.
+              </li>
+              <li>
+                Click <strong>Generate banner</strong>, then <strong>Download</strong>.
+              </li>
+            </ol>
+            <p>
+              Teammates with a private profile are left out, and the result says who and why. They can follow{' '}
+              <a href='#make-profile-public'>Make your profile public</a>.
+            </p>
+          </section>
+
+          <section id='your-account'>
+            <h2>Your account</h2>
+            <p>You don&apos;t need an account to make a banner. A free account keeps your setup for next time.</p>
+            <ol>
+              <li>
+                Click <strong>Sign in</strong> at the top right and continue with Google or GitHub. There is no
+                password.
+              </li>
+              <li>Add your Trailhead username once.</li>
+            </ol>
+            <p>Then:</p>
+            <ul>
+              <li>Your username and your setup are filled in on the generator.</li>
+              <li>
+                <a href='/account-draft'>Your space</a> shows your latest banner, what is new on your Trailhead since
+                then, and the banners you made.
+              </li>
+              <li>
+                Tap the heart on a background in the <a href='/gallery-draft'>Gallery</a> to keep it in your favorites.
+              </li>
+              <li>You can delete your account at any time from Settings, with all its data.</li>
+            </ul>
           </section>
 
           <section id='common-issues'>
@@ -195,7 +268,7 @@ export default function HowToDraft({ brandFont, stars }) {
           <section id='faq'>
             <h2>Frequently asked questions</h2>
             <Accordion className='not-prose'>
-              {faq.map(({ question, answer, link }) => (
+              {FAQ.map(({ question, answer, link }) => (
                 <AccordionItem key={question} value={question}>
                   <AccordionTrigger className='text-base'>{question}</AccordionTrigger>
                   <AccordionContent>

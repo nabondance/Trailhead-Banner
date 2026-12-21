@@ -27,7 +27,10 @@ export const FIELD_STATES = {
     message: (
       <>
         This Trailhead profile is private, so its data can&apos;t be read.{' '}
-        <a href='/how-to' className='font-medium text-foreground underline decoration-primary underline-offset-4'>
+        <a
+          href='/howto-draft#make-profile-public'
+          className='font-medium text-foreground underline decoration-primary underline-offset-4'
+        >
           Make it public
         </a>
       </>

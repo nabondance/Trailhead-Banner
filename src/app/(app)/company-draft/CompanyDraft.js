@@ -156,7 +156,7 @@ function Result({ partial }) {
               <li>
                 <span className='font-medium text-foreground'>stevemo</span>: profile is private.{' '}
                 <a
-                  href='/how-to'
+                  href='/howto-draft#make-profile-public'
                   className='font-medium text-foreground underline decoration-primary underline-offset-4'
                 >
                   How to make it public

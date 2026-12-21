@@ -47,18 +47,7 @@ const PAGES = [
       'Visitor view of a personal link, and the off-season page (one CTA: make a banner)',
     ],
   ],
-  [
-    'How-To',
-    '/howto-draft',
-    'review',
-    '',
-    [
-      'Four quick-start step cards at the top, linking to the sections',
-      'Sticky table of contents that follows the reading position',
-      'FAQ as an accordion; "Still stuck?" card with the GitHub issue link',
-      'Copy lightly rewritten (shorter steps, new "Common issues" with links)',
-    ],
-  ],
+  ['How-To', '/howto-draft', 'decided', '', []],
   [
     'Releases',
     '/releases-draft',
