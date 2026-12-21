@@ -23,9 +23,15 @@ const CONTEXTS = [
     sub: 'With your Trailhead data: rank, badges and certifications.',
     line: 'banners generated and still counting',
     short: 'banners generated',
+    board: 'BANNERS GENERATED',
     noun: 'banners',
     last: 'Last banner made',
-    prod: ['Already', 'amazing banners generated and still counting!'],
+    words: {
+      production: ['Already', 'amazing banners generated and still counting!'],
+      counting: ['Already', 'banners generated, and counting'],
+      'so far': ['', 'banners made by Trailblazers so far'],
+      join: ['Join the Trailblazers behind', 'banners'],
+    },
     inline: 'made so far.',
     link: 'See examples',
     cta: 'Generate banner',
@@ -38,9 +44,15 @@ const CONTEXTS = [
     sub: 'Your teammates certifications, on one banner.',
     line: 'team banners generated and still counting',
     short: 'team banners generated',
+    board: 'TEAM BANNERS',
     noun: 'team banners',
     last: 'Last team banner made',
-    prod: ['Already', 'amazing company banners generated and still counting!'],
+    words: {
+      production: ['Already', 'amazing company banners generated and still counting!'],
+      counting: ['Already', 'company banners generated, and counting'],
+      'so far': ['', 'team banners made so far'],
+      join: ['Join the teams behind', 'company banners'],
+    },
     inline: 'made so far.',
     link: 'See examples',
     cta: 'Generate',
@@ -53,9 +65,15 @@ const CONTEXTS = [
     sub: 'Your 2026 badges, certifications and stamps.',
     line: 'Rewinds of 2026 already shaken',
     short: 'Rewinds of 2026 shaken',
+    board: 'GLOBES SHAKEN',
     noun: 'globes shaken',
     last: 'Last globe shaken',
-    prod: ['', 'Rewinds of 2026 already shaken'],
+    words: {
+      production: ['', 'Rewinds of 2026 already shaken'],
+      counting: ['Already', 'globes shaken this year, and counting'],
+      'so far': ['', 'snow globes shaken so far this year'],
+      join: ['Join the Trailblazers behind', 'snow globes this year'],
+    },
     inline: 'shaken so far this year.',
     cta: 'Let it snow',
     rate: 2,
@@ -70,6 +88,12 @@ const STYLES = [
     'The production counter and its sentence, in the 2.0 look: a light purple bar above the form.',
     'mid',
   ],
+  ['n', 'Dot board', 'The number and its label both in dots, one LED board.', 'below'],
+  ['k', 'Dot digits', 'The number in the site dots, like an LED board. Changed digits re-form dot by dot.', 'below'],
+  ['c', 'Odometer', 'The digits roll like a counter, in the logo font.', 'mid'],
+];
+
+const EARLIER = [
   ['m', 'Production, on the form', 'The same sentence as the header band of the form, like Convertio.', 'form'],
   [
     'f',
@@ -81,13 +105,8 @@ const STYLES = [
   ['h', 'In the subtitle', 'No extra UI: the count is part of the sentence.', 'sub'],
   ['i', 'Last one', 'When the last banner was made, ticking every second: live, from real events.', 'below'],
   ['j', 'Stats strip', 'Stripe or Supabase style: every count side by side, the page own one in purple.', 'below'],
-  ['k', 'Dot digits', 'The number in the site dots, like an LED board. Changed digits re-form dot by dot.', 'below'],
-];
-
-const EARLIER = [
   ['a', 'Line', 'A quiet sentence, the number in purple. A short pulse when it changes.', 'mid'],
   ['b', 'Live chip', 'A pill with a green live dot. A "+1" rises from the number on each new generation.', 'mid'],
-  ['c', 'Odometer', 'The digits roll like a counter, in the logo font.', 'mid'],
   ['d', 'Stat under the form', 'A large rolling number below the form.', 'below'],
   ['e', 'Card', 'Like production: a card above the form.', 'mid'],
 ];
@@ -103,8 +122,23 @@ const RANKS = [
   ['Ranger', ranger],
 ];
 
-// 5x7 dot-matrix digits
+// 5x7 dot-matrix characters
 const GLYPHS = {
+  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
+  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
+  G: ['01110', '10001', '10000', '10111', '10001', '10001', '01111'],
+  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
+  K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
+  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
+  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
+  N: ['10001', '10001', '11001', '10101', '10011', '10001', '10001'],
+  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
+  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
+  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
+  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
+  ' ': ['000', '000', '000', '000', '000', '000', '000'],
   0: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
   1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
   2: ['01110', '10001', '00001', '00010', '00100', '01000', '11111'],
@@ -220,9 +254,11 @@ function LiveDot({ offline }) {
   );
 }
 
-function DotDigits({ text, large }) {
-  const step = large ? 7 : 6;
-  const r = large ? 2.5 : 2.1;
+// Width of a board in dot columns: each character plus one unlit column between characters
+const boardCols = (text) =>
+  [...text].reduce((n, ch, i) => n + (GLYPHS[ch]?.[0].length ?? 0) + (i && GLYPHS[ch] ? 1 : 0), 0);
+
+function DotDigits({ text, large, step = large ? 7 : 6, r = step * 0.36, className = 'text-brand' }) {
   const dots = [];
   let x = 0;
   [...text].forEach((ch, ci) => {
@@ -253,7 +289,7 @@ function DotDigits({ text, large }) {
       viewBox={`${-step / 2} ${-step / 2} ${w} ${7 * step}`}
       role='img'
       aria-label={text}
-      className='text-brand'
+      className={className}
     >
       {dots.map((d) => (
         <circle
@@ -339,7 +375,7 @@ function Counter({ style, live, ctx, brandFont, large, lives, stars }) {
   const number = live.offline ? text : <Odometer value={live.value} />;
 
   if (style === 'l' || style === 'm') {
-    const [before, after] = ctx.prod;
+    const [before, after] = ctx.words[ctx.wording ?? 'counting'];
     const sentence = (
       <>
         {before && `${before} `}
@@ -403,6 +439,18 @@ function Counter({ style, live, ctx, brandFont, large, lives, stars }) {
     );
   if (style === 'i') return <LastOne live={live} ctx={ctx} text={text} large={large} />;
   if (style === 'j') return <Strip lives={lives} ctx={ctx} brandFont={brandFont} stars={stars} large={large} />;
+  if (style === 'n')
+    return (
+      <div className='flex flex-col items-center gap-2.5'>
+        <DotDigits text={text} step={large ? 9 : 6} />
+        {/* the label board takes the number's width, so the two read as one block */}
+        <DotDigits
+          text={ctx.board}
+          step={Math.min(3.6, Math.max(2, (boardCols(text) * (large ? 9 : 6)) / boardCols(ctx.board)))}
+          className='text-muted-foreground'
+        />
+      </div>
+    );
   if (style === 'k')
     return (
       <div className='flex flex-col items-center'>
@@ -528,7 +576,7 @@ function Hero({ ctx, place, counter, brandFont, large }) {
   );
 }
 
-function Grid({ styles, lives, brandFont, stars }) {
+function Grid({ styles, lives, brandFont, stars, contexts }) {
   return styles.map(([id, name, desc, place]) => (
     <section key={id} className='mt-8'>
       <h2 className='font-semibold'>
@@ -536,7 +584,7 @@ function Grid({ styles, lives, brandFont, stars }) {
       </h2>
       <p className='mt-1 text-sm text-muted-foreground'>{desc}</p>
       <div className='mt-4 grid gap-3 md:grid-cols-3'>
-        {CONTEXTS.map((ctx) => (
+        {contexts.map((ctx) => (
           <div key={ctx.id} className='flex flex-col items-center rounded-xl border bg-background p-5 text-center'>
             <p className='mb-2 text-xs text-muted-foreground'>{ctx.page}</p>
             <Hero
@@ -554,7 +602,8 @@ function Grid({ styles, lives, brandFont, stars }) {
   ));
 }
 
-function Board({ brandFont, counts, state, pace, style, stars }) {
+function Board({ brandFont, counts, state, pace, style, stars, wording }) {
+  const contexts = CONTEXTS.map((c) => ({ ...c, wording }));
   const lives = {
     home: useLive(counts.home, state, pace, CONTEXTS[0].rate),
     company: useLive(counts.company, state, pace, CONTEXTS[1].rate),
@@ -570,14 +619,14 @@ function Board({ brandFont, counts, state, pace, style, stars }) {
         </p>
         <Hero
           large
-          ctx={CONTEXTS[0]}
+          ctx={contexts[0]}
           place={place}
           brandFont={brandFont}
           counter={
             <Counter
               style={style}
               live={lives.home}
-              ctx={CONTEXTS[0]}
+              ctx={contexts[0]}
               brandFont={brandFont}
               lives={lives}
               stars={stars}
@@ -586,10 +635,10 @@ function Board({ brandFont, counts, state, pace, style, stars }) {
           }
         />
       </section>
-      <Grid styles={STYLES} lives={lives} brandFont={brandFont} stars={stars} />
+      <Grid styles={STYLES} lives={lives} brandFont={brandFont} stars={stars} contexts={contexts} />
       <details className='mt-10'>
-        <summary className='cursor-pointer font-semibold'>Earlier styles (a to e)</summary>
-        <Grid styles={EARLIER} lives={lives} brandFont={brandFont} stars={stars} />
+        <summary className='cursor-pointer font-semibold'>Other styles</summary>
+        <Grid styles={EARLIER} lives={lives} brandFont={brandFont} stars={stars} contexts={contexts} />
       </details>
     </>
   );
@@ -599,6 +648,7 @@ export default function CountersDraft({ brandFont, stars, counts }) {
   const [style, setStyle] = useState('l');
   const [state, setState] = useState('live');
   const [pace, setPace] = useState('calm');
+  const [wording, setWording] = useState('counting');
 
   return (
     <Shell
@@ -608,7 +658,8 @@ export default function CountersDraft({ brandFont, stars, counts }) {
       panel={
         <DraftPanel
           rows={[
-            ['Real size', style, setStyle, ALL.map(([id]) => id)],
+            ['Real size', style, setStyle, STYLES.map(([id]) => id)],
+            ['Wording (l)', wording, setWording, ['production', 'counting', 'so far', 'join']],
             ['State', state, setState, ['live', 'first load', 'offline']],
             ['Pace', pace, setPace, ['calm', 'busy']],
           ]}
@@ -630,6 +681,7 @@ export default function CountersDraft({ brandFont, stars, counts }) {
           pace={pace}
           style={style}
           stars={stars}
+          wording={wording}
         />
         <section className='mt-12 rounded-xl border bg-card p-5'>
           <h2 className='font-semibold'>Behaviour, the same for every style</h2>
