@@ -40,11 +40,8 @@ const PAGES = [
     'Sponsors',
     '/sponsors-draft',
     'review',
-    'Label',
-    [
-      '"Powered by" label on the Think2 image: pill, tab (cut out of the card), ribbon or gradient',
-      'Next: the sponsor block where sponsors appear on the generator pages (home, company)',
-    ],
+    '',
+    ['Sponsors page decided (tab label). Left: the sponsor block at the bottom of the home page'],
   ],
   ['QR code', '/qrcode-draft', 'review', '', ['A card to show at events, with SVG, PNG and Print buttons']],
   [
