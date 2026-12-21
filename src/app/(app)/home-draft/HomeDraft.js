@@ -106,7 +106,7 @@ export function PoweredByCard({ s, className = '' }) {
       href={s.url}
       target='_blank'
       rel='noopener noreferrer'
-      className={`relative block aspect-[5/2] overflow-hidden rounded-2xl rounded-tl-none bg-white sm:aspect-[4/1] hover:ring-2 hover:ring-primary ${className}`}
+      className={`relative block aspect-[3/1] overflow-hidden rounded-2xl rounded-tl-none bg-white sm:aspect-[4/1] hover:ring-2 hover:ring-primary ${className}`}
     >
       <Image src={s.image} alt={s.name} fill className='object-cover' unoptimized />
       <span className='absolute -top-px -left-px rounded-br-2xl bg-background pt-[7px] pr-4 pb-1.5 pl-[5px] text-left text-[11px] font-medium tracking-widest text-muted-foreground uppercase'>
