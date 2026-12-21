@@ -28,7 +28,9 @@
   --input: #c3d5e2;
   --ring: #8a00c4;
   --brand: #8a00c4;
+  --logo: #8a00c4;
   --highlight: #ff7a59;
+  --rewind: #247b47;
   --success: #2e844a;
   --warning: #dd7a01;
   --chart-1: #009edb;
@@ -57,13 +59,17 @@
   --border: rgb(255 255 255 / 9%);
   --input: rgb(255 255 255 / 16%);
   --ring: #8a00c4;
-  --brand: #8a00c4;
+
+  /* The logo purple is 2.7:1 on ink: purple text and icons use this lighter shade of it */
+  --brand: #bf49f0;
+  --logo: #8a00c4;
   --highlight: #ff7a59;
+  --rewind: #2e9e5b;
   --success: #2e844a;
   --warning: #dd7a01;
   --chart-1: #009edb;
   --chart-2: #ff7a59;
-  --chart-3: #9b51e0;
+  --chart-3: #bf49f0;
   --chart-4: #9aa6b4;
   --chart-5: #66c4e9;
 }
@@ -91,7 +97,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-brand: var(--brand);
+  --color-logo: var(--logo);
   --color-highlight: var(--highlight);
+  --color-rewind: var(--rewind);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-chart-1: var(--chart-1);
@@ -119,5 +127,15 @@
 
   html {
     @apply font-sans;
+  }
+
+  h1,
+  h2 {
+    text-wrap: balance;
+  }
+
+  /* Anchored sections land below the sticky header (and the phones' "On this page" bar) */
+  [id] {
+    scroll-margin-top: 7rem;
   }
 }

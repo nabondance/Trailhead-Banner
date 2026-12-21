@@ -4,7 +4,7 @@ The visual rules for the redesigned pages in `src/app/(app)/` (Tailwind v4 + sha
 
 ## 1. Atmosphere
 
-A free tool first. The home page is a field, a button and the result, like Have I Been Pwned: no marketing hero, no dashboard. Calm and clean, with a little character from the logo colors, the Anta typeface and the coral dots on the edges.
+A free tool first. The home page is a field, a button and the result, like Have I Been Pwned: no marketing hero, no dashboard. Calm and clean, with a little character from the logo colors, the Anta typeface and the purple dots in the page margins.
 
 - Light: a cool off-white page, white cards, deep navy text
 - Dark: "ink", a near-black with a hint of blue, never pure black
@@ -12,62 +12,99 @@ A free tool first. The home page is a field, a button and the result, like Have 
 
 ## 2. Colors
 
-| Role                | Token                          | Light                 | Dark                 | Use                                                      |
-| ------------------- | ------------------------------ | --------------------- | -------------------- | -------------------------------------------------------- |
-| Page                | `background`                   | `#f3f7fa`             | `#0a0d12`            | Page background                                          |
-| Text                | `foreground`                   | `#0b2a45`             | `#eef2f6`            | Body text, headings, links                               |
-| Surface             | `card`, `popover`              | `#fff`                | `#121720`            | Cards, panels, menus, inputs                             |
-| Subtle surface      | `muted`, `secondary`, `accent` | `#e7f0f6`             | `#1a202b`            | Tab lists, hovers, selected rows                         |
-| Secondary text      | `muted-foreground`             | `#4d6175`             | `#9aa6b4`            | Hints, summaries, captions                               |
-| Action (logo blue)  | `primary`                      | `#009edb`             | `#009edb`            | Buttons, switches, selected states                       |
-| Text on action      | `primary-foreground`           | `#04131d`             | `#04131d`            | Button labels: ink, never white                          |
-| Brand (logo purple) | `brand`, `ring`                | `#8a00c4`             | `#8a00c4`            | Small touches only: focus ring, logo glow, nav underline |
-| Third color (coral) | `highlight`                    | `#ff7a59`             | `#ff7a59`            | Decoration (dots, stars, accents); text in dark only     |
-| Lines               | `border` / `input`             | `#d6e3ec` / `#c3d5e2` | white 9% / white 16% | Dividers, card and field borders                         |
-| Error               | `destructive`                  | `#ba0517`             | `#ff6b6b`            | Errors only; never coral                                 |
-| Success, warning    | `success`, `warning`           | `#2e844a`, `#dd7a01`  | same                 | Status messages                                          |
+| Role                | Token                          | Light                 | Dark                 | Use                                                         |
+| ------------------- | ------------------------------ | --------------------- | -------------------- | ----------------------------------------------------------- |
+| Page                | `background`                   | `#f3f7fa`             | `#0a0d12`            | Page background                                             |
+| Text                | `foreground`                   | `#0b2a45`             | `#eef2f6`            | Body text, headings, links                                  |
+| Surface             | `card`, `popover`              | `#fff`                | `#121720`            | Cards, panels, menus, inputs                                |
+| Subtle surface      | `muted`, `secondary`, `accent` | `#e7f0f6`             | `#1a202b`            | Tab lists, hovers, selected rows                            |
+| Secondary text      | `muted-foreground`             | `#4d6175`             | `#9aa6b4`            | Hints, summaries, captions                                  |
+| Action (logo blue)  | `primary`                      | `#009edb`             | `#009edb`            | Buttons, switches, selected states                          |
+| Text on action      | `primary-foreground`           | `#04131d`             | `#04131d`            | Button labels: ink, never white                             |
+| Purple, text        | `brand`                        | `#8a00c4`             | `#bf49f0`            | Purple text and icons: eyebrows, counters, small labels     |
+| Purple, decoration  | `logo`, `ring`                 | `#8a00c4`             | `#8a00c4`            | Dots, logo glow, focus ring, marker highlight               |
+| Third color (coral) | `highlight`                    | `#ff7a59`             | `#ff7a59`            | Small accents only: "New" chip, icon tiles, the GitHub star |
+| Rewind accent       | `rewind`                       | `#247b47`             | `#2e9e5b`            | The Rewind page only (the green of the globe's "2026")      |
+| Lines               | `border` / `input`             | `#d6e3ec` / `#c3d5e2` | white 9% / white 16% | Dividers, card and field borders                            |
+| Error               | `destructive`                  | `#ba0517`             | `#ff6b6b`            | Errors only; never coral                                    |
+| Success, warning    | `success`, `warning`           | `#2e844a`, `#dd7a01`  | same                 | Status messages                                             |
 
-Use the Tailwind names (`bg-primary`, `text-muted-foreground`, `text-highlight`, `ring-ring`...), never raw hex values in components.
+Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreground`...), never raw hex values in components.
 
 ### Contrast rules
 
 - Button labels are ink `#04131d` on the logo blue (6.2:1). White on the logo blue is 3.0:1: don't
 - Blue text on the light page is 2.8:1: links are `foreground` text with a `primary` underline, not blue text
-- Coral text on the light page is 2.4:1: coral is decoration in light. The one exception is the large counter number on the home page
-- Purple on ink is 2.7:1: purple is never text in dark
+- Purple text: `text-brand` reads in both themes (6.8:1 in light; the lighter `#bf49f0` in dark, 5:1 on the page, 4.6:1 on cards). The logo purple is 2.7:1 on ink: in dark it is decoration only (`logo`, `ring`)
+- Coral is 2.4:1 on the light page: never text in light. A darker coral (`#d9482a`) if text is ever needed there
 
 ## 3. Typography
 
 - **Inter** (`font-sans`, the default): all body text, forms, buttons
-- **Anta** (`font-brand`): the brand name, the header, the home title. The THB typeface, also used on the banners. Never for body text or small labels
-- Home title: Anta, `text-5xl`. Section headings: Inter, `font-medium` or `font-semibold`
+- **Anta** (`font-brand`): the brand name, the whole header, page titles, the counter number, big numbers (404, release versions). Never for body text or small labels
+- Page titles: Anta, `text-4xl` on phones, `text-5xl` from `sm`, `text-balance` (no lone last word). Section headings: Inter, `font-medium` or `font-semibold`
 - Key buttons (Generate banner, Download): `h-11 px-6 text-base font-semibold`. Other buttons: the shadcn default size
 
 ## 4. Layout
 
-- **Header** (every page): sticky, compact (`h-16`), translucent background with blur, bottom border, all in Anta. Logo with a purple glow, "Trailhead Banner", nav (Generators menu: Banner, Company, Rewind; How-To; Gallery), theme toggle, account slot on the right
-- **Footer** (every page): a brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line in the same block ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
-- **Content width**: `max-w-3xl` for tool pages, `max-w-5xl` for the header and footer
-- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), result, sponsors. Nothing below the form before the first Generate
+- **Header** (every page): sticky, compact (`h-16`), `max-w-7xl` on every page so it never shifts between pages; translucent background with blur, bottom border, all in Anta. Logo with a purple glow, "Trailhead Banner", nav, theme toggle, account slot on the right
+  - Nav: a Generators menu (Banner, Company, Rewind, each with an icon and a one-line description, Rewind with a year badge), How-To, Gallery. Releases, Sponsors, Terms and Trailhead Stats live in the footer
+  - Phones: logo, "Sign in" and a menu button opening a side panel (Generators, Learn, theme at the bottom)
+- **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
+- **Content width**, per page: tool pages (home, company, Rewind) `max-w-3xl`, content pages `max-w-5xl`, the account space `max-w-7xl`
+- **First screen**: the content always fills at least the first screen, so the footer starts below the fold
+- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), result, sponsors. The first screen holds only the tool; the sponsors start below the fold. Nothing below the form before the first Generate
 
 ## 5. Components
 
-- **Field + action**: input and primary button on one line, same height (`h-11`)
-- **Customize panel**: a card with tabs (Background, Counters, Rank, Superbadges, Stamps, Certifications). Each option is a row: label on the left (with an info tooltip when needed), control on the right
+### Generator pages (home, company, Rewind)
+
+- **Field + action**: input and primary button on one line, same height (`h-11`). The field takes a username or a profile URL
+- **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
+- **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter. It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
+- **Customize panel**: a card with tabs (Background, Counters, Rank, Superbadges, Stamps, Certifications; the company page adds Company logo and Export CSV). Each option is a row: label on the left (info tooltip when needed), control on the right. The panel height never changes while open (height of the tallest tab), so the page never jumps. Generate closes it
 - **Controls**: `Switch` for on/off, segmented `ToggleGroup` for 2 to 5 short choices (selected = `primary` tint and text), `Select` for longer lists, small number inputs for limits. Dependent options are indented with a left border
 - **Ordered lists** (counters, stamp categories): sortable rows with a grip handle (dnd-kit, mouse, touch and keyboard), position number, remove button; unused items as "+" chips below
+- **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line; a pasted list splits into tags
+- **Loading**: a placeholder the size of the banner, with one status line centered inside it ("Reading your Trailhead profile…", "Drawing your banner…"); the company page shows real progress ("5 of 8"). When the banner is ready the line fades out and the reveal effect plays in the same box. No fake checklists
 - **Result**: the banner full width, then Download (key button), Copy (outline), "How to set it on LinkedIn" link, then one quiet line "Sign in to keep this setup"
+- **Warnings and errors**: warnings closed by default as one summary line, details on click. A failed generation is a red card with "Report an issue on GitHub"; certification maintenance is a blue info card
+
+### Shared
+
+- **Announcements**: three displays, chosen per announcement: a **bar** under the header (outages, anything that must be seen), a **chip** above the title (launches), a **card** above the title (longer text, its first line as the title). Stored in the nullable `display` column of the `announcement` table; when empty, chip for `info` and `success`, bar for `warning` and `error`
+- **Page header** (content pages): a small purple eyebrow, the Anta title. No intro sentence when the title says enough: explanatory lines under titles read as filler. Keep a line only when it carries a fact ("Last updated …")
+- **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the logo purple that sweeps under it, then fades in about 2.5 s
+- **Powered-by card** (home sponsors, Sponsors page): the sponsor image fills the card edge to edge, "Powered by" is a tab cut out of the top-left corner (page background color, inverted corners, no card border), hover = blue ring
 - **Icons**: `lucide-react`
+
+### Pages with their own pattern
+
+- **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover
+- **Releases**: the newest release in a "ticket" card (a logo-purple to logo-blue header band with the version in Anta, the notes in a white body below); releases without new features as one compact line; year pills on the timeline
+- **Account**: a user space at `max-w-7xl` with its own sidebar (a horizontal strip on phones), no side dots. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm
+- **Rewind**: a seasonal look in both themes (night sky with snow in dark, winter dusk in light) between the usual header and footer, accent `rewind`
+- **QR code**: event mode, without the site header and footer: the centered card and a small "← Trailhead Banner" link. The QR grows with the screen; printing keeps only the card (QR 14 cm wide, white page, one page)
+- **404**: a big "404" in Anta with the logo purple to blue gradient, the title "Page not found", one "Make a banner" button. The dots twinkle over the whole page instead of the side dots; the button has no drawn edge, only a cloud of dots that snaps onto its outline on hover and bursts on click
 
 ## 6. Decoration
 
-The only decoration is the **side dots**: coral dots coming from the left and right edges of the page and running into the footer. They thin out toward the center at random, and on each row they get smaller and fainter toward the center. Stronger in light (90%) than in dark (60%); behind the footer text they drop to 35%. They are generated with a seeded random function so the server and the browser draw the same dots.
+The only decoration is the **dots**, in the logo purple, on a 26px grid:
+
+- **Side dots**: coming from the left and right edges, in the free margin beside the content column only. They fade out 16px before the content, so they never sit behind text; no margin, no dots. They thin out toward the center at random, and on each row they get smaller and fainter toward the center
+- **Footer U**: the side bands run down and join along the bottom edge of the page, under the footer, in one grid with the page dots. The footer text sits low enough that the faint top of the band reaches the copyright line, never on a word
+- Any page height: the dots are a background that repeats vertically, anchored to the bottom so they always join the footer
+- Stronger in light than in dark. No dots on phones (they start at `sm`)
+- Seeded random, so the server and the browser draw the same dots
+- Exceptions: the account space has none; the 404 twinkles them over the whole page
 
 ## 7. Do and don't
 
 - Do keep the home page minimal: the tool first, everything else optional
 - Do keep auth out of the way: "Sign in" in the header and one quiet line after the result, never a wall or a modal
+- Do write short: titles and labels, no filler sentences, no em dashes in site copy
 - Don't use purple for buttons, backgrounds or large areas: it reads as a default "AI site" color
-- Don't add gradients, glows (other than the logo), grain or new background patterns
+- Don't add gradients, glows (other than the logo), grain or new background patterns. The only gradient is logo purple to logo blue, on the 404 number and the latest-release band
 - Don't use coral for errors, or as text on the light theme
 - Don't use pure white or pure black as a page background
+- Don't hide information behind hover only: it does not exist on phones
