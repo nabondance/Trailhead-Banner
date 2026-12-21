@@ -64,7 +64,7 @@ function Entry({ brandFont }) {
         </p>
         <h1 className={`${brandFont} mt-3 text-4xl sm:text-5xl`}>Your year on Trailhead, in a snow globe.</h1>
         <p className={`mt-4 text-lg text-muted-foreground`}>
-          Fill a snow globe with your 2026 badges, certifications and stamps, shake it, and share it.
+          Fill a snow globe with your 2026 certifications and stamps, shake it, and share it.
         </p>
         <p className={`mt-6 text-sm text-muted-foreground`}>
           <span className={`font-semibold text-rewind`}>324</span> Rewinds of 2026 already shaken
@@ -174,7 +174,7 @@ function Closed({ brandFont }) {
         </p>
         <h1 className={`${brandFont} mt-3 text-4xl sm:text-5xl`}>The snow is resting until December.</h1>
         <p className={`mt-4 text-lg text-muted-foreground`}>
-          Rewind 2027 opens on December 1. Until then, keep earning badges: they all end up in your globe.
+          Rewind 2027 opens on December 1, with every certification and stamp you earn this year.
         </p>
         <div className='mt-6 flex flex-wrap gap-3'>
           <Button size='lg' className='h-11 px-6 font-semibold' nativeButton={false} render={<a href='/home-draft' />}>
@@ -187,7 +187,7 @@ function Closed({ brandFont }) {
         <span
           className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs shadow bg-card/90 text-muted-foreground`}
         >
-          Last year&apos;s globes
+          Rewind 2026
         </span>
       </div>
     </div>
