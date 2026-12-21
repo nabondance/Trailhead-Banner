@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Download, Film, Link2, Share2, Snowflake } from 'lucide-react';
+import { ChevronDown, Download, Film, Link2, Share2, Snowflake } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Shell, { DraftPanel } from '../home-draft/Shell';
@@ -28,7 +28,7 @@ function Snow() {
       {FLAKES.map((f, i) => (
         <span
           key={i}
-          className='snowflake absolute -top-4 rounded-full bg-white'
+          className='snowflake absolute -top-4 rounded-full bg-[#9db0d6] dark:bg-white'
           style={{
             left: `${f.left}%`,
             width: f.size,
@@ -55,26 +55,22 @@ function Globe({ className = '' }) {
   );
 }
 
-function Entry({ night, brandFont }) {
+function Entry({ brandFont }) {
   return (
     <div className='grid items-center gap-12 md:grid-cols-[1fr_420px]'>
       <div>
-        <p className={`flex items-center gap-2 text-sm font-medium ${night ? 'text-rewind' : 'text-brand'}`}>
+        <p className={`flex items-center gap-2 text-sm font-medium text-rewind`}>
           <Snowflake className='size-4' /> Trailhead Rewind 2026
         </p>
         <h1 className={`${brandFont} mt-3 text-4xl sm:text-5xl`}>Your year on Trailhead, in a snow globe.</h1>
-        <p className={`mt-4 text-lg ${night ? 'text-white/70' : 'text-muted-foreground'}`}>
+        <p className={`mt-4 text-lg text-muted-foreground`}>
           Fill a snow globe with your 2026 badges, certifications and stamps, shake it, and share it.
         </p>
-        <p className={`mt-6 text-sm ${night ? 'text-white/70' : 'text-muted-foreground'}`}>
-          <span className={`font-semibold ${night ? 'text-rewind' : 'text-brand'}`}>324</span> Rewinds of 2026 already
-          shaken
+        <p className={`mt-6 text-sm text-muted-foreground`}>
+          <span className={`font-semibold text-rewind`}>324</span> Rewinds of 2026 already shaken
         </p>
         <form className='mt-3 flex max-w-xl flex-col gap-2 sm:flex-row'>
-          <Input
-            placeholder='Trailhead username or profile URL'
-            className={`h-11 flex-1 text-base ${night ? 'border-white/20 bg-white/10 text-white placeholder:text-white/50' : 'bg-card'}`}
-          />
+          <Input placeholder='Trailhead username or profile URL' className='h-11 flex-1 bg-card text-base' />
           <Button size='lg' className='h-11 px-6 text-base font-semibold'>
             Let it snow <Snowflake />
           </Button>
@@ -83,7 +79,7 @@ function Entry({ night, brandFont }) {
       <div className='relative mx-auto w-full max-w-[420px] -rotate-2'>
         <Globe />
         <span
-          className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs shadow ${night ? 'bg-white/10 text-white/80 backdrop-blur' : 'bg-card text-muted-foreground'}`}
+          className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs shadow bg-card/90 text-muted-foreground backdrop-blur`}
         >
           Example: @nabondance
         </span>
@@ -92,39 +88,61 @@ function Entry({ night, brandFont }) {
   );
 }
 
-function Actions({ night }) {
-  const seg = night
-    ? 'border-white/15 bg-white/5 text-white hover:bg-white/10'
-    : 'border-border bg-card hover:bg-muted';
+// Same bar as the live Rewind: Image becomes Share on phones
+function Actions() {
+  const seg = 'flex h-10 items-center gap-2 px-4 text-sm hover:bg-muted';
   return (
-    <div className='mt-6 flex flex-wrap justify-center gap-2'>
-      {[
-        [Download, 'Image'],
-        [Film, 'Video'],
-        [Link2, 'Copy link'],
-        [Share2, 'Share'],
-      ].map(([Icon, label]) => (
-        <button
-          key={label}
-          type='button'
-          className={`flex h-10 items-center gap-2 rounded-lg border px-4 text-sm ${seg}`}
-        >
-          <Icon className='size-4' /> {label}
-        </button>
-      ))}
+    <div className='mt-6 inline-flex divide-x overflow-hidden rounded-lg border bg-card'>
+      <button type='button' className={`${seg} max-sm:hidden`}>
+        <Download className='size-4' /> Image
+      </button>
+      <button type='button' className={`${seg} sm:hidden`}>
+        <Share2 className='size-4' /> Share
+      </button>
+      <button type='button' className={seg}>
+        <Film className='size-4' /> Video
+      </button>
+      <button type='button' className={seg}>
+        <Link2 className='size-4' /> Link
+      </button>
     </div>
   );
 }
 
-function Result({ night, brandFont, visitor }) {
+const LEGEND = [
+  ['❄️', 'Crystal snow', '853 badges, 12 golden flakes for superbadges'],
+  ['🏔️', '64% snow', '64% of the way to Double Star Ranger'],
+  ['💍', 'Gold ring', 'All Star Ranger'],
+  ['🌌', 'Northern lights', 'certifications and stamps in March, June, October'],
+  ['🪵', '6 wood rings', 'years since your first certification or stamp, in 2020'],
+];
+
+function Legend() {
+  return (
+    <details className='group mx-auto mt-8 max-w-md rounded-lg border bg-card/70 text-left text-sm backdrop-blur'>
+      <summary className='flex cursor-pointer list-none items-center justify-between px-4 py-3 font-medium'>
+        What&apos;s in your globe
+        <ChevronDown className='size-4 transition group-open:rotate-180' />
+      </summary>
+      <ul className='space-y-2 px-4 pb-4'>
+        {LEGEND.map(([icon, title, text]) => (
+          <li key={title}>
+            {icon} <span className='font-medium'>{title}</span>
+            <span className='text-muted-foreground'>: {text}</span>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+function Result({ brandFont, visitor }) {
   return (
     <div className='mx-auto max-w-xl text-center'>
       <h1 className={`${brandFont} text-3xl sm:text-4xl`}>
         {visitor ? "nabondance's 2026 Rewind" : 'Your 2026 Rewind is ready'}
       </h1>
-      <p className={`mt-2 ${night ? 'text-white/70' : 'text-muted-foreground'}`}>
-        Drag the globe sideways or press ❄ to make it snow.
-      </p>
+      <p className={`mt-2 text-muted-foreground`}>Drag the globe sideways or press ❄ to make it snow.</p>
       <div className='mx-auto mt-8 max-w-[560px]'>
         <Globe />
       </div>
@@ -136,15 +154,10 @@ function Result({ night, brandFont, visitor }) {
         </div>
       ) : (
         <>
-          <Actions night={night} />
-          <p className={`mt-6 text-sm ${night ? 'text-white/60' : 'text-muted-foreground'}`}>
-            Your personal link: <span className='font-mono'>thb.nabondance.me/rewind/2026/nabondance</span>
-          </p>
-          <button
-            type='button'
-            className={`mt-4 text-sm underline decoration-primary underline-offset-4 ${night ? 'text-white/80' : ''}`}
-          >
-            Make another one
+          <Actions />
+          <Legend />
+          <button type='button' className='mt-6 block w-full text-sm underline decoration-primary underline-offset-4'>
+            Make another globe
           </button>
         </>
       )}
@@ -152,15 +165,15 @@ function Result({ night, brandFont, visitor }) {
   );
 }
 
-function Closed({ night, brandFont }) {
+function Closed({ brandFont }) {
   return (
     <div className='grid items-center gap-12 md:grid-cols-[1fr_380px]'>
       <div>
-        <p className={`flex items-center gap-2 text-sm font-medium ${night ? 'text-rewind' : 'text-brand'}`}>
+        <p className={`flex items-center gap-2 text-sm font-medium text-rewind`}>
           <Snowflake className='size-4' /> Trailhead Rewind
         </p>
         <h1 className={`${brandFont} mt-3 text-4xl sm:text-5xl`}>The snow is resting until December.</h1>
-        <p className={`mt-4 text-lg ${night ? 'text-white/70' : 'text-muted-foreground'}`}>
+        <p className={`mt-4 text-lg text-muted-foreground`}>
           Rewind 2027 opens on December 1. Until then, keep earning badges: they all end up in your globe.
         </p>
         <div className='mt-6 flex flex-wrap gap-3'>
@@ -172,7 +185,7 @@ function Closed({ night, brandFont }) {
       <div className='relative mx-auto w-full max-w-[380px] opacity-80 grayscale-[30%]'>
         <Globe />
         <span
-          className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs shadow ${night ? 'bg-white/10 text-white/80' : 'bg-card text-muted-foreground'}`}
+          className={`absolute -top-3 left-1/2 -translate-x-1/2 rounded-full px-3 py-1 text-xs shadow bg-card/90 text-muted-foreground`}
         >
           Last year&apos;s globes
         </span>
@@ -182,41 +195,29 @@ function Closed({ night, brandFont }) {
 }
 
 export default function RewindDraft({ brandFont, stars }) {
-  const [look, setLook] = useState('night');
   const [st, setSt] = useState('entry');
-  const night = look === 'night';
   const body =
     st === 'entry' ? (
-      <Entry night={night} brandFont={brandFont} />
+      <Entry brandFont={brandFont} />
     ) : st === 'closed' ? (
-      <Closed night={night} brandFont={brandFont} />
+      <Closed brandFont={brandFont} />
     ) : (
-      <Result night={night} brandFont={brandFont} visitor={st === 'visitor'} />
+      <Result brandFont={brandFont} visitor={st === 'visitor'} />
     );
 
   return (
     <Shell
       brandFont={brandFont}
       stars={stars}
-      dots={!night}
+      dots={false}
       content={1024}
-      panel={
-        <DraftPanel
-          rows={[
-            ['Look', look, setLook, ['site', 'night']],
-            ['State', st, setSt, ['entry', 'result', 'visitor', 'closed']],
-          ]}
-        />
-      }
+      panel={<DraftPanel rows={[['State', st, setSt, ['entry', 'result', 'visitor', 'closed']]]} />}
     >
-      {night ? (
-        <div className='rewind-night relative -mb-16 min-h-[calc(100svh-4rem)] overflow-hidden pb-24 text-white'>
-          <Snow />
-          <main className='relative mx-auto w-full max-w-5xl px-4 pt-16 sm:pt-20'>{body}</main>
-        </div>
-      ) : (
-        <main className='mx-auto w-full max-w-5xl px-4 pt-16 sm:pt-20'>{body}</main>
-      )}
+      {/* Seasonal in both themes: winter dusk in light, night sky in dark */}
+      <div className='rewind-season relative -mb-16 min-h-[calc(100svh-4rem)] overflow-hidden pb-24'>
+        <Snow />
+        <main className='relative mx-auto w-full max-w-5xl px-4 pt-16 sm:pt-20'>{body}</main>
+      </div>
     </Shell>
   );
 }

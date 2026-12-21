@@ -23,18 +23,7 @@ const PAGES = [
     ],
   ],
   ['Gallery', '/gallery-draft', 'decided', 'User', []],
-  [
-    'Trailhead Rewind',
-    '/rewind-draft',
-    'review',
-    'Look, State',
-    [
-      'Look: the site as usual, or a seasonal night with falling snow (colors from the globe)',
-      'Entry: two columns with an example globe next to the form',
-      'Result: Image, Video, Copy link, Share as one row of equal buttons; personal link shown under it',
-      'Visitor view of a personal link, and the off-season page (one CTA: make a banner)',
-    ],
-  ],
+  ['Trailhead Rewind', '/rewind-draft', 'decided', 'State', []],
   ['How-To', '/howto-draft', 'decided', '', []],
   [
     'Releases',

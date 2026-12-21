@@ -265,13 +265,24 @@ html:not(.dark) .lbg-coral {
 }
 
 /* Rewind seasonal night (colors sampled from the snow globe artwork) */
-.rewind-night {
+.rewind-season {
+  background:
+    radial-gradient(60% 50% at 80% 10%, rgb(214 120 190 / 22%), transparent 70%),
+    radial-gradient(50% 40% at 10% 30%, rgb(79 212 140 / 16%), transparent 70%), linear-gradient(#eef0fb, #f8f6fb);
+}
+
+.dark .rewind-season {
   background:
     radial-gradient(60% 50% at 80% 10%, rgb(140 30 110 / 35%), transparent 70%),
     radial-gradient(50% 40% at 10% 30%, rgb(34 152 90 / 18%), transparent 70%), linear-gradient(#150a12, #0d070c);
 }
 
+/* Darker green in light so it reads on the pale sky */
 .text-rewind {
+  color: #127a45;
+}
+
+.dark .text-rewind {
   color: #4fd48c;
 }
 
