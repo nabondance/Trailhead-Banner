@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import sponsors from '@/data/sponsors.json';
 import Customize from './Customize';
+import CountLine from './CountLine';
 import GeneratorsMenu from './GeneratorsMenu';
 import {
   ANNOUNCEMENTS,
@@ -686,15 +687,14 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
           <p className='mt-3 text-lg text-muted-foreground'>
             With your Trailhead data: rank, badges and certifications.
           </p>
-          <p className='mt-6 text-sm text-muted-foreground'>
-            <span
-              className={`font-semibold ${pep === 'on' && tint === 'purple' ? 'text-brand' : 'text-foreground'}`}
-              style={pep === 'on' && tint !== 'purple' ? { color: TINTS[tint] } : undefined}
-            >
-              {count}
-            </span>{' '}
-            banners generated and still counting
-          </p>
+          {count != null && (
+            <CountLine
+              value={count}
+              words='banners generated, and counting'
+              brandFont={brandFont}
+              className='mt-6 justify-center'
+            />
+          )}
 
           <form
             className='mx-auto mt-3 flex max-w-xl flex-col gap-2 sm:flex-row'

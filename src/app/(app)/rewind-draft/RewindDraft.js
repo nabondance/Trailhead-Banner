@@ -6,6 +6,7 @@ import { ChevronDown, Download, Film, Link2, Share2, Snowflake } from 'lucide-re
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Shell, { DraftPanel } from '../home-draft/Shell';
+import CountLine from '../home-draft/CountLine';
 import globe from './globe-still.png';
 
 // Deterministic flakes so server and client render the same snow
@@ -66,9 +67,13 @@ function Entry({ brandFont }) {
         <p className={`mt-4 text-lg text-muted-foreground`}>
           Fill a snow globe with your 2026 certifications and stamps, shake it, and share it.
         </p>
-        <p className={`mt-6 text-sm text-muted-foreground`}>
-          <span className={`font-semibold text-rewind`}>324</span> Rewinds of 2026 already shaken
-        </p>
+        <CountLine
+          value={3412}
+          words='globes shaken this year, and counting'
+          tint='text-rewind'
+          brandFont={brandFont}
+          className='mt-6'
+        />
         <form className='mt-3 flex max-w-xl flex-col gap-2 sm:flex-row'>
           <Input placeholder='Trailhead username or profile URL' className='h-11 flex-1 bg-card text-base' />
           <Button size='lg' className='h-11 px-6 text-base font-semibold'>

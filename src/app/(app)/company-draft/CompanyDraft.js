@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Skeleton } from '@/components/ui/skeleton';
 import Shell, { DraftPanel } from '../home-draft/Shell';
+import CountLine from '../home-draft/CountLine';
 import Customize, { Row, Seg } from '../home-draft/Customize';
 import companyExample from '../home-draft/company-example.png';
 
@@ -255,9 +256,12 @@ export default function CompanyDraft({ brandFont, stars }) {
         <p className='mt-3 text-lg text-muted-foreground'>
           All your teammates&apos; certifications, superbadges and Agentblazer levels in one LinkedIn banner.
         </p>
-        <p className='mt-6 text-sm text-muted-foreground'>
-          <span className='font-semibold text-brand'>269</span> team banners generated and still counting
-        </p>
+        <CountLine
+          value={1284}
+          words='company banners generated, and counting'
+          brandFont={brandFont}
+          className='mt-6 justify-center'
+        />
         <div className='mx-auto mt-3 max-w-xl space-y-3'>
           <Team filled={filled} />
           {filled && input === 'chips' && (

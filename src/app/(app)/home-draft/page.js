@@ -2,7 +2,7 @@ import localFont from 'next/font/local';
 import { Geist, IBM_Plex_Sans, Inter } from 'next/font/google';
 import HomeDraft from './HomeDraft';
 import './palettes.css';
-import { getBannerCount, formatBannerCount } from '@/utils/bannerCountUtils';
+import { getBannerCount } from '@/utils/bannerCountUtils';
 
 const anta = localFont({ src: '../../../../public/assets/fonts/Anta.woff2', display: 'swap' });
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
@@ -24,7 +24,7 @@ export default async function Page() {
   const [count, stars] = await Promise.all([getBannerCount(), getStars()]);
   return (
     <HomeDraft
-      count={formatBannerCount(count)}
+      count={count}
       stars={stars}
       brandFont={anta.className}
       fontVars={`${inter.variable} ${geist.variable} ${plex.variable}`}
