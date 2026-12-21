@@ -30,7 +30,7 @@ export default function SponsorsDraft({ brandFont, stars }) {
             className='relative mt-12 block aspect-[4/1] overflow-hidden rounded-2xl border bg-white hover:border-primary'
           >
             <Image src={s.image} alt={s.name} fill className='object-cover' unoptimized />
-            <span className='absolute top-3 left-3 rounded-full bg-background/85 px-3 py-1 text-xs tracking-widest text-muted-foreground uppercase shadow-sm backdrop-blur'>
+            <span className='absolute top-3 left-3 rounded-full bg-white/90 px-3 py-1 text-xs tracking-widest text-slate-600 uppercase shadow-sm ring-1 ring-black/5 backdrop-blur'>
               Powered by
             </span>
           </a>
