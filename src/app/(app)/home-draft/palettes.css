@@ -369,14 +369,10 @@ html:not(.dark) .lbg-coral {
   border-color: var(--border);
 }
 
-/* Purple as text in dark: the logo purple is 2.7:1 on ink, this one 6.7:1 */
+/* Purple to read in dark (text and icons): the logo purple made lighter, same hue.
+   The logo purple is 2.5:1 on ink cards; this one is 4.6:1, enough for text */
 .dark .text-brand {
-  color: #b47ff0;
-}
-
-/* Purple icons in dark: closer to the logo than the text purple, still 4:1 on cards (3:1 needed for icons) */
-.dark svg.text-brand {
-  color: #9b51e0;
+  color: #bf49f0;
 }
 
 /* Generation counters */
