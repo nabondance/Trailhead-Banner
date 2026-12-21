@@ -485,3 +485,12 @@ html:not(.dark) .lbg-coral {
     transform: scaleX(1);
   }
 }
+
+/* Printing (QR code page): white paper, true colors */
+@media print {
+  html,
+  body {
+    background: #fff;
+    print-color-adjust: exact;
+  }
+}

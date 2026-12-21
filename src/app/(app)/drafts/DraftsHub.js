@@ -37,7 +37,7 @@ const PAGES = [
     ],
   ],
   ['Sponsors', '/sponsors-draft', 'decided', '', []],
-  ['QR code', '/qrcode-draft', 'review', '', ['A card to show at events, with SVG, PNG and Print buttons']],
+  ['QR code', '/qrcode-draft', 'decided', '', []],
   [
     '404',
     '/notfound-draft',

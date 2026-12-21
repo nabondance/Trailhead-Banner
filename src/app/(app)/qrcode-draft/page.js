@@ -6,11 +6,6 @@ const anta = localFont({ src: '../../../../public/assets/fonts/Anta.woff2', disp
 
 export const metadata = { title: 'QR code draft', robots: { index: false } };
 
-export default async function Page() {
-  let stars = null;
-  try {
-    const res = await fetch('https://api.github.com/repos/nabondance/trailhead-banner', { next: { revalidate: 3600 } });
-    stars = (await res.json()).stargazers_count ?? null;
-  } catch {}
-  return <QrDraft brandFont={anta.className} stars={stars} />;
+export default function Page() {
+  return <QrDraft brandFont={anta.className} />;
 }
