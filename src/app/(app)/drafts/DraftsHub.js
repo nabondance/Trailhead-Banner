@@ -38,7 +38,7 @@ const PAGES = [
   ],
   ['Sponsors', '/sponsors-draft', 'decided', '', []],
   ['QR code', '/qrcode-draft', 'decided', '', []],
-  ['404', '/notfound-draft', 'review', '', ['Big 404, one button, twinkling dots over the page. Open: the title']],
+  ['404', '/notfound-draft', 'decided', '', []],
 ];
 
 const CROSS = [
