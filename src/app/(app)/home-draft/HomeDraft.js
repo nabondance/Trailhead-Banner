@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
@@ -277,7 +277,25 @@ const FOOTER_DOTS = Object.fromEntries(DOT_MODES.map((m) => [m, [makeSideDots(11
 
 // Dots live in the free margins only: the mask (palettes.css) fades them out 16px before the content
 // column (content = its width in px), so they never run behind text, whatever the screen width
+// A repeating background, not one fixed-height SVG: a page that grows (e.g. "Show older releases")
+// keeps dots all the way up. The tile is a whole number of 26px rows, so the grid runs on seamlessly.
+const dotsTile = (dots, color, width, height) =>
+  `url("data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${dots
+      .map(
+        ([x, y, r, o]) =>
+          `<circle cx="${x}" cy="${y}" r="${r.toFixed(2)}" fill="${color}" fill-opacity="${o.toFixed(2)}"/>`
+      )
+      .join('')}</svg>`
+  )}")`;
+
 export const SideDots = ({ color, mode, footer = false, content = 1024 }) => {
+  const width = footer ? 840 : 520;
+  const height = footer ? 2400 : PAGE_DOTS_HEIGHT;
+  const tiles = useMemo(
+    () => (footer ? FOOTER_DOTS : SIDE_DOTS)[mode].map((dots) => dotsTile(dots, color, width, height)),
+    [footer, mode, color, width, height]
+  );
   return (
     <div
       aria-hidden='true'
@@ -287,20 +305,20 @@ export const SideDots = ({ color, mode, footer = false, content = 1024 }) => {
       style={{ '--content-half': `${(footer ? 1024 : content) / 2}px` }}
     >
       {[
-        [(footer ? FOOTER_DOTS : SIDE_DOTS)[mode][0], 'left-0'],
-        [(footer ? FOOTER_DOTS : SIDE_DOTS)[mode][1], 'right-0 -scale-x-100'],
-      ].map(([dots, pos]) => (
-        <svg
+        [tiles[0], 'left-0'],
+        [tiles[1], 'right-0 -scale-x-100'],
+      ].map(([tile, pos]) => (
+        <div
           key={pos}
-          className={`absolute ${footer ? 'top-0' : 'bottom-0'} ${pos}`}
-          width={footer ? 840 : 520}
-          height={footer ? 2400 : PAGE_DOTS_HEIGHT}
-          viewBox={`0 0 ${footer ? 840 : 520} ${footer ? 2400 : PAGE_DOTS_HEIGHT}`}
-        >
-          {dots.map(([x, y, r, o], i) => (
-            <circle key={i} cx={x} cy={y} r={r} fill={color} fillOpacity={o} />
-          ))}
-        </svg>
+          className={`absolute inset-y-0 ${pos}`}
+          style={{
+            width,
+            backgroundImage: tile,
+            backgroundSize: `${width}px ${height}px`,
+            backgroundRepeat: footer ? 'no-repeat' : 'repeat-y',
+            backgroundPosition: footer ? 'left top' : 'left bottom',
+          }}
+        />
       ))}
     </div>
   );

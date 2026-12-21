@@ -25,16 +25,7 @@ const PAGES = [
   ['Gallery', '/gallery-draft', 'decided', 'User', []],
   ['Trailhead Rewind', '/rewind-draft', 'decided', 'State', []],
   ['How-To', '/howto-draft', 'decided', '', []],
-  [
-    'Releases',
-    '/releases-draft',
-    'review',
-    '',
-    [
-      'Timeline: version and date on the left, highlights grouped on the right',
-      'Latest release in a card; 8 shown, then "Show older releases"',
-    ],
-  ],
+  ['Releases', '/releases-draft', 'decided', '', []],
   [
     'Terms and privacy',
     '/legal-draft',
