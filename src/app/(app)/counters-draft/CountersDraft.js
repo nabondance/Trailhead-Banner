@@ -219,7 +219,9 @@ function DotDigits({ text, large }) {
     if (!glyph) return;
     // keyed from the right, so a digit keeps its dots when the number grows
     const slot = text.length - ci;
-    glyph.forEach((row, ry) =>
+    // one unlit column between characters, so the board reads as a single grid
+    const rows = ci ? glyph.map((row) => `0${row}`) : glyph;
+    rows.forEach((row, ry) =>
       [...row].forEach((bit, cx) =>
         dots.push({
           key: `${slot}-${cx}-${ry}`,
@@ -230,9 +232,9 @@ function DotDigits({ text, large }) {
         })
       )
     );
-    x += (glyph[0].length + 1.5) * step;
+    x += rows[0].length * step;
   });
-  const w = x - 1.5 * step;
+  const w = x;
   return (
     <svg
       width={w}
