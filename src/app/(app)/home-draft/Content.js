@@ -44,6 +44,8 @@ export function DocLayout({ sections, children }) {
       el.classList.remove('section-flash');
       void el.offsetWidth;
       el.classList.add('section-flash');
+      clearTimeout(el.flashTimer);
+      el.flashTimer = setTimeout(() => el.classList.remove('section-flash'), 3000);
     };
     const onClick = (e) => {
       const id = e.target.closest?.('a[href^="#"]')?.getAttribute('href').slice(1);

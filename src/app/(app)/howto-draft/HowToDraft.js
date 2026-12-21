@@ -5,7 +5,8 @@ import { ArrowRight, Globe, ImageIcon, Search, Sparkles } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import faq from '@/data/faq.json';
-import Shell from '../home-draft/Shell';
+import { useState } from 'react';
+import Shell, { DraftPanel } from '../home-draft/Shell';
 import { DocLayout, PageHeader } from '../home-draft/Content';
 import { GitHubMark } from '../home-draft/HomeDraft';
 
@@ -50,9 +51,15 @@ function Shot({ label }) {
 }
 
 export default function HowToDraft({ brandFont, stars }) {
+  const [flash, setFlash] = useState('glow');
   return (
-    <Shell brandFont={brandFont} stars={stars} content={1024}>
-      <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
+    <Shell
+      brandFont={brandFont}
+      stars={stars}
+      content={1024}
+      panel={<DraftPanel rows={[['Highlight', flash, setFlash, ['glow', 'marker', 'bar', 'block']]]} />}
+    >
+      <main data-flash={flash} className='mx-auto w-full max-w-5xl px-4 pt-14'>
         <PageHeader
           brandFont={brandFont}
           eyebrow='How-To'

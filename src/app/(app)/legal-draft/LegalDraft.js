@@ -29,7 +29,7 @@ const SUMMARY = [
 export default function LegalDraft({ brandFont, stars }) {
   return (
     <Shell brandFont={brandFont} stars={stars} content={1024}>
-      <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
+      <main data-flash='glow' className='mx-auto w-full max-w-5xl px-4 pt-14'>
         <PageHeader
           brandFont={brandFont}
           eyebrow='Legal'
