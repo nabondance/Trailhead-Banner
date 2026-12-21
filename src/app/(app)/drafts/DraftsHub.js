@@ -36,16 +36,7 @@ const PAGES = [
       'Card wording and the text itself: done in the 2.0 privacy update task (with the "Last updated" date)',
     ],
   ],
-  [
-    'Sponsors',
-    '/sponsors-draft',
-    'review',
-    '',
-    [
-      'Hero copy and the "Your name here" card',
-      '"What sponsorship covers" block (hosting and data, time, free for everyone): wording to validate',
-    ],
-  ],
+  ['Sponsors', '/sponsors-draft', 'decided', '', []],
   ['QR code', '/qrcode-draft', 'review', '', ['A card to show at events, with SVG, PNG and Print buttons']],
   [
     '404',
