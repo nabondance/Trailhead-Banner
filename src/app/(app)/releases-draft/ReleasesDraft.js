@@ -3,7 +3,7 @@
 import { Fragment, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import Shell, { DraftPanel } from '../home-draft/Shell';
+import Shell from '../home-draft/Shell';
 import { PageHeader } from '../home-draft/Content';
 import { GitHubMark } from '../home-draft/HomeDraft';
 
@@ -87,92 +87,33 @@ function YearMark({ year }) {
   );
 }
 
-function LatestHead({ r, brandFont, light }) {
-  return (
-    <div className='relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2'>
-      <div>
-        <p className={`text-xs font-semibold tracking-wider uppercase ${light ? 'text-white/80' : 'text-brand'}`}>
-          Latest release
-        </p>
-        <p className={`${brandFont} mt-1 text-4xl`}>{r.version}</p>
-      </div>
-      <p className={`text-sm ${light ? 'text-white/80' : 'text-muted-foreground'}`}>{date(r.publishedAt)}</p>
-    </div>
-  );
-}
-
 const DOT_GRID = 'bg-[radial-gradient(circle,currentColor_1.2px,transparent_1.6px)] bg-[length:16px_16px]';
 
-function LatestRelease({ r, brandFont, card }) {
-  const body = (
-    <>
-      <Groups groups={r.groups} wide />
-      <div className='mt-5'>
-        <GitHubLink url={r.url} />
-      </div>
-    </>
-  );
-  let inner;
-  if (card === 'ticket')
-    inner = (
+function LatestRelease({ r, brandFont }) {
+  return (
+    <li className='relative pb-10 pl-8'>
+      <Dot latest />
       <div className='overflow-hidden rounded-2xl border bg-card shadow-lg shadow-brand/10'>
         <div className='relative overflow-hidden bg-gradient-to-r from-brand to-primary px-6 py-6 text-white sm:px-8'>
           <div
             aria-hidden='true'
             className={`absolute inset-y-0 right-0 w-1/2 text-white/30 [mask-image:linear-gradient(to_right,transparent,black)] ${DOT_GRID}`}
           />
-          <LatestHead r={r} brandFont={brandFont} light />
-        </div>
-        <div className='p-6 sm:px-8'>{body}</div>
-      </div>
-    );
-  else if (card === 'spotlight')
-    inner = (
-      <div className='rounded-2xl bg-gradient-to-br from-brand via-brand/20 to-primary p-px shadow-xl shadow-brand/10'>
-        <div className='relative overflow-hidden rounded-[15px] bg-card p-6 sm:p-8'>
-          <div
-            aria-hidden='true'
-            className={`absolute inset-y-0 right-0 w-2/5 text-brand/25 [mask-image:radial-gradient(circle_at_top_right,black,transparent_70%)] ${DOT_GRID}`}
-          />
           <div className='relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2'>
             <div>
-              <p className='text-xs font-semibold tracking-wider text-brand uppercase'>Latest release</p>
-              <p
-                className={`${brandFont} mt-1 bg-gradient-to-r from-brand to-primary bg-clip-text text-5xl text-transparent`}
-              >
-                {r.version}
-              </p>
+              <p className='text-xs font-semibold tracking-wider text-white/80 uppercase'>Latest release</p>
+              <p className={`${brandFont} mt-1 text-4xl`}>{r.version}</p>
             </div>
-            <p className='text-sm text-muted-foreground'>{date(r.publishedAt)}</p>
+            <p className='text-sm text-white/80'>{date(r.publishedAt)}</p>
           </div>
-          <div className='relative mt-6'>{body}</div>
+        </div>
+        <div className='p-6 sm:px-8'>
+          <Groups groups={r.groups} wide />
+          <div className='mt-5'>
+            <GitHubLink url={r.url} />
+          </div>
         </div>
       </div>
-    );
-  else if (card === 'open')
-    inner = (
-      <div className='border-l-2 border-brand pl-6'>
-        <p className='inline-flex rounded-full bg-brand/10 px-2.5 py-0.5 text-xs font-semibold text-brand'>New</p>
-        <p className={`${brandFont} mt-2 text-5xl`}>{r.version}</p>
-        <p className='mt-1 text-sm text-muted-foreground'>{date(r.publishedAt)}</p>
-        <div className='mt-6 text-base [&_ul]:text-base [&_ul]:text-foreground'>{body}</div>
-      </div>
-    );
-  else
-    inner = (
-      <div className='relative overflow-hidden rounded-2xl border border-brand/25 bg-card p-6 shadow-lg shadow-brand/5 sm:p-8'>
-        <div
-          aria-hidden='true'
-          className='pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-brand/15 blur-3xl'
-        />
-        <LatestHead r={r} brandFont={brandFont} />
-        <div className='relative mt-6 border-t pt-5'>{body}</div>
-      </div>
-    );
-  return (
-    <li className='relative pb-10 pl-8'>
-      <Dot latest />
-      {inner}
     </li>
   );
 }
@@ -215,30 +156,9 @@ function SmallRelease({ r }) {
 
 export default function ReleasesDraft({ brandFont, stars, releases }) {
   const [all, setAll] = useState(false);
-  const [card, setCard] = useState('ticket');
-  const [latest, setLatest] = useState('real');
-  // Preview only: put a feature release first to see the card with more content
-  const list =
-    latest === 'features'
-      ? [releases.find((r) => !isSmall(r)), ...releases.filter((r) => r !== releases.find((x) => !isSmall(x)))].filter(
-          Boolean
-        )
-      : releases;
-  const shown = all ? list : list.slice(0, 8);
+  const shown = all ? releases : releases.slice(0, 8);
   return (
-    <Shell
-      brandFont={brandFont}
-      stars={stars}
-      content={1024}
-      panel={
-        <DraftPanel
-          rows={[
-            ['Card', card, setCard, ['glow', 'ticket', 'spotlight', 'open']],
-            ['Latest', latest, setLatest, ['real', 'features']],
-          ]}
-        />
-      }
-    >
+    <Shell brandFont={brandFont} stars={stars} content={1024}>
       <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
         <PageHeader brandFont={brandFont} eyebrow='Releases' title="What's new">
           <Button
@@ -265,7 +185,7 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
               <Fragment key={r.version}>
                 {(i === 0 || newYear) && <YearMark year={year} />}
                 {i === 0 ? (
-                  <LatestRelease r={r} brandFont={brandFont} card={card} />
+                  <LatestRelease r={r} brandFont={brandFont} />
                 ) : isSmall(r) ? (
                   <SmallRelease r={r} />
                 ) : (
@@ -275,9 +195,9 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
             );
           })}
         </ol>
-        {!all && list.length > shown.length && (
+        {!all && releases.length > shown.length && (
           <Button variant='outline' onClick={() => setAll(true)} className='ml-8'>
-            Show {list.length - shown.length} older releases
+            Show {releases.length - shown.length} older releases
           </Button>
         )}
       </main>

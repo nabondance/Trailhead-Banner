@@ -195,12 +195,7 @@ export default function GalleryDraft({ brandFont, stars }) {
       panel={<DraftPanel rows={[['User', user, setUser, ['out', 'in']]]} />}
     >
       <main className='mx-auto w-full max-w-7xl px-4 pt-14'>
-        <PageHeader
-          brandFont={brandFont}
-          eyebrow='Gallery'
-          title='Find the look for your banner'
-          intro='Example banners made with the generator, and every background you can use. Pick one to start your banner.'
-        />
+        <PageHeader brandFont={brandFont} eyebrow='Gallery' title='Find the look for your banner' />
 
         <div className='mt-10 flex flex-wrap items-center justify-between gap-3 border-b'>
           <nav className='flex gap-6 text-sm'>

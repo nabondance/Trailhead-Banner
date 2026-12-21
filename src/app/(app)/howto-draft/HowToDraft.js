@@ -57,7 +57,6 @@ export default function HowToDraft({ brandFont, stars }) {
           brandFont={brandFont}
           eyebrow='How-To'
           title='From your Trailhead profile to your LinkedIn banner'
-          intro='Four steps, about two minutes. Everything else on this page is for when something does not go as planned.'
         />
 
         <ol className='mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>

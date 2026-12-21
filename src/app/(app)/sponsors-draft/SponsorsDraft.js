@@ -19,12 +19,7 @@ export default function SponsorsDraft({ brandFont, stars }) {
   return (
     <Shell brandFont={brandFont} stars={stars} content={1024}>
       <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
-        <PageHeader
-          brandFont={brandFont}
-          eyebrow='Sponsors'
-          title='Free and open source, thanks to them'
-          intro='Trailhead Banner costs nothing to use. These companies and people cover what it costs to run.'
-        />
+        <PageHeader brandFont={brandFont} eyebrow='Sponsors' title='Free and open source, thanks to them' />
 
         {poweredBy.map((s) => (
           <a
