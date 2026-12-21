@@ -16,7 +16,7 @@ const PAGES = [
     'review',
     'Real size, State, Pace',
     [
-      'Shortlist: l) production counter modernized, n) dot board, k) dot digits, c) odometer',
+      'Shortlist: l) production counter modernized, o) dot line, n) dot board, k) dot digits, c) odometer',
       'Same style on the home, company and Rewind pages, only the wording changes',
       'Starts at the server count instead of counting up from 0; offline shows "45,000+" and a grey dot',
       'Wording: "still counting" kept? Rewind: "Rewinds of 2026 already shaken"',

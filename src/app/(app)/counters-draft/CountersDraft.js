@@ -24,6 +24,7 @@ const CONTEXTS = [
     line: 'banners generated and still counting',
     short: 'banners generated',
     board: 'BANNERS GENERATED',
+    boardShort: 'BANNERS',
     noun: 'banners',
     last: 'Last banner made',
     words: {
@@ -45,6 +46,7 @@ const CONTEXTS = [
     line: 'team banners generated and still counting',
     short: 'team banners generated',
     board: 'TEAM BANNERS',
+    boardShort: 'TEAM BANNERS',
     noun: 'team banners',
     last: 'Last team banner made',
     words: {
@@ -66,6 +68,7 @@ const CONTEXTS = [
     line: 'Rewinds of 2026 already shaken',
     short: 'Rewinds of 2026 shaken',
     board: 'GLOBES SHAKEN',
+    boardShort: 'GLOBES',
     noun: 'globes shaken',
     last: 'Last globe shaken',
     words: {
@@ -88,6 +91,7 @@ const STYLES = [
     'The production counter and its sentence, in the 2.0 look: a light purple bar above the form.',
     'mid',
   ],
+  ['o', 'Dot line', 'The number and its words on one line of dots, the same size.', 'below'],
   ['n', 'Dot board', 'The number and its label both in dots, one LED board.', 'below'],
   ['k', 'Dot digits', 'The number in the site dots, like an LED board. Changed digits re-form dot by dot.', 'below'],
   ['c', 'Odometer', 'The digits roll like a counter, in the logo font.', 'mid'],
@@ -258,7 +262,8 @@ function LiveDot({ offline }) {
 const boardCols = (text) =>
   [...text].reduce((n, ch, i) => n + (GLYPHS[ch]?.[0].length ?? 0) + (i && GLYPHS[ch] ? 1 : 0), 0);
 
-function DotDigits({ text, large, step = large ? 7 : 6, r = step * 0.36, className = 'text-brand' }) {
+// `label` from that character on, lit dots are grey instead of purple
+function DotDigits({ text, large, step = large ? 7 : 6, r = step * 0.36, className = 'text-brand', label = Infinity }) {
   const dots = [];
   let x = 0;
   [...text].forEach((ch, ci) => {
@@ -275,6 +280,7 @@ function DotDigits({ text, large, step = large ? 7 : 6, r = step * 0.36, classNa
           x: x + cx * step,
           y: ry * step,
           on: bit === '1',
+          text: ci >= label,
           d: (cx * 7 + ry * 13 + slot * 5) % 10,
         })
       )
@@ -289,7 +295,7 @@ function DotDigits({ text, large, step = large ? 7 : 6, r = step * 0.36, classNa
       viewBox={`${-step / 2} ${-step / 2} ${w} ${7 * step}`}
       role='img'
       aria-label={text}
-      className={className}
+      className={`h-auto max-w-full ${className}`}
     >
       {dots.map((d) => (
         <circle
@@ -297,7 +303,7 @@ function DotDigits({ text, large, step = large ? 7 : 6, r = step * 0.36, classNa
           cx={d.x}
           cy={d.y}
           r={r}
-          fill='currentColor'
+          fill={d.on && d.text ? 'var(--muted-foreground)' : 'currentColor'}
           className='transition-opacity duration-500 motion-reduce:transition-none'
           style={{ opacity: d.on ? 1 : 0.08, transitionDelay: `${d.d * 40}ms` }}
         />
@@ -439,6 +445,16 @@ function Counter({ style, live, ctx, brandFont, large, lives, stars }) {
     );
   if (style === 'i') return <LastOne live={live} ctx={ctx} text={text} large={large} />;
   if (style === 'j') return <Strip lives={lives} ctx={ctx} brandFont={brandFont} stars={stars} large={large} />;
+  if (style === 'o') {
+    const line = `${text} ${large ? ctx.board : ctx.boardShort}`;
+    return (
+      <DotDigits
+        text={line}
+        label={text.length + 1}
+        step={Math.min(large ? 5 : 3.4, (large ? 576 : 250) / boardCols(line))}
+      />
+    );
+  }
   if (style === 'n')
     return (
       <div className='flex flex-col items-center gap-2.5'>
@@ -645,7 +661,7 @@ function Board({ brandFont, counts, state, pace, style, stars, wording }) {
 }
 
 export default function CountersDraft({ brandFont, stars, counts }) {
-  const [style, setStyle] = useState('l');
+  const [style, setStyle] = useState('o');
   const [state, setState] = useState('live');
   const [pace, setPace] = useState('calm');
   const [wording, setWording] = useState('counting');
