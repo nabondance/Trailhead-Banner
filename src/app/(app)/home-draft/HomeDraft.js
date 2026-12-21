@@ -129,8 +129,7 @@ function Sponsors() {
       ))}
       {backers.length > 0 && (
         <div className='mt-6'>
-          <span className='text-xs tracking-widest text-muted-foreground uppercase'>Sponsors</span>
-          <div className='mt-2 flex flex-wrap justify-center gap-2'>
+          <div className='flex flex-wrap justify-center gap-2'>
             {backers.map((s) => (
               <a
                 key={s.name}
