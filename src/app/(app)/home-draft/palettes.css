@@ -373,3 +373,52 @@ html:not(.dark) .lbg-coral {
 .dark .text-brand {
   color: #b47ff0;
 }
+
+/* Generation counters */
+.count-flash {
+  animation: count-flash 0.8s ease-out;
+}
+
+@keyframes count-flash {
+  30% {
+    transform: scale(1.15);
+  }
+}
+
+.count-rise {
+  animation: count-rise 1.2s ease-out forwards;
+}
+
+@keyframes count-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.odo-strip {
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count-flash {
+    animation: none;
+  }
+
+  .count-rise {
+    display: none;
+  }
+
+  .odo-strip {
+    transition: none;
+  }
+}
