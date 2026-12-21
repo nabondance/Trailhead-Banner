@@ -423,42 +423,18 @@ html:not(.dark) .lbg-coral {
   }
 }
 
-/* Sections land below the sticky header, and light up briefly when reached from a link.
-   Draft: four looks to compare, picked with data-flash on a parent */
+/* Sections land below the sticky header; reached from a link, a highlighter stroke sweeps under the heading */
 .prose-thb section[id] {
-  position: relative;
-  isolation: isolate;
   scroll-margin-top: 7rem;
 }
 
-.section-flash {
-  --flash: color-mix(in oklab, var(--brand) 12%, transparent);
-  --flash-strong: color-mix(in oklab, var(--brand) 28%, transparent);
-}
-
-.dark .section-flash {
-  --flash: color-mix(in oklab, var(--brand) 24%, transparent);
-  --flash-strong: color-mix(in oklab, var(--brand) 45%, transparent);
-}
-
-/* glow: a soft, blurred light behind the section, no edges */
-[data-flash='glow'] .section-flash::before {
-  position: absolute;
-  z-index: -1;
-  inset: -1.5rem -3rem;
-  background: radial-gradient(closest-side, var(--flash-strong), transparent);
-  content: '';
-  filter: blur(24px);
-  animation: flash-fade 2.2s ease-out forwards;
-}
-
-/* marker: a highlighter stroke sweeps under the heading */
 .prose-thb section[id] > h2 {
   position: relative;
+  isolation: isolate;
   width: fit-content;
 }
 
-[data-flash='marker'] .section-flash > h2::after {
+.section-flash > h2::after {
   position: absolute;
   z-index: -1;
   right: -0.25rem;
@@ -466,48 +442,17 @@ html:not(.dark) .lbg-coral {
   left: -0.25rem;
   height: 0.45em;
   border-radius: 0.2em 0.35em 0.25em 0.4em;
-  background: var(--flash-strong);
+  background: color-mix(in oklab, var(--brand) 28%, transparent);
   content: '';
   transform-origin: left;
-  animation: flash-bar-x 2.6s ease-out forwards;
+  animation: flash-marker 2.6s ease-out forwards;
 }
 
-/* bar: a brand line draws down the left of the section */
-[data-flash='bar'] .section-flash::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: -1.25rem;
-  width: 3px;
-  border-radius: 3px;
-  background: var(--brand);
-  content: '';
-  transform-origin: top;
-  animation: flash-bar 2.2s ease-out forwards;
+.dark .section-flash > h2::after {
+  background: color-mix(in oklab, var(--brand) 45%, transparent);
 }
 
-/* block: the first version, a rounded tinted block */
-[data-flash='block'] .section-flash {
-  border-radius: 0.75rem;
-  animation: flash-block 1.8s ease-out;
-}
-
-@keyframes flash-fade {
-  0% {
-    opacity: 0;
-  }
-
-  15%,
-  45% {
-    opacity: 1;
-  }
-
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes flash-bar-x {
+@keyframes flash-marker {
   0% {
     opacity: 1;
     transform: scaleX(0);
@@ -522,36 +467,5 @@ html:not(.dark) .lbg-coral {
   100% {
     opacity: 0;
     transform: scaleX(1);
-  }
-}
-
-@keyframes flash-bar {
-  0% {
-    opacity: 1;
-    transform: scaleY(0);
-  }
-
-  30%,
-  60% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-
-  100% {
-    opacity: 0;
-    transform: scaleY(1);
-  }
-}
-
-@keyframes flash-block {
-  0%,
-  35% {
-    background-color: var(--flash);
-    box-shadow: 0 0 0 16px var(--flash);
-  }
-
-  100% {
-    background-color: transparent;
-    box-shadow: 0 0 0 16px transparent;
   }
 }

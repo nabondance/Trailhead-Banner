@@ -29,12 +29,12 @@ const SUMMARY = [
 export default function LegalDraft({ brandFont, stars }) {
   return (
     <Shell brandFont={brandFont} stars={stars} content={1024}>
-      <main data-flash='glow' className='mx-auto w-full max-w-5xl px-4 pt-14'>
+      <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
         <PageHeader
           brandFont={brandFont}
           eyebrow='Legal'
           title='Terms and privacy'
-          intro='Last updated February 1, 2025. The short version first, the full text below.'
+          intro='Last updated February 1, 2025.'
         />
         <ul className='mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
           {SUMMARY.map(([Icon, title, text]) => (
