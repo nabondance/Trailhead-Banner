@@ -33,6 +33,22 @@ export function DocLayout({ sections, children }) {
     return () => observer.disconnect();
   }, [sections]);
 
+  // Any link to a section (table of contents, quick-start cards) briefly lights up the section it lands on
+  useEffect(() => {
+    const ids = new Set(sections.map(([id]) => id));
+    const onClick = (e) => {
+      const id = e.target.closest?.('a[href^="#"]')?.getAttribute('href').slice(1);
+      if (!ids.has(id)) return;
+      const el = document.getElementById(id);
+      setActive(id);
+      el.classList.remove('section-flash');
+      void el.offsetWidth;
+      el.classList.add('section-flash');
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, [sections]);
+
   return (
     <div className='mt-12 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[220px_minmax(0,1fr)]'>
       <nav aria-label='On this page' className='hidden lg:block'>

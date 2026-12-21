@@ -303,12 +303,12 @@ html:not(.dark) .lbg-coral {
   font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.3;
-  scroll-margin-top: 6rem;
+  scroll-margin-top: 7rem;
 }
 
 .prose-thb h3 {
   margin: 2rem 0 0.5rem;
-  scroll-margin-top: 6rem;
+  scroll-margin-top: 7rem;
   font-size: 1.125rem;
   font-weight: 600;
 }
@@ -420,5 +420,34 @@ html:not(.dark) .lbg-coral {
 
   .odo-strip {
     transition: none;
+  }
+}
+
+/* Sections land below the sticky header, and light up briefly when reached from a link */
+.prose-thb section[id] {
+  scroll-margin-top: 7rem;
+  border-radius: 0.75rem;
+}
+
+.section-flash {
+  --flash: color-mix(in oklab, var(--brand) 9%, transparent);
+
+  animation: section-flash 1.8s ease-out;
+}
+
+.dark .section-flash {
+  --flash: color-mix(in oklab, var(--brand) 20%, transparent);
+}
+
+@keyframes section-flash {
+  0%,
+  35% {
+    background-color: var(--flash);
+    box-shadow: 0 0 0 16px var(--flash);
+  }
+
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 16px transparent;
   }
 }
