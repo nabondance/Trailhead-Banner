@@ -1,8 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { Cookie, Database, Scale, Trash2 } from 'lucide-react';
-import Shell, { DraftPanel } from '../home-draft/Shell';
+import Shell from '../home-draft/Shell';
 import { DocLayout, PageHeader } from '../home-draft/Content';
 
 const SECTIONS = [
@@ -21,10 +19,9 @@ const SECTIONS = [
 ];
 
 const SUMMARY = [
-  [Database, 'Public Trailhead data only', 'We read what your public Trailhead profile shows, nothing else.'],
-  [Cookie, 'No cookies, no tracking', 'No ads, no selling or sharing of your data.'],
+  ['Public Trailhead data only', 'We read what your public Trailhead profile shows, nothing else.'],
+  ['No cookies, no tracking', 'No ads, no selling or sharing of your data.'],
   [
-    Trash2,
     'Deletion on request',
     <>
       Ask and we delete your data:
@@ -33,56 +30,22 @@ const SUMMARY = [
       </a>
     </>,
   ],
-  [Scale, 'French law', 'Not affiliated with or endorsed by Salesforce.'],
+  ['French law', 'Not affiliated with or endorsed by Salesforce.'],
 ];
 
 export default function LegalDraft({ brandFont, stars }) {
-  const [summary, setSummary] = useState('cards');
   return (
-    <Shell
-      brandFont={brandFont}
-      stars={stars}
-      content={1024}
-      panel={<DraftPanel rows={[['Summary', summary, setSummary, ['cards', 'text', 'list', 'none']]]} />}
-    >
+    <Shell brandFont={brandFont} stars={stars} content={1024}>
       <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
-        <PageHeader
-          brandFont={brandFont}
-          eyebrow='Legal'
-          title='Terms and privacy'
-          intro='Last updated February 1, 2025.'
-        />
-        {summary === 'cards' && (
-          <ul className='mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
-            {SUMMARY.map(([Icon, title, text]) => (
-              <li key={title} className='rounded-xl border bg-card p-4'>
-                <Icon className='size-5 text-brand' />
-                <p className='mt-3 font-medium'>{title}</p>
-                <p className='mt-1 text-sm text-muted-foreground'>{text}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-        {summary === 'text' && (
-          <p className='mt-8 max-w-2xl border-l-2 border-brand pl-4 text-lg'>
-            We only read your public Trailhead data. No cookies, no tracking, no ads, and your data is never sold or
-            shared. Ask and we delete it:{' '}
-            <a href='mailto:contact@nabondance.me' className='underline decoration-brand underline-offset-4'>
-              contact@nabondance.me
-            </a>
-            . French law applies, and Trailhead Banner is not affiliated with Salesforce.
-          </p>
-        )}
-        {summary === 'list' && (
-          <dl className='mt-8 max-w-2xl divide-y border-y text-sm'>
-            {SUMMARY.map(([, title, text]) => (
-              <div key={title} className='grid gap-1 py-3 sm:grid-cols-[220px_1fr] sm:gap-6'>
-                <dt className='font-medium'>{title}</dt>
-                <dd className='text-muted-foreground'>{text}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        <PageHeader brandFont={brandFont} title='Terms and privacy' intro='Last updated February 1, 2025.' />
+        <dl className='mt-8 max-w-2xl divide-y border-y text-sm'>
+          {SUMMARY.map(([title, text]) => (
+            <div key={title} className='grid gap-1 py-3 sm:grid-cols-[220px_1fr] sm:gap-6'>
+              <dt className='font-medium'>{title}</dt>
+              <dd className='text-muted-foreground'>{text}</dd>
+            </div>
+          ))}
+        </dl>
 
         <DocLayout sections={SECTIONS}>
           <h2 id='terms'>Terms and conditions</h2>
