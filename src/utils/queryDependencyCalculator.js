@@ -86,7 +86,7 @@ const QUERY_DEPENDENCIES = {
 /**
  * Calculate which queries need to be executed based on user options
  *
- * @param {Object} options - User options from BannerForm
+ * @param {Object} options - User options from BannerGenerator
  * @param {Array<string>} options.counterOrder - Array of selected counter IDs (e.g., ['badge', 'superbadge', 'certification'])
  * @param {string} options.backgroundKind - Background type ('library', 'upload', 'customUrl', 'monochromatic', 'procedural')
  * @param {boolean} options.displayRankLogo - Show rank logo

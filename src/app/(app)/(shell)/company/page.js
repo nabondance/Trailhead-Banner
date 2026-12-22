@@ -1,6 +1,6 @@
-import CompanyBannerForm from '../../../components/CompanyBannerForm';
-import GenerationCount from '../../../components/GenerationCount';
-import { getGenerationCount } from '../../../utils/bannerCountUtils';
+import CompanyGenerator from '@/components/app/generator/CompanyGenerator';
+import GeneratorPage from '@/components/app/generator/GeneratorPage';
+import { getGenerationCount } from '@/utils/bannerCountUtils';
 
 export const metadata = {
   title: 'Company Banner Generator – Trailhead Banner',
@@ -34,21 +34,11 @@ export const metadata = {
 
 export default async function CompanyPage() {
   return (
-    <div className='container'>
-      <div className='main-content'>
-        <h2>Company Banner Generator</h2>
-        <p>
-          Showcase your team&apos;s Salesforce expertise in one LinkedIn banner. Add your teammates&apos; Trailhead
-          usernames to combine their certifications, superbadges and Agentblazer levels.
-        </p>
-        <GenerationCount
-          table='company_banners'
-          elementId='company-countup-element'
-          fallbackCount={await getGenerationCount('company_banners')}
-          after=' amazing company banners generated and still counting!'
-        />
-        <CompanyBannerForm />
-      </div>
-    </div>
+    <GeneratorPage
+      title="Your team's banner"
+      subtitle='The certifications, superbadges and Agentblazer levels of up to 500 teammates.'
+    >
+      <CompanyGenerator count={await getGenerationCount('company_banners')} />
+    </GeneratorPage>
   );
 }

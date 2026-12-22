@@ -63,7 +63,7 @@ import { BANNER_SIZES } from '../bannerSizes.js';
 
 // Add an entry to BANNER_SIZES (src/banner/bannerSizes.js) for the new banner type, e.g.
 //   myBanner: { width: 1584, height: 396, fit: 'cover', fadeZones: [] },
-// The client forms, crop editor and BackgroundPreview read the same entry, so they stay in sync.
+// The client forms, their previews and the crop editor read the same entry, so they stay in sync.
 // fadeZones: where procedural backgrounds fade so the banner content stays readable.
 const {
   width: CANVAS_WIDTH,

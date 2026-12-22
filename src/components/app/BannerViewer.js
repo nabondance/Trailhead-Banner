@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { BANNER_SIZES } from '@/banner/bannerSizes';
 
 /**
  * A banner at a readable size: full screen on phones, 250px high and swiped sideways; a centered dialog from `sm`.
@@ -13,7 +14,16 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui
  * "Save to Photos". `returnFocus` is a ref to that wrapper: Safari doesn't focus a button that is tapped, so the
  * dialog can't find it on its own when it closes.
  */
-export default function BannerViewer({ open, onOpenChange, src, title, returnFocus, children }) {
+export default function BannerViewer({
+  open,
+  onOpenChange,
+  src,
+  size = BANNER_SIZES.standard,
+  unoptimized,
+  title,
+  returnFocus,
+  children,
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
@@ -33,8 +43,9 @@ export default function BannerViewer({ open, onOpenChange, src, title, returnFoc
           <Image
             src={src}
             alt={title}
-            width={1584}
-            height={396}
+            width={size.width}
+            height={size.height}
+            unoptimized={unoptimized}
             sizes='(max-width: 639px) 1000px, min(1584px, 95vw)'
             loading='eager'
             className='w-full rounded-md max-sm:h-[min(250px,55svh)] max-sm:w-auto max-sm:max-w-none max-sm:rounded-none'

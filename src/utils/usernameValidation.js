@@ -56,17 +56,19 @@ export const validateUsernameFormat = (username) => {
   return { valid: true, state: 'ok', message: 'Username format is valid' };
 };
 
+// `unavailable`: no verdict on the username (Trailhead down, too many checks, no network)
 export const validateUsernameWithApi = async (username) => {
   try {
-    const response = await fetch(`/api/validate-username?username=${username}`);
+    const response = await fetch(`/api/validate-username?username=${encodeURIComponent(username)}`);
     const data = await response.json();
-    return data;
+    return response.status === 429 ? { ...data, unavailable: true } : data;
   } catch (error) {
     console.error('Error validating username:', error);
     return {
       valid: false,
       state: 'invalid',
       message: 'Failed to validate username',
+      unavailable: true,
     };
   }
 };

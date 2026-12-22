@@ -29,14 +29,14 @@ Generates LinkedIn banner images from Trailhead user data (badges, certification
 
 ## Critical Files (Read These First)
 
-| File                                     | Purpose                      |
-| ---------------------------------------- | ---------------------------- |
-| `src/banner/renderers/standardBanner.js` | Standard banner renderer     |
-| `src/banner/api/shared.js`               | Shared API utilities         |
-| `src/utils/graphqlUtils.js`              | Trailhead API integration    |
-| `src/pages/api/banner/standard.js`       | Standard banner API endpoint |
-| `src/data/banners.json`                  | Background image metadata    |
-| `src/components/BannerForm.js`           | Main user interface          |
+| File                                     | Purpose                         |
+| ---------------------------------------- | ------------------------------- |
+| `src/banner/renderers/standardBanner.js` | Standard banner renderer        |
+| `src/banner/api/shared.js`               | Shared API utilities            |
+| `src/utils/graphqlUtils.js`              | Trailhead API integration       |
+| `src/pages/api/banner/standard.js`       | Standard banner API endpoint    |
+| `src/data/banners.json`                  | Background image metadata       |
+| `src/components/app/generator/`          | Generator pages (home, company) |
 
 ## Architecture Patterns
 
@@ -44,7 +44,7 @@ Generates LinkedIn banner images from Trailhead user data (badges, certification
 
 ```mermaid
 graph TB
-    A[User Input] --> B[BannerForm Component]
+    A[User Input] --> B[BannerGenerator Component]
     B --> C[GET /api/validate-username]
     C --> D{Valid?}
     D -->|No| E[Show Error]
@@ -245,7 +245,7 @@ Instead of asking for details, read these directly:
 - Username validation rules → `src/utils/usernameValidation.js`
 - Image validation logic → `src/utils/imageValidation.js`
 - API endpoint patterns → `src/pages/api/*.js`
-- Component structure → `src/components/BannerForm.js`
+- Component structure → `src/components/app/generator/BannerGenerator.js`
 - Background configs → `src/data/banners.json`
 
 ## Working Docs

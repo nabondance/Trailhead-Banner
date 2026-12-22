@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { GitHubMark } from '@/components/app/BrandMarks';
 import ContentPage, { PageHeader } from '@/components/app/ContentPage';
 import DocLayout from '@/components/app/DocLayout';
+import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
 import JsonLd from '@/components/JsonLd';
 import faq from '@/data/faq.json';
 import { breadcrumbJsonLd, faqJsonLd } from '@/utils/seoUtils';
@@ -181,33 +182,11 @@ export default function HowToPage() {
             <div className='flex flex-col gap-8 sm:flex-col-reverse [&_h3]:mt-0'>
               <div>
                 <h3>In the LinkedIn app</h3>
-                <ol>
-                  <li>
-                    Tap your profile photo, then <strong>View profile</strong>.
-                  </li>
-                  <li>
-                    Tap your banner, then <strong>Change</strong>. No banner yet? Tap the camera icon in its place.
-                  </li>
-                  <li>
-                    Pick your new banner from your photos, then tap <strong>Save</strong>.
-                  </li>
-                </ol>
+                <LinkedInAppSteps />
               </div>
               <div>
                 <h3>On a computer</h3>
-                <ol>
-                  <li>
-                    Open{' '}
-                    <a href='https://www.linkedin.com/in/me/' {...ext}>
-                      your LinkedIn profile
-                    </a>
-                    .
-                  </li>
-                  <li>Click the pencil icon on your banner.</li>
-                  <li>
-                    Click <strong>Change photo</strong>, upload your new banner, then <strong>Save</strong>.
-                  </li>
-                </ol>
+                <LinkedInComputerSteps />
               </div>
             </div>
           </section>
