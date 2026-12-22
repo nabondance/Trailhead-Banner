@@ -1,11 +1,7 @@
-import { unstable_cache } from 'next/cache';
 import JsonLd from './JsonLd';
 import bannerBackgrounds from '../data/banners.json';
 import { getBannerCount } from '../utils/bannerCountUtils';
 import { SITE_DESCRIPTION, SITE_URL } from '../utils/seoUtils';
-
-// The pages with the signed-in header render on every request: without this, each one would count the banners
-const getCachedBannerCount = unstable_cache(getBannerCount, ['site-json-ld-banner-count'], { revalidate: 3600 });
 
 const author = {
   '@type': 'Person',
@@ -65,5 +61,5 @@ const buildJsonLd = (bannerCount) => ({
 
 /** Structured data of the whole site (website, app, author), rendered by both root layouts. */
 export default async function SiteJsonLd() {
-  return <JsonLd data={buildJsonLd(await getCachedBannerCount())} />;
+  return <JsonLd data={buildJsonLd(await getBannerCount())} />;
 }

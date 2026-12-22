@@ -1,21 +1,14 @@
 import { cache } from 'react';
+import { unstable_cache } from 'next/cache';
 import { supabase } from './supabaseUtils';
 import { fetchGenerationCount } from './generationCountUtils';
 
 const COUNT_TIMEOUT_MS = 5000;
 
-/**
- * Server-side generation total for a table, deduplicated per render with React cache.
- * Used for crawler-facing surfaces (metadata, JSON-LD, llms.txt) and as the deploy-time
- * fallback of the visible GenerationCount counter.
- * @param {string} table - 'banners', 'rewinds' or 'company_banners'
- * @param {number} [year] - count only that Rewind edition (rewinds only)
- * @returns {Promise<number|null>} null when the count can't be fetched
- */
-export const getGenerationCount = cache(async (table, year) => {
+const fetchCount = async (table, year) => {
   if (!supabase) return null;
   try {
-    // Called during static builds: a hung request must not stall the deploy
+    // Called during static builds too: a hung request must not stall the deploy
     const { count, error } = await fetchGenerationCount(supabase, table, {
       signal: AbortSignal.timeout(COUNT_TIMEOUT_MS),
       year,
@@ -26,7 +19,16 @@ export const getGenerationCount = cache(async (table, year) => {
     console.error(`Error fetching ${table} count:`, error);
     return null;
   }
-});
+};
+
+/**
+ * Server-side generation total for a table: metadata, JSON-LD, llms.txt, and the first value of the visible
+ * counter (CountLine). Kept for 5 minutes, because the redesigned pages render on every request.
+ * @param {string} table - 'banners', 'rewinds' or 'company_banners'
+ * @param {number} [year] - count only that Rewind edition (rewinds only)
+ * @returns {Promise<number|null>} null when the count can't be fetched
+ */
+export const getGenerationCount = cache(unstable_cache(fetchCount, ['generation-count'], { revalidate: 300 }));
 
 /**
  * Server-side total of generated banners.
