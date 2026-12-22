@@ -65,11 +65,12 @@ function StarButton({ stars }) {
   );
 }
 
-export default async function SiteFooter() {
+// `dots={false}` for a page that draws its own dots behind the footer (the 404)
+export default async function SiteFooter({ dots = true }) {
   const stars = await getStars();
   return (
     <footer className='relative isolate border-t'>
-      <FooterDots content={1024} />
+      {dots && <FooterDots content={1024} />}
       <div
         data-dots-avoid
         className='mx-auto grid max-w-5xl grid-cols-2 gap-8 px-4 pt-10 pb-8 text-sm sm:pt-14 md:grid-cols-4'
