@@ -5,9 +5,8 @@ import '../../styles/globals.css';
 
 import TrailheadBannerHeader from '../../components/TrailheadBannerHeader';
 import TrailheadBannerFooter from '../../components/TrailheadBannerFooter';
-import JsonLd from '../../components/JsonLd';
-import bannerBackgrounds from '../../data/banners.json';
-import { getBannerCount } from '../../utils/bannerCountUtils';
+import SiteJsonLd from '../../components/SiteJsonLd';
+import { SITE_DESCRIPTION, SITE_URL, siteCredits } from '../../utils/seoUtils';
 
 import ThemeProvider from '../../components/ThemeProvider';
 
@@ -24,9 +23,6 @@ const inter = Inter({
   preload: false,
 });
 
-const siteUrl = 'https://thb.nabondance.me';
-const siteDescription =
-  'Free, open-source LinkedIn banner generator for Salesforce Trailblazers: turn your Trailhead badges, certifications and rank into a 1584×396 banner.';
 const ogImage = {
   url: '/og-image.png',
   width: 1200,
@@ -35,16 +31,14 @@ const ogImage = {
 };
 
 export const metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: 'Trailhead Banner',
-  description: siteDescription,
-  keywords: 'Trailhead, LinkedIn, Banner, Header, Generator, Salesforce, Trailblazer, open-source',
-  authors: [{ name: 'nabondance', url: 'https://nabondance.me' }],
-  publisher: 'nabondance',
+  description: SITE_DESCRIPTION,
+  ...siteCredits,
   openGraph: {
     title: 'Trailhead Banner',
-    description: siteDescription,
-    url: siteUrl,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
     siteName: 'Trailhead Banner',
     type: 'website',
     locale: 'en_US',
@@ -53,7 +47,7 @@ export const metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Trailhead Banner',
-    description: siteDescription,
+    description: SITE_DESCRIPTION,
     images: ['/og-image.png'],
   },
   icons: {
@@ -70,68 +64,11 @@ export const metadata = {
   },
 };
 
-const author = {
-  '@type': 'Person',
-  '@id': 'https://nabondance.me/#person',
-  name: 'nabondance',
-  url: 'https://nabondance.me',
-  sameAs: ['https://github.com/nabondance'],
-};
-
-const buildJsonLd = (bannerCount) => ({
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      '@id': `${siteUrl}/#website`,
-      name: 'Trailhead Banner',
-      alternateName: 'THB',
-      url: siteUrl,
-      description: siteDescription,
-      inLanguage: 'en',
-      publisher: { '@id': author['@id'] },
-    },
-    {
-      '@type': 'WebApplication',
-      '@id': `${siteUrl}/#app`,
-      name: 'Trailhead Banner',
-      url: siteUrl,
-      description: siteDescription,
-      applicationCategory: 'DesignApplication',
-      operatingSystem: 'Web',
-      isAccessibleForFree: true,
-      image: `${siteUrl}/og-image.png`,
-      screenshot: `${siteUrl}/og-image.png`,
-      featureList: [
-        'Generate a 1584×396 LinkedIn banner from a Trailhead username',
-        'Trailblazer rank, badge, superbadge and certification counters',
-        'Salesforce and Accredited Professional certification logos',
-        'Superbadges, Agentblazer rank and Salesforce MVP ribbon',
-        `${bannerBackgrounds.length} built-in backgrounds, custom image URL or upload`,
-        "Trailhead Rewind: a 3D snow globe of the year's Trailhead achievements, to share as an image or video",
-      ],
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-      author: { '@id': author['@id'] },
-      sameAs: ['https://github.com/nabondance/trailhead-banner'],
-      ...(bannerCount > 0 && {
-        interactionStatistic: {
-          '@type': 'InteractionCounter',
-          interactionType: 'https://schema.org/CreateAction',
-          userInteractionCount: bannerCount,
-          description: 'LinkedIn banners generated',
-        },
-      }),
-    },
-    author,
-  ],
-});
-
-export default async function RootLayout({ children }) {
-  const jsonLd = buildJsonLd(await getBannerCount());
+export default function RootLayout({ children }) {
   return (
     <html lang='en' suppressHydrationWarning>
       <head>
-        <JsonLd data={jsonLd} />
+        <SiteJsonLd />
         <link rel='icon' href='/favicon.ico' sizes='32x32' />
         <link rel='icon' href='/favicon-16x16.png' sizes='16x16' type='image/png' />
         <link rel='icon' href='/favicon-32x32.png' sizes='32x32' type='image/png' />
