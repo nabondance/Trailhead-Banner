@@ -1,4 +1,13 @@
 export const SITE_URL = 'https://thb.nabondance.me';
+export const SITE_DESCRIPTION =
+  'Free, open-source LinkedIn banner generator for Salesforce Trailblazers: turn your Trailhead badges, certifications and rank into a 1584×396 banner.';
+
+/** Metadata every page inherits from its root layout. */
+export const siteCredits = {
+  keywords: 'Trailhead, LinkedIn, Banner, Header, Generator, Salesforce, Trailblazer, open-source',
+  authors: [{ name: 'nabondance', url: 'https://nabondance.me' }],
+  publisher: 'nabondance',
+};
 
 /**
  * Builds a schema.org BreadcrumbList for a first-level page (Home › page).
