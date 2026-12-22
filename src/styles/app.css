@@ -277,6 +277,39 @@
   }
 }
 
+/* Rewind (src/components/app/rewind/RewindFrame.js): a plain pale winter sky in light, a night sky in dark */
+.rewind-season {
+  background: linear-gradient(#eef0fb, #f8f6fb);
+
+  &:is(.dark *) {
+    background:
+      radial-gradient(60% 50% at 80% 10%, rgb(140 30 110 / 35%), transparent 70%),
+      radial-gradient(50% 40% at 10% 30%, rgb(46 158 91 / 20%), transparent 70%), linear-gradient(#150a12, #0d070c);
+  }
+}
+
+.snowflake {
+  background: #9db0d6;
+  animation: snowfall linear infinite;
+
+  &:is(.dark *) {
+    background: #fff;
+  }
+}
+
+@keyframes snowfall {
+  to {
+    transform: translate(var(--drift), 110vh);
+  }
+}
+
+/* The negative delays leave each flake where it would be mid-fall: still snow, not an empty sky */
+@media (prefers-reduced-motion: reduce) {
+  .snowflake {
+    animation-play-state: paused;
+  }
+}
+
 @keyframes section-marker {
   0% {
     opacity: 1;
