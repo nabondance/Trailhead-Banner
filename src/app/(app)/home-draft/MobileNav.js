@@ -43,7 +43,7 @@ function MenuLink({ href, className = 'text-lg', children }) {
     <a
       href={href}
       aria-current={current ? 'page' : undefined}
-      className={`flex h-12 items-center rounded-md px-3 text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground ${className}`}
+      className={`flex h-12 items-center rounded-md px-3 text-muted-foreground hover:text-foreground aria-[current=page]:bg-muted aria-[current=page]:text-foreground ${className}`}
     >
       {children}
     </a>
