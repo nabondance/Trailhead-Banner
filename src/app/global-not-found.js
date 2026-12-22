@@ -1,5 +1,6 @@
 import '../styles/globals.css';
 
+import Script from 'next/script';
 import { Inter } from 'next/font/google';
 import { config } from '@fortawesome/fontawesome-svg-core';
 import '@fortawesome/fontawesome-svg-core/styles.css';
@@ -28,6 +29,14 @@ export const metadata = {
 export default function GlobalNotFound() {
   return (
     <html lang='en' suppressHydrationWarning>
+      <head>
+        {/* Same analytics as the other pages, so visits to broken links still show up */}
+        <Script
+          src='https://cloud.umami.is/script.js'
+          data-website-id='b540d5cc-247f-426e-87ec-0c1258767c22'
+          strategy='afterInteractive'
+        />
+      </head>
       <body className={`${inter.variable} antialiased`}>
         <ThemeProvider>
           <header className='header'>
