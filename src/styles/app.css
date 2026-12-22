@@ -285,3 +285,17 @@
     }
   }
 }
+
+/* White paper up to the edges, whatever the theme. Only for a page that holds a .print-sheet (QR code) */
+@media print {
+  /* The paper margins follow the color scheme, which next-themes sets inline */
+  html:has(.print-sheet) {
+    color-scheme: light !important;
+  }
+
+  body:has(.print-sheet) {
+    min-height: 0;
+    background: #fff;
+    print-color-adjust: exact;
+  }
+}
