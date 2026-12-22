@@ -128,7 +128,7 @@ When creating a new page or editing an existing one, always add or update the `e
 
 > **Important:** page-level `openGraph` replaces (not merges) the layout default — always repeat the `images` array or the OG image will be lost.
 
-See any existing page (e.g. `src/app/(site)/gallery/page.js`) as a reference.
+See any existing page (e.g. `src/app/(app)/(shell)/gallery/page.js`) as a reference.
 
 When **adding** a new page, also update:
 
@@ -143,7 +143,7 @@ When **removing** a page, remove it from both files as well.
 1. Add to `public/assets/background-library/`
 2. Update `src/data/banners.json` with metadata (`src`, `alt`, `credit`), plus `focusY` when the subject isn't centered
    - `focusY` sets the vertical crop on the company banner (0 = keep top, 0.5 = center (default), 1 = keep bottom)
-3. Verify in the Backgrounds section of `/gallery`, and in the company form's Background Preview
+3. Verify in the Backgrounds tab of the gallery (`/gallery#backgrounds`), and in the company form's Background Preview
 
 ### Update Gallery Examples
 
