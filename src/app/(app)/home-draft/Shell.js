@@ -18,9 +18,9 @@ import GeneratorsMenu from './GeneratorsMenu';
 
 export function DraftPanel({ rows }) {
   return (
-    <div className='fixed right-3 bottom-3 z-50 space-y-1 rounded-lg border bg-card p-2 text-xs shadow-lg'>
+    <div className='fixed right-3 bottom-3 z-50 max-w-[calc(100vw-1.5rem)] space-y-1 rounded-lg border bg-card p-2 text-xs shadow-lg'>
       {rows.map(([label, value, set, options]) => (
-        <div key={label} className='flex items-center gap-1'>
+        <div key={label} className='flex flex-wrap items-center gap-1'>
           {label}
           {options.map((o) => (
             <button
@@ -128,7 +128,7 @@ export default function Shell({
     >
       {backdrop}
       <header className={`${brandFont} sticky top-0 z-40 border-b bg-background/85 backdrop-blur`}>
-        <div className={`mx-auto flex h-16 ${width} items-center gap-8 px-4`}>
+        <div className={`mx-auto flex h-16 ${width} items-center gap-8 px-4 max-sm:gap-2`}>
           <a href='/home-draft' className='flex items-center gap-3'>
             <Image
               src='/assets/logos/trailhead-banner-logo.svg'
@@ -137,7 +137,7 @@ export default function Shell({
               height={44}
               className='size-9 drop-shadow-[0_0_8px_var(--brand)] md:size-11'
             />
-            <span className='text-lg md:text-xl'>Trailhead Banner</span>
+            <span className='text-lg whitespace-nowrap md:text-xl'>Trailhead Banner</span>
           </a>
           <nav className='hidden items-center gap-6 text-base md:flex'>
             <GeneratorsMenu className={navLink} />
@@ -180,23 +180,25 @@ export default function Shell({
         {footerDots && <FooterDots color={TINTS.purple} />}
         <div
           data-dots-avoid
-          className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm sm:pt-14 sm:grid-cols-2 md:grid-cols-4'
+          className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm grid-cols-2 sm:pt-14 md:grid-cols-4'
         >
-          <div className='space-y-3'>
+          <div className='space-y-3 max-sm:col-span-2'>
             <div className='flex items-center gap-2'>
               <Image src='/assets/logos/trailhead-banner-logo.svg' alt='' width={28} height={28} />
               <span className={brandFont}>Trailhead Banner</span>
             </div>
-            <p className='text-muted-foreground'>Free and open-source LinkedIn banner generator for Trailblazers.</p>
+            <p className='text-balance text-muted-foreground'>
+              Free and open-source LinkedIn banner generator for Trailblazers.
+            </p>
             <StarButton stars={stars} />
           </div>
           {FOOTER_COLUMNS.map(([title, links]) => (
             <div key={title} className='space-y-2'>
               <div className='font-medium'>{title}</div>
-              <ul className='space-y-1.5 text-muted-foreground'>
+              <ul className='text-muted-foreground sm:space-y-1.5'>
                 {links.map(([label, href]) => (
                   <li key={label}>
-                    <a href={href} className='hover:text-foreground'>
+                    <a href={href} className='hover:text-foreground max-sm:block max-sm:py-2'>
                       {label}
                     </a>
                   </li>

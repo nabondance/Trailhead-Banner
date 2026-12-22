@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Shell, { DraftPanel } from '../home-draft/Shell';
 import CountLine from '../home-draft/CountLine';
+import { USERNAME_FIELD } from '../home-draft/Phone';
 import globe from './globe-still.png';
 
 // Deterministic flakes so server and client render the same snow
@@ -86,7 +87,11 @@ function Entry({ brandFont }) {
           className='mt-6'
         />
         <form className='mt-3 flex max-w-xl flex-col gap-2 sm:flex-row'>
-          <Input placeholder='Trailhead username or profile URL' className='h-11 flex-1 bg-card text-base' />
+          <Input
+            placeholder='Trailhead username or profile URL'
+            className='h-11 bg-card text-base sm:flex-1'
+            {...USERNAME_FIELD}
+          />
           <Button size='lg' className='h-11 px-6 text-base font-semibold'>
             Let it snow <Snowflake />
           </Button>

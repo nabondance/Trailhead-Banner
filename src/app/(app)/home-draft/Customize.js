@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import { GripVertical, Info, Plus, RotateCcw, Upload, X } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
@@ -18,7 +18,7 @@ import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import banners from '@/data/banners.json';
 import COUNTERS from '@/data/counters.json';
 import STAMP_CATEGORIES from '@/data/stampCategories.json';
@@ -122,46 +122,65 @@ const labelOf = (list, value) => list.find((o) => o.value === value)?.label;
 
 function Hint({ children }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        delay={100}
         render={<button type='button' aria-label='More information' />}
-        className='text-muted-foreground hover:text-foreground'
+        className='relative text-muted-foreground after:absolute after:-inset-[15px] hover:text-foreground sm:after:-inset-1'
       >
         <Info className='size-3.5' />
-      </TooltipTrigger>
-      <TooltipContent className='max-w-64'>{children}</TooltipContent>
-    </Tooltip>
+      </PopoverTrigger>
+      <PopoverContent side='top' className='w-64'>
+        {children}
+      </PopoverContent>
+    </Popover>
   );
 }
 
-export function Row({ label, info, children, sub }) {
+export function Row({ label, info, children, sub, htmlFor }) {
+  const As = htmlFor ? 'label' : 'div';
   return (
-    <div className={`flex min-h-9 items-center justify-between gap-4 ${sub ? 'border-l-2 pl-4' : ''}`}>
+    <As
+      htmlFor={htmlFor}
+      className={`flex min-h-9 items-center justify-between gap-4 max-sm:min-h-11 ${sub ? 'border-l-2 pl-4' : ''}`}
+    >
       <span className='flex items-center gap-1.5 text-sm'>
         {label}
         {info && <Hint>{info}</Hint>}
       </span>
       {children}
-    </div>
+    </As>
   );
 }
 
 export function SwitchRow({ label, info, checked, onChange, sub }) {
+  const id = useId();
   return (
-    <Row label={label} info={info} sub={sub}>
-      <Switch checked={checked} onCheckedChange={onChange} />
+    <Row htmlFor={id} label={label} info={info} sub={sub}>
+      <Switch id={id} checked={checked} onCheckedChange={onChange} />
     </Row>
   );
 }
 
-export function Seg({ value, onChange, options }) {
+// wrap: on phones the choices become separate pills on two lines instead of one wide bar
+export function Seg({ value, onChange, options, wrap }) {
   return (
-    <ToggleGroup value={[value]} onValueChange={(v) => v[0] && onChange(v[0])} variant='outline' size='sm' spacing={0}>
+    <ToggleGroup
+      value={[value]}
+      onValueChange={(v) => v[0] && onChange(v[0])}
+      variant='outline'
+      size='sm'
+      spacing={0}
+      className={wrap ? 'max-sm:max-w-64 max-sm:flex-wrap max-sm:gap-2' : ''}
+    >
       {options.map((o) => (
         <ToggleGroupItem
           key={o.value}
           value={o.value}
-          className='px-3 data-pressed:bg-primary/10 data-pressed:font-medium data-pressed:text-primary'
+          className={`px-3 max-sm:h-10 data-pressed:bg-primary/10 data-pressed:font-medium data-pressed:text-primary ${
+            wrap ? 'max-sm:rounded-lg! max-sm:border-l!' : ''
+          }`}
         >
           {o.label}
         </ToggleGroupItem>
@@ -173,7 +192,7 @@ export function Seg({ value, onChange, options }) {
 function Pick({ value, onChange, options, className }) {
   return (
     <Select value={value} onValueChange={onChange} items={options}>
-      <SelectTrigger className={className ?? 'w-40'}>
+      <SelectTrigger className={`max-sm:h-10! ${className ?? 'w-40'}`}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -195,7 +214,7 @@ function NumberField({ value, onChange, placeholder }) {
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className='h-8 w-24 bg-card'
+      className='h-8 w-24 bg-card max-sm:h-10'
     />
   );
 }
@@ -208,7 +227,7 @@ function SortableRow({ item, index, onRemove }) {
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`flex items-center gap-2 rounded-md border bg-card px-2 py-1.5 text-sm ${
+      className={`flex items-center gap-2 rounded-md border bg-card px-2 py-1.5 text-sm max-sm:gap-0 max-sm:p-0 ${
         isDragging ? 'relative z-10 border-primary shadow-lg' : ''
       }`}
     >
@@ -216,19 +235,19 @@ function SortableRow({ item, index, onRemove }) {
         ref={setActivatorNodeRef}
         type='button'
         aria-label={`Reorder ${item.label}`}
-        className='cursor-grab touch-none rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing'
+        className='cursor-grab touch-none rounded p-1 text-muted-foreground hover:text-foreground active:cursor-grabbing max-sm:p-3.5'
         {...attributes}
         {...listeners}
       >
         <GripVertical className='size-4' />
       </button>
       <span className='w-4 text-center text-xs text-muted-foreground tabular-nums'>{index + 1}</span>
-      <span className='flex-1'>{item.label}</span>
+      <span className='flex-1 max-sm:pl-2'>{item.label}</span>
       <button
         type='button'
         aria-label={`Remove ${item.label}`}
         onClick={onRemove}
-        className='rounded p-1 text-muted-foreground hover:text-foreground'
+        className='rounded p-1 text-muted-foreground hover:text-foreground max-sm:p-[15px]'
       >
         <X className='size-3.5' />
       </button>
@@ -268,14 +287,14 @@ function ItemPicker({ selected, onChange, config, max, noun = 'counter' }) {
         {selected.length}/{max} {noun}s. Drag to reorder: the banner follows this order.
       </p>
       {available.length > 0 && (
-        <div className='flex flex-wrap gap-1.5'>
+        <div className='flex flex-wrap gap-1.5 max-sm:gap-2'>
           {available.map((c) => (
             <button
               key={c.id}
               type='button'
               disabled={selected.length >= max}
               onClick={() => onChange([...selected, c])}
-              className='flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs hover:border-primary disabled:opacity-40'
+              className='relative flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs hover:border-primary disabled:opacity-40 max-sm:h-9 max-sm:px-3 max-sm:text-sm max-sm:after:absolute max-sm:after:-inset-y-[5px] max-sm:after:inset-x-0'
             >
               <Plus className='size-3' /> {c.label}
             </button>
@@ -286,11 +305,18 @@ function ItemPicker({ selected, onChange, config, max, noun = 'counter' }) {
   );
 }
 
-function BackgroundSection({ o, set }) {
+// Phones: a = rows swiping sideways, b = 2 columns all shown, c = the desktop scrolling box with 2 columns
+const LIBRARY_LAYOUT = {
+  a: 'max-sm:max-h-none max-sm:auto-cols-[max(43%,132px)] max-sm:grid-flow-col max-sm:grid-cols-none max-sm:grid-rows-3 max-sm:snap-x max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-1 max-sm:pb-3 max-sm:*:snap-start max-sm:*:scroll-ml-1',
+  b: 'max-sm:max-h-none max-sm:grid-cols-2',
+  c: 'max-sm:grid-cols-2',
+};
+
+function BackgroundSection({ o, set, library = 'a' }) {
   const current = banners.find((b) => b.src === o.backgroundLibraryUrl);
   return (
     <div className='space-y-4'>
-      <Seg value={o.backgroundKind} onChange={(v) => set({ backgroundKind: v })} options={KINDS} />
+      <Seg value={o.backgroundKind} onChange={(v) => set({ backgroundKind: v })} options={KINDS} wrap />
       {o.backgroundKind === 'library' && (
         <>
           <Image
@@ -300,7 +326,9 @@ function BackgroundSection({ o, set }) {
             height={396}
             className='aspect-[4/1] w-full rounded-md border object-cover'
           />
-          <div className='grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4'>
+          <div
+            className={`grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 ${LIBRARY_LAYOUT[library]}`}
+          >
             {banners.map((b) => (
               <button
                 key={b.src}
@@ -622,7 +650,8 @@ const SECTIONS = [
 
 // Switching tabs or options must never change the panel height: a shorter page makes the browser
 // pull the scroll back and the whole block jumps. All panels stay mounted in one grid cell (height =
-// tallest panel), and the height only grows while the panel is open.
+// tallest panel), and the height only grows while the panel is open. Phones are the exception: the panel
+// follows the open tab, whose empty space would otherwise fill a screen.
 function StablePanels({ children }) {
   const ref = useRef(null);
   const [minHeight, setMinHeight] = useState(0);
@@ -637,14 +666,25 @@ function StablePanels({ children }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} className='grid' style={{ minHeight }}>
+    <div
+      ref={ref}
+      className='grid grid-cols-[minmax(0,1fr)] sm:min-h-(--tallest)'
+      style={{ '--tallest': `${minHeight}px` }}
+    >
       {children}
     </div>
   );
 }
 
-// extra: [{ id, title, Body, after }] tabs inserted after the section `after`
-export default function Customize({ variant, extra = [] }) {
+// Phones: a = 3 tabs per row, b = accordion with the current values, c = one row that scrolls sideways
+const TABS_LAYOUT = {
+  a: 'max-sm:grid max-sm:h-auto! max-sm:grid-cols-3 max-sm:*:h-11 max-sm:*:px-1 max-[374px]:*:text-[13px]',
+  b: 'max-sm:hidden',
+  c: 'max-sm:h-13! max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:*:h-11 max-sm:*:flex-none max-sm:*:px-3',
+};
+
+// extra: [{ id, title, Body, after }] tabs inserted after the section `after`; action: the button at the foot
+export default function Customize({ variant, extra = [], action, phoneTabs = 'a', library }) {
   const sections = SECTIONS.flatMap((sec) => [sec, ...extra.filter((e) => e.after === sec.id)]);
   const [o, setO] = useState(DEFAULTS);
   const [preset, setPreset] = useState('Classic');
@@ -660,9 +700,9 @@ export default function Customize({ variant, extra = [] }) {
     <button
       type='button'
       onClick={() => applyPreset(PRESETS[0])}
-      className='flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground'
+      className='flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground max-sm:min-h-11 max-sm:text-sm'
     >
-      <RotateCcw className='size-3' /> Reset to defaults
+      <RotateCcw className='size-3' /> Reset <span className='max-sm:hidden'>to defaults</span>
     </button>
   );
 
@@ -717,26 +757,48 @@ export default function Customize({ variant, extra = [] }) {
       )}
       {variant === 'c' && (
         <Tabs defaultValue='background'>
-          <TabsList className='w-full flex-wrap'>
+          <TabsList className={`w-full flex-wrap ${TABS_LAYOUT[phoneTabs]}`}>
             {sections.map((s) => (
               <TabsTrigger key={s.id} value={s.id}>
                 {s.title}
               </TabsTrigger>
             ))}
           </TabsList>
-          <StablePanels>
-            {sections.map((s) => (
-              <TabsContent
-                key={s.id}
-                value={s.id}
-                keepMounted
-                className='col-start-1 row-start-1 pt-4 [&[hidden]]:invisible [&[hidden]]:block'
-              >
-                <s.Body o={o} set={set} />
-              </TabsContent>
-            ))}
-          </StablePanels>
-          <div className='mt-4 flex justify-end'>{reset}</div>
+          {phoneTabs === 'b' && (
+            <Accordion className='sm:hidden'>
+              {sections.map((s) => (
+                <AccordionItem key={s.id} value={s.id}>
+                  <AccordionTrigger className='items-center gap-3'>
+                    <span className='flex min-w-0 flex-col'>
+                      <span>{s.title}</span>
+                      <span className='truncate text-xs font-normal text-muted-foreground'>{s.summary(o)}</span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <s.Body o={o} set={set} library={library} />
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          )}
+          <div className={phoneTabs === 'b' ? 'max-sm:hidden' : ''}>
+            <StablePanels>
+              {sections.map((s) => (
+                <TabsContent
+                  key={s.id}
+                  value={s.id}
+                  keepMounted
+                  className='col-start-1 row-start-1 pt-4 sm:[&[hidden]]:invisible sm:[&[hidden]]:block'
+                >
+                  <s.Body o={o} set={set} library={library} />
+                </TabsContent>
+              ))}
+            </StablePanels>
+          </div>
+          <div className='mt-4 flex items-center justify-end gap-3 max-sm:justify-between'>
+            {reset}
+            {action}
+          </div>
         </Tabs>
       )}
     </div>

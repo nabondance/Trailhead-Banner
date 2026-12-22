@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTheme } from 'next-themes';
-import { ChevronDown, Copy, Download, Heart, Moon, SlidersHorizontal, Star, Sun } from 'lucide-react';
+import { ChevronDown, Download, Heart, Moon, SlidersHorizontal, Star, Sun } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,17 +32,20 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import BannerReveal from '@/components/BannerReveal';
 import { MobileHeaderActions, MobileSubnav } from './MobileNav';
+import { SaveButtons, USERNAME_FIELD, useScrollOnPhone, ZoomOnPhone } from './Phone';
 import { TOPO } from './topo';
 import { TOPO_PEAKS, TOPO_SIDES, TOPO_WAVES } from './topo2';
 
-function Result({ variant, extra }) {
+const BANNER = '/assets/examples/default.webp';
+
+function Result({ variant, extra, save }) {
   const [tutorial, setTutorial] = useState(variant === 'a');
   return (
     <section className='mt-10'>
-      <div>
+      <ZoomOnPhone src={BANNER} title='Your LinkedIn banner'>
         <BannerReveal>
           <Image
-            src='/assets/examples/default.webp'
+            src={BANNER}
             alt='Generated banner'
             width={1584}
             height={396}
@@ -50,7 +53,7 @@ function Result({ variant, extra }) {
             priority
           />
         </BannerReveal>
-      </div>
+      </ZoomOnPhone>
       {variant === 'a' ? (
         <div className='mt-4 flex justify-center'>
           <Button>
@@ -58,21 +61,15 @@ function Result({ variant, extra }) {
           </Button>
         </div>
       ) : (
-        <div className='mt-4 flex flex-wrap items-center gap-3'>
-          <Button size='lg' className='h-11 px-6 text-base font-semibold'>
-            <Download /> Download
-          </Button>
-          <Button variant='outline' size='lg' className='h-11'>
-            <Copy /> Copy
-          </Button>
+        <SaveButtons src={BANNER} fileName='trailhead-banner-nabondance.png' mode={save}>
           <button
             type='button'
             onClick={() => setTutorial(!tutorial)}
-            className='ml-auto text-sm text-primary underline underline-offset-4'
+            className='ml-auto text-sm text-primary underline underline-offset-4 max-sm:min-h-11'
           >
             How to set it on LinkedIn
           </button>
-        </div>
+        </SaveButtons>
       )}
       {extra}
       {tutorial && (
@@ -137,7 +134,7 @@ function Sponsors() {
                 href={s.url}
                 target='_blank'
                 rel='noopener noreferrer'
-                className='flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm'
+                className='flex items-center gap-2 rounded-full border py-1 pr-3 pl-1 text-sm max-sm:min-h-11 max-sm:pr-4 max-sm:pl-2.5'
               >
                 <Image src={s.image} alt='' width={24} height={24} className='rounded-full' unoptimized /> {s.name}
               </a>
@@ -146,7 +143,7 @@ function Sponsors() {
               href='https://github.com/sponsors/nabondance'
               target='_blank'
               rel='noopener noreferrer'
-              className='flex items-center gap-1.5 rounded-full border border-dashed py-1 pr-3 pl-2 text-sm text-muted-foreground hover:border-primary hover:text-foreground'
+              className='flex items-center gap-1.5 rounded-full border border-dashed py-1 pr-3 pl-2 text-sm max-sm:min-h-11 max-sm:px-4 text-muted-foreground hover:border-primary hover:text-foreground'
             >
               <Heart className='size-3.5' /> Your name here
             </a>
@@ -180,7 +177,7 @@ export function StarButton({ stars }) {
       rel='noopener noreferrer'
       className='group inline-flex items-stretch overflow-hidden rounded-full border bg-card text-sm shadow-xs transition hover:-translate-y-px hover:border-[var(--tint)] hover:shadow-md'
     >
-      <span className='flex items-center gap-2 py-1.5 pr-3 pl-3'>
+      <span className='flex items-center gap-2 py-1.5 pr-3 pl-3 max-sm:min-h-11'>
         <GitHubMark className='size-4' />
         <span className='font-medium'>Star on GitHub</span>
       </span>
@@ -537,15 +534,42 @@ function DraftSwitcher({
   setAnn,
   annType,
   setAnnType,
+  phone,
 }) {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
+  const [older, setOlder] = useState(false);
   const pill = (active) => `rounded px-2 py-0.5 ${active ? 'bg-primary text-primary-foreground' : 'bg-muted'}`;
   return (
-    <div className='fixed right-3 bottom-3 z-50 space-y-1 rounded-lg border bg-card p-2 text-xs shadow-lg'>
-      <button type='button' onClick={() => setOpen(!open)} className='block w-full text-right text-muted-foreground'>
+    <div className='fixed right-3 bottom-3 z-50 max-h-[70svh] max-w-[calc(100vw-1.5rem)] space-y-1 overflow-y-auto rounded-lg border bg-card p-2 text-xs shadow-lg'>
+      <button
+        type='button'
+        onClick={() => setOpen(!open)}
+        className='block w-full px-1 py-1.5 text-right text-muted-foreground'
+      >
         {open ? 'hide' : 'draft options'}
       </button>
+      {open &&
+        phone.map(([label, value, set]) => (
+          <div key={label} className='flex items-center justify-end gap-1.5'>
+            {label}
+            {['a', 'b', 'c'].map((v) => (
+              <button
+                key={v}
+                type='button'
+                className={`${pill(value === v)} max-sm:h-9 max-sm:w-10`}
+                onClick={() => set(v)}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        ))}
       {open && (
+        <button type='button' onClick={() => setOlder(!older)} className='block w-full px-1 py-1.5 text-right'>
+          {older ? 'hide decided options' : 'decided options'}
+        </button>
+      )}
+      {open && older && (
         <>
           {[
             ['Light bg', lbg, setLbg, ['white', 'cool']],
@@ -559,7 +583,7 @@ function DraftSwitcher({
             ['Announce', ann, setAnn, ['none', 'bar', 'chip', 'card']],
             ['Ann. type', annType, setAnnType, Object.keys(ANNOUNCEMENTS)],
           ].map(([label, value, set, options]) => (
-            <div key={label} className='flex items-center gap-1'>
+            <div key={label} className='flex flex-wrap items-center gap-1'>
               {label}
               {options.map((o) => (
                 <button key={o} type='button' className={pill(value === o)} onClick={() => set(o)}>
@@ -610,10 +634,14 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
   const [ann, setAnn] = useState('chip');
   const [annType, setAnnType] = useState('rewind');
   const [annOpen, setAnnOpen] = useState(true);
+  const [save, setSave] = useState('a');
+  const [phoneTabs, setPhoneTabs] = useState('a');
+  const [library, setLibrary] = useState('a');
   useEffect(() => setAnnOpen(true), [ann, annType]);
   const a = ANNOUNCEMENTS[annType];
   const [run, setRun] = useState(null);
   const loading = st === 'loading' || run !== null;
+  const resultRef = useScrollOnPhone(loading);
 
   return (
     <div
@@ -621,7 +649,7 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
       style={{ fontFamily: FONTS[font] }}
     >
       <header className={`${brandFont} sticky top-0 z-40 border-b bg-background/85 backdrop-blur`}>
-        <div className='mx-auto flex h-16 max-w-7xl items-center gap-8 px-4'>
+        <div className='mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 max-sm:gap-2'>
           <Link href='/home-draft' className='flex items-center gap-3'>
             <Image
               src='/assets/logos/trailhead-banner-logo.svg'
@@ -630,7 +658,7 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
               height={44}
               className='size-9 drop-shadow-[0_0_8px_var(--brand)] md:size-11'
             />
-            <span className='text-lg md:text-xl'>Trailhead Banner</span>
+            <span className='text-lg whitespace-nowrap md:text-xl'>Trailhead Banner</span>
           </Link>
           <nav className='hidden items-center gap-6 text-base md:flex'>
             <GeneratorsMenu className='text-foreground decoration-brand decoration-2 underline-offset-8 hover:underline' />
@@ -679,7 +707,9 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
           {ann === 'card' && annOpen && <AnnouncementCard a={a} onClose={() => setAnnOpen(false)} />}
           <h1
             className={
-              pep === 'on' ? `${brandFont} ${MTITLE[mtitle]} sm:text-5xl` : 'text-4xl font-bold tracking-tight'
+              pep === 'on'
+                ? `${brandFont} ${MTITLE[mtitle]} text-balance sm:text-5xl`
+                : 'text-4xl font-bold tracking-tight'
             }
           >
             Generate your LinkedIn banner
@@ -697,6 +727,7 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
           )}
 
           <form
+            id='banner-form'
             className='mx-auto mt-3 flex max-w-xl flex-col gap-2 sm:flex-row'
             onSubmit={(e) => {
               e.preventDefault();
@@ -715,6 +746,7 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
                 key={st}
                 className={`h-11 bg-card pr-10 text-base text-card-foreground ${FIELD_STATES[st]?.border ?? ''}`}
                 placeholder='Trailhead username or profile URL'
+                {...USERNAME_FIELD}
                 defaultValue={st === 'none' ? '' : st === 'invalid' ? 'nabondanse' : 'nabondance'}
                 aria-invalid={st === 'invalid' || undefined}
               />
@@ -734,22 +766,41 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
           <button
             type='button'
             onClick={() => setCustomize(!customize)}
-            className='mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground'
+            className='mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground max-sm:mt-1 max-sm:min-h-11'
           >
             <SlidersHorizontal className='size-4' /> Customize your banner{' '}
             <ChevronDown className={`size-4 transition ${customize ? 'rotate-180' : ''}`} />
           </button>
-          {customize && <Customize variant={q5} />}
-
-          {loading && <Loading fading={run === 'fading'} />}
-          {st === 'error' && <GenError />}
-          {(generated || st === 'warnings' || st === 'maint') && !loading && st !== 'error' && (
-            <Result
-              key={q6}
-              variant={q6}
-              extra={st === 'warnings' ? <Warnings /> : st === 'maint' ? <Maintenance /> : null}
+          {customize && (
+            <Customize
+              variant={q5}
+              phoneTabs={phoneTabs}
+              library={library}
+              action={
+                <Button
+                  type='submit'
+                  form='banner-form'
+                  size='lg'
+                  className='h-11 px-5 text-base font-semibold sm:hidden'
+                >
+                  Generate banner
+                </Button>
+              }
             />
           )}
+
+          <div ref={resultRef} className='scroll-mt-20'>
+            {loading && <Loading fading={run === 'fading'} />}
+            {st === 'error' && <GenError />}
+            {(generated || st === 'warnings' || st === 'maint') && !loading && st !== 'error' && (
+              <Result
+                key={q6}
+                variant={q6}
+                save={save}
+                extra={st === 'warnings' ? <Warnings /> : st === 'maint' ? <Maintenance /> : null}
+              />
+            )}
+          </div>
         </main>
 
         <Sponsors />
@@ -759,14 +810,16 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
         {DOT_MODES.includes(deco) && <FooterDots color={TINTS[tint]} />}
         <div
           data-dots-avoid
-          className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm sm:pt-14 sm:grid-cols-2 md:grid-cols-4'
+          className='mx-auto grid max-w-5xl gap-8 px-4 pt-10 pb-8 text-sm grid-cols-2 sm:pt-14 md:grid-cols-4'
         >
-          <div className='space-y-3'>
+          <div className='space-y-3 max-sm:col-span-2'>
             <div className='flex items-center gap-2'>
               <Image src='/assets/logos/trailhead-banner-logo.svg' alt='' width={28} height={28} />
               <span className={brandFont}>Trailhead Banner</span>
             </div>
-            <p className='text-muted-foreground'>Free and open-source LinkedIn banner generator for Trailblazers.</p>
+            <p className='text-balance text-muted-foreground'>
+              Free and open-source LinkedIn banner generator for Trailblazers.
+            </p>
             <StarButton stars={stars} />
           </div>
           {[
@@ -799,10 +852,10 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
           ].map(([title, links]) => (
             <div key={title} className='space-y-2'>
               <div className='font-medium'>{title}</div>
-              <ul className='space-y-1.5 text-muted-foreground'>
+              <ul className='text-muted-foreground sm:space-y-1.5'>
                 {links.map(([label, href]) => (
                   <li key={label}>
-                    <a href={href} className='hover:text-foreground'>
+                    <a href={href} className='hover:text-foreground max-sm:block max-sm:py-2'>
                       {label}
                     </a>
                   </li>
@@ -849,6 +902,11 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
         setAnn={setAnn}
         annType={annType}
         setAnnType={setAnnType}
+        phone={[
+          ['2. Save button', save, setSave],
+          ['3. Customize tabs', phoneTabs, setPhoneTabs],
+          ['6. Backgrounds', library, setLibrary],
+        ]}
       />
     </div>
   );

@@ -185,12 +185,14 @@ export const ANNOUNCEMENTS = {
     tone: 'info',
     label: 'New',
     text: 'Trailhead Rewind 2026 is here: your year on Trailhead, in a snow globe.',
+    short: 'Rewind 2026 is here',
     link: ['See your Rewind', '/rewind'],
   },
   outage: {
     tone: 'warning',
     label: 'Heads up',
     text: 'Trailhead is having issues right now. Some banners may fail to generate.',
+    short: 'Trailhead is having issues',
   },
 };
 
@@ -216,7 +218,7 @@ export function AnnouncementBar({ a, onClose }) {
           type='button'
           aria-label='Dismiss'
           onClick={onClose}
-          className='text-muted-foreground hover:text-foreground'
+          className='relative text-muted-foreground after:absolute after:-inset-3.5 hover:text-foreground'
         >
           <X className='size-4' />
         </button>
@@ -231,7 +233,7 @@ export function AnnouncementChip({ a }) {
   return (
     <Wrapper
       href={a.link?.[1]}
-      className='mx-auto mb-6 inline-flex max-w-full items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 text-left text-sm shadow-xs hover:border-primary'
+      className='relative mx-auto mb-6 inline-flex max-w-full items-center gap-2 rounded-full border bg-card py-1 pr-3 pl-1 text-left text-sm shadow-xs after:absolute after:-inset-y-2 after:inset-x-0 hover:border-primary'
     >
       <span
         className={`flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${
@@ -241,7 +243,8 @@ export function AnnouncementChip({ a }) {
         {a.tone === 'warning' && <Icon className='size-3' />}
         {a.label}
       </span>
-      <span className='truncate'>{a.text}</span>
+      <span className='truncate max-sm:hidden'>{a.text}</span>
+      <span className='sm:hidden'>{a.short}</span>
       {a.link && <ArrowRight className='size-4 shrink-0 text-muted-foreground' />}
     </Wrapper>
   );
@@ -265,7 +268,7 @@ export function AnnouncementCard({ a, onClose }) {
             type='button'
             aria-label='Dismiss'
             onClick={onClose}
-            className='self-start text-muted-foreground hover:text-foreground'
+            className='relative self-start text-muted-foreground after:absolute after:-inset-3.5 hover:text-foreground'
           >
             <X className='size-4' />
           </button>

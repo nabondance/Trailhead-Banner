@@ -4,12 +4,12 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { ArrowDown, ArrowRight, Heart, Maximize2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import banners from '@/data/banners.json';
 import examples from '@/data/examples.json';
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
 import { PageHeader } from '../home-draft/Content';
+import { BannerViewer } from '../home-draft/Phone';
 import Shell, { DEMO_USER, DraftPanel } from '../home-draft/Shell';
 
 const EXAMPLES = examples.examples.map((e) => ({
@@ -74,7 +74,7 @@ function Card({ src, title, meta, action, onOpen, fav }) {
 const actionLink = (label) => (
   <a
     href='/home-draft'
-    className='flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap underline decoration-primary underline-offset-4'
+    className='flex shrink-0 items-center gap-1 text-sm font-medium whitespace-nowrap underline decoration-primary underline-offset-4 max-sm:min-h-11'
   >
     {label} <ArrowRight className='size-3.5' />
   </a>
@@ -85,7 +85,12 @@ export default function GalleryDraft({ brandFont, stars }) {
   const [tab, setTab] = useState('examples');
   const [filter, setFilter] = useState('all');
   const [favs, setFavs] = useState(new Set([banners[5].src, banners[3].src, banners[30]?.src]));
-  const [open, setOpen] = useState(null);
+  const [viewed, setViewed] = useState(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const view = (item) => {
+    setViewed(item);
+    setViewerOpen(true);
+  };
   const signedIn = user === 'in';
 
   // The tab lives in the URL so /gallery#backgrounds (or #procedural) can be linked
@@ -116,7 +121,7 @@ export default function GalleryDraft({ brandFont, stars }) {
   const bannersGrid = (
     <div className='grid gap-4 md:grid-cols-2'>
       {EXAMPLES.map((e) => (
-        <Card key={e.id} src={e.src} title={e.title} onOpen={() => setOpen(e)} action={actionLink('Use this style')} />
+        <Card key={e.id} src={e.src} title={e.title} onOpen={() => view(e)} action={actionLink('Use this style')} />
       ))}
     </div>
   );
@@ -138,7 +143,7 @@ export default function GalleryDraft({ brandFont, stars }) {
             src={b.src}
             title={b.alt}
             meta={b.credit && `Credit: ${b.credit}`}
-            onOpen={() => setOpen({ src: b.src, title: b.alt })}
+            onOpen={() => view({ src: b.src, title: b.alt })}
             action={actionLink('Use')}
             fav={
               <FavoriteButton signedIn={signedIn} on={signedIn && favs.has(b.src)} toggle={() => toggleFav(b.src)} />
@@ -159,7 +164,7 @@ export default function GalleryDraft({ brandFont, stars }) {
               key={p.id}
               src={`/assets/procedural/${p.id}.webp`}
               title={p.name}
-              onOpen={() => setOpen({ src: `/assets/procedural/${p.id}.webp`, title: p.name })}
+              onOpen={() => view({ src: `/assets/procedural/${p.id}.webp`, title: p.name })}
               action={actionLink('Use')}
             />
           ))}
@@ -218,20 +223,13 @@ export default function GalleryDraft({ brandFont, stars }) {
         <div className='mt-6'>{tab === 'examples' ? bannersGrid : backgroundsGrid}</div>
       </main>
 
-      <Dialog open={!!open} onOpenChange={(v) => !v && setOpen(null)}>
-        <DialogContent className='max-w-[min(1600px,95vw)] p-2 sm:max-w-[min(1600px,95vw)]'>
-          <DialogTitle className='sr-only'>{open?.title}</DialogTitle>
-          {open && (
-            <>
-              <Image src={open.src} alt={open.title} width={1584} height={396} className='w-full rounded-md' />
-              <div className='flex items-center justify-between gap-3 px-2 pb-1 text-sm'>
-                <span>{open.title}</span>
-                {actionLink('Use')}
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <BannerViewer
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        src={viewed?.src}
+        title={viewed?.title}
+        action={actionLink('Use')}
+      />
     </Shell>
   );
 }

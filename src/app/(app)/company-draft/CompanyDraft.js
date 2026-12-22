@@ -7,8 +7,6 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
-  Copy,
-  Download,
   FileSpreadsheet,
   Lock,
   Plus,
@@ -23,6 +21,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import Shell, { DraftPanel } from '../home-draft/Shell';
 import CountLine from '../home-draft/CountLine';
 import Customize, { Row, Seg } from '../home-draft/Customize';
+import { SaveButtons, USERNAME_FIELD, useScrollOnPhone, ZoomOnPhone } from '../home-draft/Phone';
 import companyExample from '../home-draft/company-example.png';
 
 const TEAM = [
@@ -72,6 +71,7 @@ function TeamChips({ filled }) {
         <input
           className='min-w-48 flex-1 bg-transparent px-1 py-1 text-base outline-none placeholder:text-muted-foreground'
           placeholder={filled ? 'Add a teammate…' : 'Type or paste Trailhead usernames'}
+          {...USERNAME_FIELD}
         />
       </div>
     </div>
@@ -133,18 +133,14 @@ function Result({ partial }) {
   const [open, setOpen] = useState(false);
   return (
     <section className='mt-10'>
-      <Image src={companyExample} alt='Team banner' className='w-full rounded-md border' />
-      <div className='mt-4 flex flex-wrap items-center gap-3'>
-        <Button size='lg' className='h-11 px-6 text-base font-semibold'>
-          <Download /> Download
-        </Button>
-        <Button variant='outline' size='lg' className='h-11'>
-          <Copy /> Copy
-        </Button>
+      <ZoomOnPhone src={companyExample} title='Your team banner'>
+        <Image src={companyExample} alt='Team banner' className='w-full rounded-md border' />
+      </ZoomOnPhone>
+      <SaveButtons src={companyExample.src} fileName='company-banner.png'>
         <Button variant='outline' size='lg' className='h-11'>
           <FileSpreadsheet /> Team data (CSV)
         </Button>
-      </div>
+      </SaveButtons>
       {partial && (
         <div className='mt-6 rounded-lg border border-warning/40 bg-warning/5 text-left text-sm'>
           <button type='button' onClick={() => setOpen(!open)} className='flex w-full items-center gap-2 p-3'>
@@ -235,6 +231,12 @@ export default function CompanyDraft({ brandFont, stars }) {
   const [customize, setCustomize] = useState(false);
   const filled = st !== 'empty';
   const Team = { chips: TeamChips, textarea: TeamTextarea, rows: TeamRows }[input];
+  const resultRef = useScrollOnPhone(st === 'loading');
+  const generate = () => {
+    setCustomize(false);
+    setSt('loading');
+    setTimeout(() => setSt('partial'), 3500);
+  };
   const counts = { ok: 6, private: 1, invalid: 1, checking: 1 };
 
   return (
@@ -252,7 +254,7 @@ export default function CompanyDraft({ brandFont, stars }) {
       }
     >
       <main className='mx-auto w-full max-w-3xl px-4 pt-20 text-center'>
-        <h1 className={`${brandFont} text-4xl sm:text-5xl`}>Your team&apos;s banner</h1>
+        <h1 className={`${brandFont} text-4xl text-balance sm:text-5xl`}>Your team&apos;s banner</h1>
         <p className='mt-3 text-lg text-muted-foreground'>
           All your teammates&apos; certifications, superbadges and Agentblazer levels in one LinkedIn banner.
         </p>
@@ -275,11 +277,7 @@ export default function CompanyDraft({ brandFont, stars }) {
           <Button
             size='lg'
             disabled={st === 'loading'}
-            onClick={() => {
-              setCustomize(false);
-              setSt('loading');
-              setTimeout(() => setSt('partial'), 3500);
-            }}
+            onClick={generate}
             className='h-11 w-full text-base font-semibold sm:w-auto sm:px-8'
           >
             {st === 'loading' ? 'Generating…' : 'Generate team banner'}
@@ -288,14 +286,26 @@ export default function CompanyDraft({ brandFont, stars }) {
         <button
           type='button'
           onClick={() => setCustomize(!customize)}
-          className='mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground'
+          className='mt-3 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground max-sm:mt-1 max-sm:min-h-11'
         >
           <SlidersHorizontal className='size-4' /> Customize your banner{' '}
           <ChevronDown className={`size-4 transition ${customize ? 'rotate-180' : ''}`} />
         </button>
-        {customize && <Customize variant='c' extra={EXTRA} />}
-        {st === 'loading' && <Progress />}
-        {(st === 'result' || st === 'partial') && <Result partial={st === 'partial'} />}
+        {customize && (
+          <Customize
+            variant='c'
+            extra={EXTRA}
+            action={
+              <Button size='lg' onClick={generate} className='h-11 px-5 text-base font-semibold sm:hidden'>
+                Generate banner
+              </Button>
+            }
+          />
+        )}
+        <div ref={resultRef} className='scroll-mt-20'>
+          {st === 'loading' && <Progress />}
+          {(st === 'result' || st === 'partial') && <Result partial={st === 'partial'} />}
+        </div>
       </main>
     </Shell>
   );

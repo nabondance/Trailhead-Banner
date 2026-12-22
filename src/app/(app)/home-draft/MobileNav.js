@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
 export function Avatar({ user, size = 'size-8' }) {
   return (
@@ -91,22 +91,32 @@ export function MobileHeaderActions({ variant, brandFont, dark, toggleTheme, the
 
   if (variant === 'a')
     return (
-      <div className='ml-auto flex items-center gap-1 md:hidden'>
+      <div className='-mr-3 ml-auto flex items-center gap-1 md:hidden'>
         {user ? (
-          <a href='/account-draft' aria-label='Account'>
+          <a href='/account-draft' aria-label='Account' className='flex size-11 items-center justify-center'>
             <Avatar user={user} />
           </a>
         ) : (
-          <Button variant='outline' size='sm' nativeButton={false} render={<a href='/login-draft' />}>
+          <Button
+            variant='outline'
+            nativeButton={false}
+            render={<a href='/login-draft' />}
+            className='relative px-3 after:absolute after:-inset-y-[7px] after:inset-x-0'
+          >
             Sign in
           </Button>
         )}
         <Sheet open={open} onOpenChange={setOpen}>
-          <SheetTrigger render={<Button variant='ghost' size='icon' aria-label='Open menu' />}>
+          <SheetTrigger render={<Button variant='ghost' size='icon' aria-label='Open menu' className='size-11' />}>
             <Menu className='size-5' />
           </SheetTrigger>
-          <SheetContent side='right' className='w-80 gap-0 p-4 pt-14'>
+          <SheetContent side='right' showCloseButton={false} className='w-80 gap-0 overflow-y-auto p-4 pt-14'>
             <SheetTitle className='sr-only'>Menu</SheetTitle>
+            <SheetClose
+              render={<Button variant='ghost' aria-label='Close menu' className='absolute top-2.5 right-1 size-11' />}
+            >
+              <X className='size-5' />
+            </SheetClose>
             <MenuLinks brandFont={brandFont} />
             {user && (
               <div className='mt-4 border-t pt-2'>
