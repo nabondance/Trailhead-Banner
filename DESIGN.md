@@ -1,6 +1,6 @@
 # Trailhead Banner design system
 
-The visual rules for the redesigned pages in `src/app/(app)/` (Tailwind v4 + shadcn/ui). The tokens live in `src/styles/app.css`; this file says how to use them. Pages still in `src/app/(site)/` keep the old look until they move.
+The visual rules for the pages in `src/app/(app)/` (Tailwind v4 + shadcn/ui). The tokens live in `src/styles/app.css`; this file says how to use them.
 
 ## 1. Atmosphere
 

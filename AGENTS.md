@@ -14,9 +14,7 @@ pnpm build   # Production build
 
 - **Framework**: Next.js 16 (App Router + Pages API hybrid)
 - **React**: v19
-- **Styling**: two root layouts during the THB 2.0 redesign:
-  - `src/app/(site)/`: current pages, plain CSS (custom classes in `src/styles/globals.css`)
-  - `src/app/(app)/`: redesigned pages, Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`
+- **Styling**: Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`
 - **Canvas**: @napi-rs/canvas (for image generation)
 - **Deployment**: Vercel
 - **Caching**: Upstash Redis (15min TTL for GraphQL, reset on hit up to 30min)
@@ -92,7 +90,7 @@ The Rewind image is the exception: it is drawn by `src/utils/generateRewind.js`,
 
 ```text
 src/
-├── app/              # Next.js App Router pages: (site)/ and (app)/ route groups, each with its own root layout
+├── app/              # Next.js App Router pages: (app)/ holds the root layout, (app)/(shell)/ the pages with the site header and footer
 ├── pages/api/        # API routes (Pages Router)
 ├── banner/           # Banner generation: api/, components/, renderers/, procedural/
 ├── components/       # React components
@@ -236,7 +234,7 @@ THB 2.0 (accounts + redesign) is built on the long-lived `thb2.0` branch and rel
 - Fixes and non-UI work unrelated to 2.0: keep targeting `main`
 - Never rebase `thb2.0`: to bring in `main`, branch from `thb2.0`, merge `main` into it, open the PR into `thb2.0` and merge it with a merge commit (a PR with `main` itself as its head can't pass the branch protection)
 - The production Supabase database is shared: 2.0 schema changes are additive only (new tables, nullable columns)
-- New and redesigned pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Pages with the site header and footer go in `src/app/(app)/(shell)/` and add `<SideDots content={…} />` with their content width; the header, footer, dots and menus live in `src/components/app/`. Content pages use `ContentPage` and `PageHeader` (frame, dots, title), long ones also `DocLayout` ("On this page" and the marker on the linked section). Its root layout is separate so Tailwind's preflight never reaches the `(site)` pages; moving between the two groups is a full page load. Unknown URLs render `src/app/global-not-found.js`
+- New pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Pages with the site header and footer go in `src/app/(app)/(shell)/` and add `<SideDots content={…} />` with their content width; the header, footer, dots and menus live in `src/components/app/`. Content pages use `ContentPage` and `PageHeader` (frame, dots, title), long ones also `DocLayout` ("On this page" and the marker on the linked section). Unknown URLs render `src/app/global-not-found.js`
 
 ## Token-Saving References
 

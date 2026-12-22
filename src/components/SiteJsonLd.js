@@ -59,7 +59,7 @@ const buildJsonLd = (bannerCount) => ({
   ],
 });
 
-/** Structured data of the whole site (website, app, author), rendered by both root layouts. */
+/** Structured data of the whole site (website, app, author), rendered by the root layout. */
 export default async function SiteJsonLd() {
   return <JsonLd data={buildJsonLd(await getBannerCount())} />;
 }

@@ -30,7 +30,6 @@ export const metadata = {
   manifest: '/site.webmanifest',
 };
 
-// Separate root layout from (site): Tailwind's preflight must not reach the pages still styled by globals.css
 export default function AppLayout({ children }) {
   return (
     <html lang='en' className={`${inter.variable} ${anta.variable}`} suppressHydrationWarning>
