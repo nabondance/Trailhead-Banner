@@ -58,9 +58,9 @@
   --destructive: #ff6b6b;
   --border: rgb(255 255 255 / 9%);
   --input: rgb(255 255 255 / 16%);
-  --ring: #8a00c4;
 
-  /* The logo purple is 2.7:1 on ink: purple text and icons use this lighter shade of it */
+  /* The logo purple is 2.7:1 on ink: purple text, icons and the focus ring use this lighter shade of it */
+  --ring: #bf49f0;
   --brand: #bf49f0;
   --logo: #8a00c4;
   --highlight: #ff7a59;

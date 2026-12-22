@@ -21,8 +21,8 @@ A free tool first. The home page is a field, a button and the result, like Have 
 | Secondary text      | `muted-foreground`             | `#4d6175`             | `#9aa6b4`            | Hints, summaries, captions                                  |
 | Action (logo blue)  | `primary`                      | `#009edb`             | `#009edb`            | Buttons, switches, selected states                          |
 | Text on action      | `primary-foreground`           | `#04131d`             | `#04131d`            | Button labels: ink, never white                             |
-| Purple, text        | `brand`                        | `#8a00c4`             | `#bf49f0`            | Purple text and icons: counters, pills, small labels        |
-| Purple, decoration  | `logo`, `ring`                 | `#8a00c4`             | `#8a00c4`            | Dots, logo glow, focus ring, marker highlight               |
+| Purple, text        | `brand`, `ring`                | `#8a00c4`             | `#bf49f0`            | Purple text and icons, the focus ring                       |
+| Purple, decoration  | `logo`                         | `#8a00c4`             | `#8a00c4`            | Dots, logo glow, marker highlight                           |
 | Third color (coral) | `highlight`                    | `#ff7a59`             | `#ff7a59`            | Small accents only: "New" chip, icon tiles, the GitHub star |
 | Rewind accent       | `rewind`                       | `#247b47`             | `#2e9e5b`            | The Rewind page only (the green of the globe's "2026")      |
 | Lines               | `border` / `input`             | `#d6e3ec` / `#c3d5e2` | white 9% / white 16% | Dividers, card and field borders                            |
@@ -35,7 +35,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 - Button labels are ink `#04131d` on the logo blue (6.2:1). White on the logo blue is 3.0:1: don't
 - Blue text on the light page is 2.8:1: links are `foreground` text with a `primary` underline, not blue text
-- Purple text: `text-brand` reads in both themes (6.8:1 in light; the lighter `#bf49f0` in dark, 5:1 on the page, 4.6:1 on cards). The logo purple is 2.7:1 on ink: in dark it is decoration only (`logo`, `ring`)
+- Purple text: `text-brand` reads in both themes (6.8:1 in light; the lighter `#bf49f0` in dark, 5:1 on the page, 4.6:1 on cards). The logo purple is 2.7:1 on ink: in dark it is decoration only (`logo`); the focus ring takes the lighter shade (3:1 at least for focus indicators)
 - Coral is 2.4:1 on the light page: never text in light. A darker coral (`#d9482a`) if text is ever needed there
 
 ## 3. Typography
