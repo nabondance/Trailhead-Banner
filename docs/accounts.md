@@ -46,6 +46,8 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 | `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                           |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account` |
 
+The account pages (`/account`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
+
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
 
 ## Tables
@@ -77,6 +79,12 @@ Usernames are never updated automatically: the Trailhead API only looks profiles
 ### `banners`
 
 Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) is the THB account that generated the banner: filled by `/api/banner/standard` when the request carries a valid, unexpired session, null otherwise.
+
+The account overview reads this table with the service role (`src/utils/account/accountData.js`), always filtered on the session's user ID: the total, the days with banners, and the last banner of the claimed profile. Only banners made while signed in are counted. "New since your last banner" lists the certifications dated on or after that banner's day that it did not show; banners of other profiles (a colleague's) are ignored.
+
+## Profile photo
+
+The header and the account pages show the provider's photo through `next/image`, or the initials when there is none or it fails to load. The URL comes from `user_metadata`, which a user can edit, so `displayUser()` only keeps URLs on the two hosts allowed in `next.config.mjs`: any other host would make `next/image` throw and break every page.
 
 ## Testing locally
 

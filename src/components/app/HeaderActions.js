@@ -112,6 +112,9 @@ export function PhoneActions({ user }) {
           {user && (
             <div className='mt-4 border-t pt-2'>
               <SectionLabel className='block truncate pt-2'>{user.name}</SectionLabel>
+              <MenuLink href='/account' className='text-base'>
+                Your account
+              </MenuLink>
               <SignOutForm>
                 <button
                   type='submit'

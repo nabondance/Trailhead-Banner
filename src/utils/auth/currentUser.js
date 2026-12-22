@@ -1,7 +1,15 @@
 import { cache } from 'react';
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { getUser } from './serverClient';
 import { hasAuthCookie } from './session';
+
+/** For the account pages: the signed-in user, or a trip to the sign-in page and back to `path`. */
+export async function requireUser(path) {
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(path)}`);
+  return user;
+}
 
 /**
  * The signed-in user for a page render, checked once per request even when the layout and the page
@@ -12,12 +20,17 @@ export const getCurrentUser = cache(async () => {
   return (await getUser()).user;
 });
 
-/** Name, email and initials for the header, from the provider's profile data. */
+// user_metadata can be edited by its user: only the hosts allowed in next.config reach next/image, which
+// throws on any other
+const AVATAR_URL = /^https:\/\/(lh3\.googleusercontent\.com\/a|avatars\.githubusercontent\.com\/u)\/[^\s]+$/;
+
+/** Name, email, photo and initials to show, from the provider's profile data. */
 export function displayUser(user) {
   if (!user) return null;
   const meta = user.user_metadata ?? {};
   const name = meta.full_name || meta.name || meta.user_name || user.email || 'Your account';
   const words = name.split(/[\s@._-]+/).filter(Boolean);
   const initials = (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '?').slice(0, 2)).toUpperCase();
-  return { name, email: user.email ?? null, initials };
+  const photo = [meta.avatar_url, meta.picture].find((url) => AVATAR_URL.test(url)) ?? null;
+  return { name, email: user.email ?? null, initials, photo };
 }
