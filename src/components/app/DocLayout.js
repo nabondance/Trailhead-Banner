@@ -1,39 +1,59 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 
 const MARKER_MS = 2600;
+let markerTimer;
 
 function markSection(id) {
+  clearTimeout(markerTimer);
+  document.querySelectorAll('.section-marked').forEach((el) => el.classList.remove('section-marked'));
   const target = document.getElementById(id);
-  if (!target) return;
-  target.classList.remove('section-marked');
   // Restarts the animation when the same section is linked twice in a row
   void target.offsetWidth;
   target.classList.add('section-marked');
-  setTimeout(() => target.classList.remove('section-marked'), MARKER_MS);
+  markerTimer = setTimeout(() => target.classList.remove('section-marked'), MARKER_MS);
 }
 
+/** The section being read, and what to call when a link to a section was followed. */
 function useActiveSection(sections) {
   const [active, setActive] = useState(sections[0].id);
+  // A linked section stays active until the reader scrolls: near the end of the page it can't reach the top
+  const landedAt = useRef(null);
+
   useEffect(() => {
-    const targets = sections.map(({ id }) => document.getElementById(id)).filter(Boolean);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActive(visible[0].target.id);
-        // Back above the first section: the label must not keep the last one read
-        else if (targets[0].getBoundingClientRect().top > 80) setActive(sections[0].id);
-      },
-      { rootMargin: '-80px 0px -60% 0px' }
-    );
-    targets.forEach((target) => observer.observe(target));
-    return () => observer.disconnect();
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (landedAt.current !== null && Math.abs(scrollY - landedAt.current) < 4) return;
+      landedAt.current = null;
+      const atBottom = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+      const read = sections.filter(
+        ({ id }) => document.getElementById(id)?.getBoundingClientRect().top < innerHeight * 0.4
+      );
+      if (scrollY <= 0 || !read.length) setActive(sections[0].id);
+      else setActive((atBottom ? sections : read).at(-1).id);
+    };
+    const onScroll = () => {
+      frame ||= requestAnimationFrame(update);
+    };
+    onScroll();
+    addEventListener('scroll', onScroll, { passive: true });
+    addEventListener('resize', onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      removeEventListener('scroll', onScroll);
+      removeEventListener('resize', onScroll);
+    };
   }, [sections]);
-  return [active, setActive];
+
+  const land = useCallback((id) => {
+    landedAt.current = scrollY;
+    setActive(id);
+    markSection(id);
+  }, []);
+  return [active, land];
 }
 
 function TocLinks({ sections, active, linkClassName }) {
@@ -59,31 +79,32 @@ function TocLinks({ sections, active, linkClassName }) {
  * the text. Every `sections` id is a `<section>` starting with its h2, or a heading, in `children`.
  */
 export default function DocLayout({ sections, children }) {
-  const [active, setActive] = useActiveSection(sections);
+  const [active, land] = useActiveSection(sections);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const ids = new Set(sections.map(({ id }) => id));
-    const goTo = (id) => {
-      setActive(id);
-      markSection(id);
+    const landOnHash = () => {
+      const id = location.hash.slice(1);
+      if (sections.some((section) => section.id === id)) land(id);
     };
-    // Any link to a section, not only the table of contents
+    // Any link to a section, not only the table of contents. A new hash also fires hashchange (as do Back and
+    // Forward), after the browser has scrolled; the same hash again only fires the click
     const onClick = (event) => {
-      const id = event.target.closest?.('a[href^="#"]')?.getAttribute('href').slice(1);
-      if (!ids.has(id)) return;
+      const link = event.target.closest?.('a[href*="#"]');
+      if (!link || link.pathname !== location.pathname) return;
       setOpen(false);
-      goTo(id);
+      if (link.hash === location.hash) requestAnimationFrame(landOnHash);
     };
     // Arriving from another page, once the browser has scrolled to the section
-    const linked = location.hash.slice(1);
-    const timer = ids.has(linked) ? setTimeout(() => goTo(linked), 300) : null;
+    const timer = setTimeout(landOnHash, 300);
+    addEventListener('hashchange', landOnHash);
     document.addEventListener('click', onClick);
     return () => {
       clearTimeout(timer);
+      removeEventListener('hashchange', landOnHash);
       document.removeEventListener('click', onClick);
     };
-  }, [sections, setActive]);
+  }, [sections, land]);
 
   return (
     <>
