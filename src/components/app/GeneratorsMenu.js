@@ -30,9 +30,13 @@ export default function GeneratorsMenu({ className }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={`flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background ${className}`}
+        openOnHover
+        delay={50}
+        closeDelay={150}
+        className={`group flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background ${className}`}
       >
-        Generators <ChevronDown className='size-3' />
+        Generators{' '}
+        <ChevronDown className='size-3 transition-transform group-data-popup-open:rotate-180 motion-reduce:transition-none' />
       </DropdownMenuTrigger>
       <DropdownMenuContent align='start' sideOffset={10} className='w-80 p-1.5 font-sans'>
         {GENERATORS.map(({ icon: Icon, label, hint, href, badge }) => (

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { IdCard, LayoutDashboard, Link2, Mountain, Settings, Users } from 'lucide-react';
+import { LayoutDashboard, Link2, Mountain, Settings, Users } from 'lucide-react';
 
 const PAGES = [
   { href: '/account', label: 'Overview', Icon: LayoutDashboard },
@@ -12,7 +12,6 @@ const PAGES = [
 
 const SOON = [
   { label: 'Banner link', Icon: Link2 },
-  { label: 'Trailblazer card', Icon: IdCard },
   { label: 'Team', Icon: Users },
 ];
 
