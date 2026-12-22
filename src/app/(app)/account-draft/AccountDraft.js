@@ -126,7 +126,9 @@ function Favorites() {
               height={80}
               className='aspect-[4/1] w-full rounded-md object-cover'
             />
-            <figcaption className='mt-1 truncate text-xs text-muted-foreground'>{b.alt}</figcaption>
+            <figcaption className='mt-1 text-xs text-muted-foreground max-sm:line-clamp-2 sm:truncate'>
+              {b.alt}
+            </figcaption>
           </figure>
         ))}
       </div>
@@ -475,7 +477,7 @@ function PageBody({ page, open, setOpen }) {
           <p className='truncate text-xs text-muted-foreground'>{DEMO_USER.email}</p>
         </div>
         <Button variant='outline' className='max-sm:h-11 max-sm:px-4'>
-          <LogOut /> Sign out
+          <LogOut className='max-[374px]:hidden' /> Sign out
         </Button>
       </section>
       <Panel title='Sign-in methods'>
