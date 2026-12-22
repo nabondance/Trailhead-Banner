@@ -21,12 +21,13 @@ function sizeCanvas(canvas, width, height) {
 
 /**
  * Calls draw(seconds, color) on every frame, `color` being the canvas's CSS color. Nothing runs while the
- * tab is hidden; with reduced motion it draws one still frame, again only when the theme or size changes.
+ * tab is hidden or the canvas is off screen; with reduced motion it draws one still frame, again only when the theme or size changes.
  */
 function animate(canvas, draw) {
   const reduced = matchMedia(REDUCED_MOTION);
   let raf = 0;
   let color;
+  let onScreen = true;
   const frame = (now) => {
     draw(now / 1000, color);
     raf = requestAnimationFrame(frame);
@@ -35,10 +36,17 @@ function animate(canvas, draw) {
     cancelAnimationFrame(raf);
     color = getComputedStyle(canvas).color;
     if (reduced.matches) draw(0, color);
-    else if (!document.hidden) raf = requestAnimationFrame(frame);
+    else if (onScreen && !document.hidden) raf = requestAnimationFrame(frame);
   };
   const theme = new MutationObserver(restart);
   theme.observe(document.documentElement, { attributeFilter: ['class'] });
+  const view = new IntersectionObserver((entries) => {
+    const now = entries.at(-1).isIntersecting;
+    if (now === onScreen) return;
+    onScreen = now;
+    restart();
+  });
+  view.observe(canvas);
   reduced.addEventListener('change', restart);
   document.addEventListener('visibilitychange', restart);
   restart();
@@ -47,6 +55,7 @@ function animate(canvas, draw) {
     stop() {
       cancelAnimationFrame(raf);
       theme.disconnect();
+      view.disconnect();
       reduced.removeEventListener('change', restart);
       document.removeEventListener('visibilitychange', restart);
     },
@@ -112,9 +121,11 @@ export function PageDots() {
 
     const draw = (time, color) => {
       const { left, top } = canvas.getBoundingClientRect();
-      // Only the rows on screen, except the first time: a fast scroll then shows older dots, never a blank
-      const from = drawnOnce ? -top - STEP : 0;
-      const to = drawnOnce ? window.innerHeight - top + STEP : height;
+      // Only the rows on screen, except the first time (a fast scroll then shows older dots, never a blank) and
+      // for a still frame (time 0), which scrolling doesn't redraw
+      const partial = drawnOnce && time > 0;
+      const from = partial ? -top - STEP : 0;
+      const to = partial ? window.innerHeight - top + STEP : height;
       drawnOnce = true;
       ctx.clearRect(0, from, width, to - from);
       ctx.fillStyle = color;
@@ -350,11 +361,12 @@ export function DotButton({ href, children }) {
     sizeCanvas(canvas, width, height);
     const animation = animate(canvas, draw);
     // The Back button can bring this page back as it was left: burst
-    window.addEventListener('pageshow', reset);
+    const restored = (e) => e.persisted && reset();
+    window.addEventListener('pageshow', restored);
     return () => {
       reset();
       animation.stop();
-      window.removeEventListener('pageshow', reset);
+      window.removeEventListener('pageshow', restored);
     };
   }, []);
 
@@ -362,7 +374,13 @@ export function DotButton({ href, children }) {
     // New tab, new window, download: the browser's own handling, without the burst
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia(REDUCED_MOTION).matches) return;
     e.preventDefault();
-    burstTimer.current ||= setTimeout(() => window.location.assign(href), BURST_SECONDS * 1000);
+    burstTimer.current ||= setTimeout(() => {
+      window.location.assign(href);
+      // Still here after a while (loading stopped, or slow): bring the button back
+      burstTimer.current = setTimeout(() => {
+        burstTimer.current = 0;
+      }, 3000);
+    }, BURST_SECONDS * 1000);
   };
 
   return (
