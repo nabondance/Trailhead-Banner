@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../utils/auth/serverClient';
-import { safeNextPath } from '../../../utils/auth/safeNextPath';
+import { loginErrorUrl, safeNextPath } from '../../../utils/auth/safeNextPath';
 
 // Supabase Auth sends the user back here with a one-time code after the provider's consent screen
 export async function GET(request) {
@@ -16,5 +16,5 @@ export async function GET(request) {
   }
 
   // No code: the user cancelled at the provider, or the provider returned an error
-  return NextResponse.redirect(new URL('/?auth_error=1', origin));
+  return NextResponse.redirect(loginErrorUrl(origin, next));
 }
