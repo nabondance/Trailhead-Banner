@@ -539,11 +539,10 @@ export default function AccountDraft({ brandFont, stars }) {
                 <button
                   key={id}
                   type='button'
+                  aria-current={page === id ? 'page' : undefined}
                   onClick={() => setPage(id)}
                   className={`flex items-center gap-2.5 rounded-md px-3 py-2 text-sm whitespace-nowrap ${
-                    page === id
-                      ? 'bg-card font-medium shadow-[inset_3px_0_0_var(--brand)] ring-1 ring-border'
-                      : 'text-muted-foreground hover:bg-muted hover:text-foreground'
+                    page === id ? 'font-medium' : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
                   <Icon className='size-4' /> {label}
