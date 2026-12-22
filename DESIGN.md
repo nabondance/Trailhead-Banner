@@ -21,7 +21,7 @@ A free tool first. The home page is a field, a button and the result, like Have 
 | Secondary text      | `muted-foreground`             | `#4d6175`             | `#9aa6b4`            | Hints, summaries, captions                                  |
 | Action (logo blue)  | `primary`                      | `#009edb`             | `#009edb`            | Buttons, switches, selected states                          |
 | Text on action      | `primary-foreground`           | `#04131d`             | `#04131d`            | Button labels: ink, never white                             |
-| Purple, text        | `brand`                        | `#8a00c4`             | `#bf49f0`            | Purple text and icons: eyebrows, counters, small labels     |
+| Purple, text        | `brand`                        | `#8a00c4`             | `#bf49f0`            | Purple text and icons: counters, pills, small labels        |
 | Purple, decoration  | `logo`, `ring`                 | `#8a00c4`             | `#8a00c4`            | Dots, logo glow, focus ring, marker highlight               |
 | Third color (coral) | `highlight`                    | `#ff7a59`             | `#ff7a59`            | Small accents only: "New" chip, icon tiles, the GitHub star |
 | Rewind accent       | `rewind`                       | `#247b47`             | `#2e9e5b`            | The Rewind page only (the green of the globe's "2026")      |
@@ -41,7 +41,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 ## 3. Typography
 
 - **Inter** (`font-sans`, the default): all body text, forms, buttons
-- **Anta** (`font-brand`): the brand name, the whole header, page titles, the counter number, big numbers (404, release versions). Never for body text or small labels
+- **Anta** (`font-brand`): the brand name, the whole header, page titles, the counter number, release versions (the 404 is the same font, drawn in dots). Never for body text or small labels
 - Page titles: Anta, `text-4xl` on phones, `text-5xl` from `sm`, `text-balance` (no lone last word). Section headings: Inter, `font-medium` or `font-semibold`
 - Key buttons (Generate banner, Download): `h-11 px-6 text-base font-semibold`. Other buttons: the shadcn default size
 
@@ -73,19 +73,22 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 ### Shared
 
 - **Announcements**: three displays, chosen per announcement: a **bar** under the header (outages, anything that must be seen), a **chip** above the title (launches), a **card** above the title (longer text, its first line as the title). Stored in the nullable `display` column of the `announcement` table; when empty, chip for `info` and `success`, bar for `warning` and `error`
-- **Page header** (content pages): a small purple eyebrow, the Anta title. No intro sentence when the title says enough: explanatory lines under titles read as filler. Keep a line only when it carries a fact ("Last updated …")
+- **Page header** (content pages): the Anta title alone. No eyebrow (the small purple line above a title) unless it says something the title and the menu don't: the year on Rewind ("Trailhead Rewind 2026"). No intro sentence when the title says enough: explanatory lines under titles read as filler. Keep a line only when it carries a fact ("Last updated …")
 - **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the logo purple that sweeps under it, then fades in about 2.5 s
+  - How-To: the four main steps as one line of numbered links under the title (number in Anta, `text-brand`), no cards
+  - Legal: the summary as a plain list (title on the left, text on the right, thin lines between rows), no icons or boxes
 - **Powered-by card** (home sponsors, Sponsors page): the sponsor image fills the card edge to edge, "Powered by" is a tab cut out of the top-left corner (page background color, inverted corners, no card border), hover = blue ring
 - **Icons**: `lucide-react`
 
 ### Pages with their own pattern
 
 - **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover
-- **Releases**: the newest release in a "ticket" card (a logo-purple to logo-blue header band with the version in Anta, the notes in a white body below); releases without new features as one compact line; year pills on the timeline
+- **Releases**: the newest release sits in the timeline like the others, with its version larger in Anta and a "Latest" pill (`text-brand`, thin purple border) to its right; no card or band. Grey bullets. Releases without new features as one compact line; year pills on the timeline
+- **Login**: the sign-in card alone, centered (`max-w-sm`): logo, "Sign in to Trailhead Banner", one line on what an account keeps, the Google and GitHub buttons, the privacy line. No slogan, list of benefits or example banner
 - **Account**: a user space at `max-w-7xl` with its own sidebar (a horizontal strip on phones), no side dots. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm
-- **Rewind**: a seasonal look in both themes (night sky with snow in dark, winter dusk in light) between the usual header and footer, accent `rewind`
+- **Rewind**: a seasonal look in both themes between the usual header and footer: a night sky with snow in dark, a plain pale winter sky with snow in light (no colored patches). Accent `rewind`; the legend icons are lucide icons in `text-rewind`
 - **QR code**: event mode, without the site header and footer: the centered card and a small "← Trailhead Banner" link. The QR grows with the screen; printing keeps only the card (QR 14 cm wide, white page, one page)
-- **404**: a big "404" in Anta with the logo purple to blue gradient, the title "Page not found", one "Make a banner" button. The dots twinkle over the whole page instead of the side dots; the button has no drawn edge, only a cloud of dots that snaps onto its outline on hover and bursts on click
+- **404**: a big "404" drawn in `text-brand` dots (the Anta glyphs on a grid, each dot twinkling), the title "Page not found", one "Make a banner" button. The dots twinkle over the whole page instead of the side dots; the button has no drawn edge, only a cloud of dots that snaps onto its outline on hover and bursts on click. It still shows a focus ring, and Ctrl, Cmd or middle click opens a new tab without the burst
 
 ## 6. Decoration
 
@@ -104,7 +107,9 @@ The only decoration is the **dots**, in the logo purple, on a 26px grid:
 - Do keep auth out of the way: "Sign in" in the header and one quiet line after the result, never a wall or a modal
 - Do write short: titles and labels, no filler sentences, no em dashes in site copy
 - Don't use purple for buttons, backgrounds or large areas: it reads as a default "AI site" color
-- Don't add gradients, glows (other than the logo), grain or new background patterns. The only gradient is logo purple to logo blue, on the 404 number and the latest-release band
+- Don't add gradients, glows (other than the logo), grain or new background patterns
+- Don't line up rows of identical cards (an icon, a short title, a grey line): use a numbered line, a plain list or a sentence. The Sponsors page keeps its three "what it pays for" items (icon and label, no card)
+- Don't use emoji as icons: lucide only
 - Don't use coral for errors, or as text on the light theme
 - Don't use pure white or pure black as a page background
 - Don't hide information behind hover only: it does not exist on phones
