@@ -46,8 +46,9 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 | `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                           |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                 |
 | `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles` row; its `banners` rows stay, with `user_id` set to null. Clears the session cookies. Rate limit `account` |
+| `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                   |
 
-The account pages (`/account`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
+The account pages (`/account`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
 
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
 
@@ -68,6 +69,8 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 | `email_notifications` | boolean     | the user                                                    |
 | `created_at`          | timestamptz | default                                                     |
 | `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                           |
+
+`preferences.favorites` is the list of favorite backgrounds (`src/utils/account/favorites.js`). Users can write any JSON there, so read it with `readFavorites()`, and merge into `preferences` instead of replacing it.
 
 RLS, owner only: a user can read their own row and update only `preferences` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
 

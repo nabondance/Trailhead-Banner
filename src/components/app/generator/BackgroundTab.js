@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import Image from 'next/image';
+import { Heart } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
 import banners from '@/data/banners.json';
@@ -9,6 +10,7 @@ import { NO_CROP } from '@/utils/backgroundUtils';
 import { validateImageFile } from '@/utils/imageValidation';
 import BannerCropper from './BannerCropper';
 import { Pick, Row, Seg, UploadZone } from './controls';
+import { FavoritesContext } from './FavoritesContext';
 
 const KINDS = [
   { value: 'library', label: 'Library' },
@@ -21,6 +23,12 @@ const STYLES = PROCEDURAL_STYLES.map((style) => ({ value: style.id, label: style
 
 function Library({ options, set, shape }) {
   const current = banners.find((b) => b.src === options.backgroundLibraryUrl);
+  const favorites = useContext(FavoritesContext);
+  const isFavorite = (b) => favorites.includes(b.src);
+  const sorted = [
+    ...favorites.map((src) => banners.find((b) => b.src === src)),
+    ...banners.filter((b) => !isFavorite(b)),
+  ];
   return (
     <>
       <Image
@@ -34,17 +42,22 @@ function Library({ options, set, shape }) {
         style={{ ...shape.style, objectPosition: `50% ${(current.focusY ?? 0.5) * 100}%` }}
       />
       <div className='grid max-h-64 grid-cols-3 gap-2 overflow-y-auto p-1 max-sm:max-h-none max-sm:auto-cols-[max(43%,132px)] max-sm:grid-flow-col max-sm:grid-cols-none max-sm:grid-rows-3 max-sm:snap-x max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:pb-3 max-sm:*:scroll-ml-1 max-sm:*:snap-start sm:grid-cols-4'>
-        {banners.map((b) => (
+        {sorted.map((b) => (
           <button
             key={b.src}
             type='button'
             aria-pressed={b === current}
             onClick={() => set({ backgroundLibraryUrl: b.src })}
-            className={`overflow-hidden rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+            className={`relative overflow-hidden rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring ${
               b === current ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:opacity-80'
             }`}
           >
             <Image src={b.src} alt={b.alt} width={240} height={60} className='aspect-[4/1] w-full object-cover' />
+            {isFavorite(b) && (
+              <span className='absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-background/85 text-brand'>
+                <Heart aria-label='Favorite' className='size-2.5 fill-current' />
+              </span>
+            )}
           </button>
         ))}
       </div>

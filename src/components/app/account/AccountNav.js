@@ -2,10 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { LayoutDashboard, Link2, Mountain, Settings, Users } from 'lucide-react';
+import { Heart, LayoutDashboard, Link2, Mountain, Settings, Users } from 'lucide-react';
 
 const PAGES = [
   { href: '/account', label: 'Overview', Icon: LayoutDashboard },
+  { href: '/account/favorites', label: 'Favorites', Icon: Heart },
   { href: '/account/trailhead', label: 'Trailhead profile', short: 'Trailhead', Icon: Mountain },
   { href: '/account/settings', label: 'Settings', Icon: Settings },
 ];

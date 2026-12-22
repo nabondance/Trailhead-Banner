@@ -48,7 +48,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 ## 4. Layout
 
 - **Header** (every page): sticky, compact (`h-16`), `max-w-7xl` on every page so it never shifts between pages; translucent background with blur, bottom border, all in Anta. Logo with a purple glow, "Trailhead Banner", nav, theme toggle, account slot on the right
-  - Nav: a Generators menu that opens on hover, click or keyboard (Banner, Company, Rewind, each with an icon and a one-line description, Rewind with a year badge), How-To, Gallery. Releases, Sponsors, Terms and Trailhead Stats live in the footer
+  - Nav: a Generators menu that opens on hover, click or keyboard (Banner, Company, Rewind: a compact list, each with a `brand` line icon, green for Rewind, an Anta name and a one-line description, Rewind with a year badge; the current page on a grey row), How-To, Gallery. Releases, Sponsors, Terms and Trailhead Stats live in the footer
   - Phones: logo, "Sign in" and a menu button opening a side panel (Generators, Learn, theme at the bottom). The current page sits on a grey row (`bg-muted`, `foreground` text), the others in `muted-foreground`: Anta has one weight, so darker text alone did not show where you are. No colored bar
 - **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
 - **Content width**, per page: tool pages (home, company) `max-w-3xl`, content pages and Rewind `max-w-5xl`, the gallery and the account space `max-w-7xl`
@@ -82,7 +82,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 ### Pages with their own pattern
 
-- **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover
+- **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover. Signed in, it fills in `brand` and an All / Favorites filter shows up; a card whose heart is removed stays until the filter is used again
 - **Releases**: the newest release sits in the timeline like the others, with its version larger in Anta and a "Latest" pill (`text-brand`, thin purple border) to its right; no card or band. Grey bullets. Releases without new features as one compact line; year pills on the timeline
 - **Login**: the sign-in card alone, centered (`max-w-sm`): logo, "Sign in to Trailhead Banner", one line on what an account keeps, the Google and GitHub buttons, the privacy line. No slogan, list of benefits or example banner
 - **Account**: a user space at `max-w-7xl` with its own sidebar (on phones, a row of five icons with labels), no side dots. The sidebar marks the current page like the phone menu: a grey row with dark text, no bar. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm

@@ -5,6 +5,7 @@ import Gallery from '@/components/app/Gallery';
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
 import backgrounds from '@/data/banners.json';
 import { examples } from '@/data/examples.json';
+import { getFavorites } from '@/utils/account/favoritesData';
 import { getCurrentUser } from '@/utils/auth/currentUser';
 import { breadcrumbJsonLd } from '@/utils/seoUtils';
 
@@ -51,8 +52,8 @@ export default async function GalleryPage() {
           examples={examples.map(({ id, description }) => ({ id, description }))}
           backgrounds={backgrounds}
           proceduralStyles={PROCEDURAL_STYLES}
-          // Favorites can't be stored yet: signed-in visitors get no heart rather than one that does nothing
-          showFavorites={!signedIn}
+          signedIn={signedIn}
+          savedFavorites={await getFavorites()}
         />
       </main>
     </>
