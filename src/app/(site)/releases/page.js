@@ -1,6 +1,6 @@
-import { extractDisplayContent, filterReleases } from '../../utils/releasesUtils';
-import JsonLd from '../../components/JsonLd';
-import { breadcrumbJsonLd } from '../../utils/seoUtils';
+import { extractDisplayContent, filterReleases } from '../../../utils/releasesUtils';
+import JsonLd from '../../../components/JsonLd';
+import { breadcrumbJsonLd } from '../../../utils/seoUtils';
 
 export const metadata = {
   title: 'Releases – Trailhead Banner',

@@ -8,6 +8,9 @@ const nextConfig = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
+  experimental: {
+    globalNotFound: true,
+  },
   async redirects() {
     return [
       { source: '/examples', destination: '/gallery#banners', permanent: true },

@@ -14,7 +14,9 @@ pnpm build   # Production build
 
 - **Framework**: Next.js 16 (App Router + Pages API hybrid)
 - **React**: v19
-- **Styling**: plain CSS (custom classes in `src/styles/globals.css`), no Tailwind
+- **Styling**: two root layouts during the THB 2.0 redesign:
+  - `src/app/(site)/`: current pages, plain CSS (custom classes in `src/styles/globals.css`)
+  - `src/app/(app)/`: redesigned pages, Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`
 - **Canvas**: @napi-rs/canvas (for image generation)
 - **Deployment**: Vercel
 - **Caching**: Upstash Redis (15min TTL for GraphQL, reset on hit up to 30min)
@@ -90,7 +92,7 @@ The Rewind image is the exception: it is drawn by `src/utils/generateRewind.js`,
 
 ```text
 src/
-├── app/              # Next.js App Router pages
+├── app/              # Next.js App Router pages: (site)/ and (app)/ route groups, each with its own root layout
 ├── pages/api/        # API routes (Pages Router)
 ├── banner/           # Banner generation: api/, components/, renderers/, procedural/
 ├── components/       # React components
@@ -126,7 +128,7 @@ When creating a new page or editing an existing one, always add or update the `e
 
 > **Important:** page-level `openGraph` replaces (not merges) the layout default — always repeat the `images` array or the OG image will be lost.
 
-See any existing page (e.g. `src/app/gallery/page.js`) as a reference.
+See any existing page (e.g. `src/app/(site)/gallery/page.js`) as a reference.
 
 When **adding** a new page, also update:
 
@@ -234,6 +236,7 @@ THB 2.0 (accounts + redesign) is built on the long-lived `thb2.0` branch and rel
 - Fixes and non-UI work unrelated to 2.0: keep targeting `main`
 - Never rebase `thb2.0`: to bring in `main`, open a PR `main` → `thb2.0` and merge it with a merge commit
 - The production Supabase database is shared: 2.0 schema changes are additive only (new tables, nullable columns)
+- New and redesigned pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Its root layout is separate so Tailwind's preflight never reaches the `(site)` pages; moving between the two groups is a full page load. Unknown URLs render `src/app/global-not-found.js`
 
 ## Token-Saving References
 

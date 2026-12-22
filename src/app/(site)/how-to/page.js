@@ -1,6 +1,6 @@
-import HowToPage from '../../components/HowToPage';
-import JsonLd from '../../components/JsonLd';
-import { breadcrumbJsonLd } from '../../utils/seoUtils';
+import HowToPage from '../../../components/HowToPage';
+import JsonLd from '../../../components/JsonLd';
+import { breadcrumbJsonLd } from '../../../utils/seoUtils';
 
 export const metadata = {
   title: 'How to Add Trailhead Badges to Your LinkedIn Banner',

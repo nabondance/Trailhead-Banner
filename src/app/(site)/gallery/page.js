@@ -1,6 +1,6 @@
-import GalleryPage from '../../components/GalleryPage';
-import JsonLd from '../../components/JsonLd';
-import { breadcrumbJsonLd } from '../../utils/seoUtils';
+import GalleryPage from '../../../components/GalleryPage';
+import JsonLd from '../../../components/JsonLd';
+import { breadcrumbJsonLd } from '../../../utils/seoUtils';
 
 const title = 'Banner Examples & Backgrounds – Trailhead Banner';
 const description =

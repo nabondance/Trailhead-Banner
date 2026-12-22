@@ -1,6 +1,6 @@
-import MainPage from '../components/MainPage';
-import { getBannerCount, getGenerationCount, formatBannerCount } from '../utils/bannerCountUtils';
-import { SITE_URL } from '../utils/seoUtils';
+import MainPage from '../../components/MainPage';
+import { getBannerCount, getGenerationCount, formatBannerCount } from '../../utils/bannerCountUtils';
+import { SITE_URL } from '../../utils/seoUtils';
 
 const title = 'Trailhead Banner – LinkedIn Banner for Trailblazers';
 const description =
