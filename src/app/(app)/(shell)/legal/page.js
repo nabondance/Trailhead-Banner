@@ -49,7 +49,7 @@ const SECTIONS = [
 
 const SUMMARY = [
   ['Public Trailhead data only', 'We read what your public Trailhead profile shows, nothing else.'],
-  ['No cookies, no tracking', 'No ads, no selling or sharing of your data.'],
+  ['No cookies, no tracking', 'No ads. Your data is not sold or shared with advertisers.'],
   [
     'Deletion on request',
     <>

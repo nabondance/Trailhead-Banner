@@ -63,7 +63,7 @@ export default function QRCodePage() {
               width={640}
               height={640}
               priority
-              className='size-[min(58svh,80vw,640px)] print:size-[14cm]'
+              className='size-[max(12rem,min(58svh,100svh-17.75rem,80vw,640px))] print:size-[12cm]'
             />
           </div>
           <p className='mt-[1svh] font-mono text-[clamp(0.9375rem,2.3svh,1.5rem)] leading-normal print:mt-2 print:text-xl'>

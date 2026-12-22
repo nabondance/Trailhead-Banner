@@ -7,7 +7,7 @@ const SHOWN = 8;
 
 const FOCUS = 'rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
-const MARKDOWN_LINK = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/;
+const MARKDOWN_LINK = /\[([^\]]+)\]\((https?:\/\/(?:[^()\s]|\([^()\s]*\))+)\)/;
 
 // Release notes may contain markdown links: [label](url). Anything but http(s) stays plain text
 function Linked({ text }) {

@@ -41,6 +41,7 @@ async function getReleases() {
         Accept: 'application/vnd.github.v3+json',
       },
       next: { revalidate: 3600 }, // Cache API response for 1 hour
+      signal: AbortSignal.timeout(5000),
     });
 
     const releasesData = await res.json();

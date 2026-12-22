@@ -14,7 +14,7 @@ const nextConfig = {
   images: {
     remotePatterns: [
       // Trailhead rank logos
-      new URL('https://res.cloudinary.com/trailhead/image/upload/**'),
+      new URL('https://res.cloudinary.com/trailhead/image/upload/public-trailhead/assets/images/ranks/**'),
     ],
   },
   async redirects() {
