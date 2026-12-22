@@ -146,6 +146,90 @@ function DotTwinkle() {
   );
 }
 
+// The 404 drawn as dots: the glyphs are rasterized once, then each dot on a grid inside them twinkles
+function DotNumber({ brandFont }) {
+  const canvas = useRef(null);
+  const probe = useRef(null);
+
+  useEffect(() => {
+    const cv = canvas.current;
+    const ctx = cv.getContext('2d');
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let raf = 0;
+    let dots = [];
+    let W = 0;
+    let H = 0;
+
+    const build = () => {
+      const size = matchMedia('(min-width: 640px)').matches ? 224 : 144;
+      const step = size / 30;
+      const family = getComputedStyle(probe.current).fontFamily;
+      const off = document.createElement('canvas');
+      const o = off.getContext('2d');
+      o.font = `${size}px ${family}`;
+      W = Math.ceil(o.measureText('404').width);
+      H = Math.ceil(size * 0.78);
+      off.width = W;
+      off.height = H;
+      o.font = `${size}px ${family}`;
+      o.textBaseline = 'alphabetic';
+      o.fillText('404', 0, H - 1);
+      const px = o.getImageData(0, 0, W, H).data;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      cv.width = W * dpr;
+      cv.height = H * dpr;
+      cv.style.width = `${W}px`;
+      cv.style.height = `${H}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      dots = [];
+      const x0 = (W - Math.floor(W / step) * step) / 2;
+      for (let y = step / 2; y < H; y += step)
+        for (let x = x0; x < W; x += step)
+          if (px[(Math.round(y) * W + Math.round(x)) * 4 + 3] > 128) dots.push({ x, y, j: hash(x, y), r: step * 0.36 });
+    };
+
+    const frame = (now) => {
+      const t = still ? 0 : now / 1000;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = getComputedStyle(cv).color;
+      for (const d of dots) {
+        const v = 0.5 + 0.5 * Math.sin(t * (0.5 + d.j * 1.2) + d.j * 50);
+        ctx.globalAlpha = 0.55 + 0.45 * v;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.r * (0.75 + 0.25 * v), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (!still) raf = requestAnimationFrame(frame);
+    };
+
+    let alive = true;
+    document.fonts.ready.then(() => {
+      if (!alive) return;
+      build();
+      raf = requestAnimationFrame(frame);
+    });
+    const resize = () => {
+      build();
+      if (still) frame(0);
+    };
+    window.addEventListener('resize', resize);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
+
+  return (
+    <p className='relative'>
+      <span className='sr-only'>404</span>
+      <span ref={probe} aria-hidden='true' className={`${brandFont} invisible absolute`} />
+      <canvas ref={canvas} aria-hidden='true' className='block h-[112px] text-brand sm:h-[175px]' />
+    </p>
+  );
+}
+
 const BTN_W = 236;
 const BTN_H = 58;
 const PAD = 28;
@@ -251,6 +335,8 @@ function DotCanvasButton({ brandFont }) {
     live.current.hover = v;
   };
   const go = (e) => {
+    // New-tab clicks and reduced motion follow the link as is
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     e.preventDefault();
     live.current.burst = true;
@@ -266,7 +352,7 @@ function DotCanvasButton({ brandFont }) {
       onFocus={() => setH(true)}
       onBlur={() => setH(false)}
       onClick={go}
-      className='relative mt-10 inline-flex items-center justify-center outline-none'
+      className='relative mt-10 inline-flex items-center justify-center rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-8 focus-visible:ring-offset-background'
       style={{ width: BTN_W, height: BTN_H }}
     >
       <canvas
@@ -296,11 +382,7 @@ export default function NotFoundDraft({ brandFont, stars }) {
     >
       <main className='flex min-h-[calc(100svh-8rem)] flex-col items-center justify-center px-4 py-12 text-center'>
         <div data-dots-calm className='flex flex-col items-center'>
-          <p
-            className={`${brandFont} bg-gradient-to-r from-brand to-primary bg-clip-text text-[9rem] leading-none text-transparent sm:text-[14rem]`}
-          >
-            404
-          </p>
+          <DotNumber brandFont={brandFont} />
           <h1 className={`${brandFont} mt-4 text-3xl sm:text-4xl`}>Page not found</h1>
           <DotCanvasButton brandFont={brandFont} />
         </div>

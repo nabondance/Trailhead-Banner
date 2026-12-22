@@ -1,10 +1,11 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
 import { Heart, Rocket, Server, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import sponsors from '@/data/sponsors.json';
-import Shell from '../home-draft/Shell';
+import Shell, { DraftPanel } from '../home-draft/Shell';
 import { PageHeader } from '../home-draft/Content';
 import { PoweredByCard } from '../home-draft/HomeDraft';
 
@@ -17,8 +18,14 @@ const COVERS = [
 export default function SponsorsDraft({ brandFont, stars }) {
   const poweredBy = sponsors.filter((s) => s.tier === 'powered_by');
   const backers = sponsors.filter((s) => s.tier === 'sponsor');
+  const [covers, setCovers] = useState('icons');
   return (
-    <Shell brandFont={brandFont} stars={stars} content={1024}>
+    <Shell
+      brandFont={brandFont}
+      stars={stars}
+      content={1024}
+      panel={<DraftPanel rows={[['What it pays for', covers, setCovers, ['icons', 'sentence', 'none']]]} />}
+    >
       <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
         <PageHeader brandFont={brandFont} eyebrow='Sponsors' title='Free and open source, thanks to them' />
 
@@ -63,14 +70,21 @@ export default function SponsorsDraft({ brandFont, stars }) {
           <div>
             <h2 className={`${brandFont} text-2xl`}>Love Trailhead Banner? Put your name on it.</h2>
 
-            <ul className='mt-6 grid gap-3 sm:grid-cols-3'>
-              {COVERS.map(([Icon, title]) => (
-                <li key={title} className='flex items-center gap-2'>
-                  <Icon className='size-5 shrink-0 text-brand' />
-                  <p className='font-medium'>{title}</p>
-                </li>
-              ))}
-            </ul>
+            {covers === 'icons' && (
+              <ul className='mt-6 grid gap-3 sm:grid-cols-3'>
+                {COVERS.map(([Icon, title]) => (
+                  <li key={title} className='flex items-center gap-2'>
+                    <Icon className='size-5 shrink-0 text-brand' />
+                    <p className='font-medium'>{title}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {covers === 'sentence' && (
+              <p className='mt-3 text-muted-foreground'>
+                Sponsorships pay for the hosting and the data, fund new features, and keep the site free for everyone.
+              </p>
+            )}
           </div>
           <Button
             size='lg'

@@ -2,7 +2,18 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { ChevronDown, Download, Film, Link2, Share2, Snowflake } from 'lucide-react';
+import {
+  ChevronDown,
+  Download,
+  Film,
+  Gem,
+  Link2,
+  MountainSnow,
+  Share2,
+  Snowflake,
+  Sparkles,
+  TreePine,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Shell, { DraftPanel } from '../home-draft/Shell';
@@ -115,11 +126,11 @@ function Actions() {
 }
 
 const LEGEND = [
-  ['❄️', 'Crystal snow', '853 badges, 12 golden flakes for superbadges'],
-  ['🏔️', '64% snow', '64% of the way to Double Star Ranger'],
-  ['💍', 'Gold ring', 'All Star Ranger'],
-  ['🌌', 'Northern lights', 'certifications and stamps in March, June, October'],
-  ['🪵', '6 wood rings', 'years since your first certification or stamp, in 2020'],
+  [Snowflake, 'Crystal snow', '853 badges, 12 golden flakes for superbadges'],
+  [MountainSnow, '64% snow', '64% of the way to Double Star Ranger'],
+  [Gem, 'Gold ring', 'All Star Ranger'],
+  [Sparkles, 'Northern lights', 'certifications and stamps in March, June, October'],
+  [TreePine, '6 wood rings', 'years since your first certification or stamp, in 2020'],
 ];
 
 function Legend() {
@@ -130,10 +141,13 @@ function Legend() {
         <ChevronDown className='size-4 transition group-open:rotate-180' />
       </summary>
       <ul className='space-y-2 px-4 pb-4'>
-        {LEGEND.map(([icon, title, text]) => (
-          <li key={title}>
-            {icon} <span className='font-medium'>{title}</span>
-            <span className='text-muted-foreground'>: {text}</span>
+        {LEGEND.map(([Icon, title, text]) => (
+          <li key={title} className='flex gap-2.5'>
+            <Icon className='mt-0.5 size-4 shrink-0 text-rewind' />
+            <span>
+              <span className='font-medium'>{title}</span>
+              <span className='text-muted-foreground'>: {text}</span>
+            </span>
           </li>
         ))}
       </ul>
@@ -147,7 +161,10 @@ function Result({ brandFont, visitor }) {
       <h1 className={`${brandFont} text-3xl sm:text-4xl`}>
         {visitor ? "nabondance's 2026 Rewind" : 'Your 2026 Rewind is ready'}
       </h1>
-      <p className={`mt-2 text-muted-foreground`}>Drag the globe sideways or press ❄ to make it snow.</p>
+      <p className={`mt-2 text-muted-foreground`}>
+        Drag the globe sideways or press <Snowflake aria-label='the snowflake' className='inline size-4 align-[-2px]' />{' '}
+        to make it snow.
+      </p>
       <div className='mx-auto mt-8 max-w-[560px]'>
         <Globe />
       </div>

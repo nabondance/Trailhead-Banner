@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Check, CircleAlert, Heart, Save, Sparkles, UserRound } from 'lucide-react';
+import { Check, CircleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Shell, { DEMO_USER, DraftPanel } from '../home-draft/Shell';
@@ -29,30 +29,14 @@ const GoogleMark = (props) => (
   </svg>
 );
 
-const PERKS = [
-  { icon: Save, text: 'Your banner setup saved, back in one click' },
-  { icon: UserRound, text: 'Your Trailhead username filled in for you' },
-  { icon: Heart, text: 'Your favorite backgrounds, one tap away' },
-  { icon: Sparkles, text: 'More features on the way', more: true },
-];
-
-const TAGLINE = [
-  'Your banner, remembered.',
-  'A free account keeps your setup and your username, ready for the next certification.',
-];
-
 function SignInCard({ error }) {
   return (
     <div className='rounded-xl border bg-card p-6 text-center shadow-sm sm:p-8'>
-      <Image
-        src='/assets/logos/trailhead-banner-logo.svg'
-        alt=''
-        width={56}
-        height={56}
-        className='mx-auto drop-shadow-[0_0_8px_var(--brand)]'
-      />
-      <h2 className='mt-4 text-xl font-semibold'>Sign in to Trailhead Banner</h2>
-      <p className='mt-1 text-sm text-muted-foreground'>New here? The same button creates your account.</p>
+      <Image src='/assets/logos/trailhead-banner-logo.svg' alt='' width={56} height={56} className='mx-auto' />
+      <h1 className='mt-4 text-xl font-semibold'>Sign in to Trailhead Banner</h1>
+      <p className='mt-2 text-sm text-muted-foreground'>
+        Your username and banner setup, filled in next time. New here? The same button creates your account.
+      </p>
       {error && (
         <p
           role='alert'
@@ -118,7 +102,6 @@ function Welcome() {
 
 export default function LoginDraft({ brandFont, stars }) {
   const [step, setStep] = useState('signin');
-  const [title, sub] = TAGLINE;
 
   return (
     <Shell
@@ -131,32 +114,7 @@ export default function LoginDraft({ brandFont, stars }) {
         {step === 'welcome' ? (
           <Welcome />
         ) : (
-          <div className='grid items-center gap-10 md:grid-cols-[1fr_400px] md:gap-16'>
-            <div>
-              <h1 className={`${brandFont} text-3xl sm:text-4xl`}>{title}</h1>
-              <p className='mt-3 text-lg text-muted-foreground'>{sub}</p>
-              <ul className='mt-8 space-y-4'>
-                {PERKS.map(({ icon: Icon, text, more }) => (
-                  <li key={text} className={`flex items-center gap-3 ${more ? 'text-muted-foreground' : ''}`}>
-                    <span
-                      className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
-                        more ? 'border border-dashed' : 'bg-highlight/15 text-foreground'
-                      }`}
-                    >
-                      <Icon className='size-4' />
-                    </span>
-                    {text}
-                  </li>
-                ))}
-              </ul>
-              <Image
-                src='/assets/examples/default.webp'
-                alt=''
-                width={1584}
-                height={396}
-                className='mt-10 hidden w-full rounded-md border shadow-sm md:block'
-              />
-            </div>
+          <div className='mx-auto max-w-sm'>
             <SignInCard error={step === 'error'} />
           </div>
         )}

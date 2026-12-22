@@ -264,11 +264,9 @@ html:not(.dark) .lbg-coral {
   mask-image: var(--dots-margin);
 }
 
-/* Rewind seasonal night (colors sampled from the snow globe artwork) */
+/* Rewind season: a plain winter sky in light, a night sky (colors sampled from the snow globe artwork) in dark */
 .rewind-season {
-  background:
-    radial-gradient(60% 50% at 80% 10%, rgb(214 120 190 / 22%), transparent 70%),
-    radial-gradient(50% 40% at 10% 30%, rgb(46 158 91 / 16%), transparent 70%), linear-gradient(#eef0fb, #f8f6fb);
+  background: linear-gradient(#eef0fb, #f8f6fb);
 }
 
 .dark .rewind-season {

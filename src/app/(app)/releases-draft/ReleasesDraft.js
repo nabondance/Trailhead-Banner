@@ -94,7 +94,7 @@ function LatestRelease({ r, brandFont }) {
     <li className='relative pb-10 pl-8'>
       <Dot latest />
       <div className='overflow-hidden rounded-2xl border bg-card shadow-lg shadow-brand/10'>
-        <div className='relative overflow-hidden bg-gradient-to-r from-brand to-primary px-6 py-6 text-white sm:px-8'>
+        <div className='relative overflow-hidden bg-logo px-6 py-6 text-white sm:px-8'>
           <div
             aria-hidden='true'
             className={`absolute inset-y-0 right-0 w-1/2 text-white/30 [mask-image:linear-gradient(to_right,transparent,black)] ${DOT_GRID}`}

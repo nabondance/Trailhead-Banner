@@ -1,11 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import Image from 'next/image';
 import { ArrowRight, Globe, ImageIcon, Search, Sparkles } from 'lucide-react';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Button } from '@/components/ui/button';
 import faq from '@/data/faq.json';
-import Shell from '../home-draft/Shell';
+import Shell, { DraftPanel } from '../home-draft/Shell';
 import { DocLayout, PageHeader } from '../home-draft/Content';
 import { GitHubMark } from '../home-draft/HomeDraft';
 
@@ -50,8 +51,14 @@ function Shot({ label }) {
 }
 
 export default function HowToDraft({ brandFont, stars }) {
+  const [quick, setQuick] = useState('cards');
   return (
-    <Shell brandFont={brandFont} stars={stars} content={1024}>
+    <Shell
+      brandFont={brandFont}
+      stars={stars}
+      content={1024}
+      panel={<DraftPanel rows={[['Quick steps', quick, setQuick, ['cards', 'steps', 'none']]]} />}
+    >
       <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
         <PageHeader
           brandFont={brandFont}
@@ -59,24 +66,39 @@ export default function HowToDraft({ brandFont, stars }) {
           title='From your Trailhead profile to your LinkedIn banner'
         />
 
-        <ol className='mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
-          {QUICK.map(([Icon, label, id], i) => (
-            <li key={id}>
-              <a
-                href={`#${id}`}
-                className='group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 hover:border-primary'
-              >
-                <span className='flex items-center justify-between'>
-                  <span className='flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground'>
-                    {i + 1}
+        {quick === 'cards' && (
+          <ol className='mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4'>
+            {QUICK.map(([Icon, label, id], i) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className='group flex h-full flex-col gap-3 rounded-xl border bg-card p-4 hover:border-primary'
+                >
+                  <span className='flex items-center justify-between'>
+                    <span className='flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground'>
+                      {i + 1}
+                    </span>
+                    <Icon className='size-4 text-muted-foreground group-hover:text-foreground' />
                   </span>
-                  <Icon className='size-4 text-muted-foreground group-hover:text-foreground' />
-                </span>
-                <span className='font-medium'>{label}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
+                  <span className='font-medium'>{label}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        )}
+        {quick === 'steps' && (
+          <ol className='mt-8 flex flex-wrap items-center gap-x-3 gap-y-2'>
+            {QUICK.map(([, label, id], i) => (
+              <li key={id} className='flex items-center gap-3'>
+                {i > 0 && <span aria-hidden='true' className='h-px w-6 bg-border' />}
+                <a href={`#${id}`} className='group flex items-baseline gap-2 hover:text-brand'>
+                  <span className={`${brandFont} text-lg text-brand`}>{i + 1}</span>
+                  <span className='font-medium underline-offset-4 group-hover:underline'>{label}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        )}
 
         <DocLayout sections={SECTIONS}>
           <section id='find-username'>
