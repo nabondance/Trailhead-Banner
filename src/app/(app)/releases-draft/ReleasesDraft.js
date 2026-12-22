@@ -87,9 +87,7 @@ function YearMark({ year }) {
   );
 }
 
-const DOT_GRID = 'bg-[radial-gradient(circle,currentColor_1.2px,transparent_1.6px)] bg-[length:16px_16px]';
-
-function LatestRelease({ r, brandFont, band, marker }) {
+function LatestRelease({ r, brandFont, band, pill, marker }) {
   const groups = (
     <>
       <Groups groups={r.groups} wide marker={marker} />
@@ -98,28 +96,6 @@ function LatestRelease({ r, brandFont, band, marker }) {
       </div>
     </>
   );
-  if (band === 'purple')
-    return (
-      <li className='relative pb-10 pl-8'>
-        <Dot latest />
-        <div className='overflow-hidden rounded-2xl border bg-card shadow-lg shadow-brand/10'>
-          <div className='relative overflow-hidden bg-logo px-6 py-6 text-white sm:px-8'>
-            <div
-              aria-hidden='true'
-              className={`absolute inset-y-0 right-0 w-1/2 text-white/30 [mask-image:linear-gradient(to_right,transparent,black)] ${DOT_GRID}`}
-            />
-            <div className='relative flex flex-wrap items-end justify-between gap-x-6 gap-y-2'>
-              <div>
-                <p className='text-xs font-semibold tracking-wider text-white/80 uppercase'>Latest release</p>
-                <p className={`${brandFont} mt-1 text-4xl`}>{r.version}</p>
-              </div>
-              <p className='text-sm text-white/80'>{date(r.publishedAt)}</p>
-            </div>
-          </div>
-          <div className='p-6 sm:px-8'>{groups}</div>
-        </div>
-      </li>
-    );
   if (band === 'outline')
     return (
       <li className='relative pb-10 pl-8'>
@@ -136,15 +112,27 @@ function LatestRelease({ r, brandFont, band, marker }) {
         </div>
       </li>
     );
+  const tint = band === 'tint';
+  const chip = 'inline-block rounded-full border border-brand/40 px-2 py-0.5 text-xs font-medium text-brand';
   return (
-    <li className='relative grid gap-3 pb-12 pl-8 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8'>
-      <Dot latest />
+    <li
+      className={`relative grid gap-3 pl-8 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8 ${
+        tint ? 'mb-10 ml-4 rounded-2xl bg-brand/5 py-6 pr-6 dark:bg-brand/10' : 'pb-12'
+      }`}
+    >
+      {tint ? (
+        <span className='absolute top-8 -left-[23px] size-3.5 rounded-full border-2 border-background bg-brand ring-4 ring-brand/20' />
+      ) : (
+        <Dot latest />
+      )}
       <div>
-        <p className={`${brandFont} text-3xl`}>{r.version}</p>
+        {pill === 'above' && <span className={`${chip} mb-2`}>Latest</span>}
+        <p className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
+          <span className={`${brandFont} text-3xl`}>{r.version}</span>
+          {pill === 'right' && <span className={chip}>Latest</span>}
+        </p>
         <p className='mt-1 text-sm text-muted-foreground'>{date(r.publishedAt)}</p>
-        <span className='mt-2 inline-block rounded-full border border-brand/40 px-2 py-0.5 text-xs font-medium text-brand'>
-          Latest
-        </span>
+        {pill === 'below' && <span className={`${chip} mt-2`}>Latest</span>}
       </div>
       <div className='md:pt-2'>{groups}</div>
     </li>
@@ -189,9 +177,9 @@ function SmallRelease({ r }) {
 
 export default function ReleasesDraft({ brandFont, stars, releases }) {
   const [all, setAll] = useState(false);
-  const [band, setBand] = useState('purple');
-  const [bullets, setBullets] = useState('purple');
-  const marker = bullets === 'purple' ? 'marker:text-brand' : 'marker:text-muted-foreground/60';
+  const [band, setBand] = useState('outline');
+  const [pill, setPill] = useState('right');
+  const marker = 'marker:text-muted-foreground/60';
   const shown = all ? releases : releases.slice(0, 8);
   return (
     <Shell
@@ -201,8 +189,8 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
       panel={
         <DraftPanel
           rows={[
-            ['Latest', band, setBand, ['purple', 'outline', 'plain']],
-            ['Bullets', bullets, setBullets, ['purple', 'grey']],
+            ['Latest', band, setBand, ['outline', 'tint', 'plain']],
+            ['Pill', pill, setPill, ['right', 'above', 'below']],
           ]}
         />
       }
@@ -233,7 +221,7 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
               <Fragment key={r.version}>
                 {(i === 0 || newYear) && <YearMark year={year} />}
                 {i === 0 ? (
-                  <LatestRelease r={r} brandFont={brandFont} band={band} marker={marker} />
+                  <LatestRelease r={r} brandFont={brandFont} band={band} pill={pill} marker={marker} />
                 ) : isSmall(r) ? (
                   <SmallRelease r={r} />
                 ) : (
