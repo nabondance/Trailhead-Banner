@@ -29,7 +29,9 @@ export const GENERATORS = [
 export default function GeneratorsMenu({ className }) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className={`flex items-center gap-1 outline-none ${className}`}>
+      <DropdownMenuTrigger
+        className={`flex items-center gap-1 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background ${className}`}
+      >
         Generators <ChevronDown className='size-3' />
       </DropdownMenuTrigger>
       <DropdownMenuContent align='start' sideOffset={10} className='w-80 p-1.5 font-sans'>

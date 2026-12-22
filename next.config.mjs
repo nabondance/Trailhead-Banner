@@ -13,9 +13,6 @@ const nextConfig = {
   },
   images: {
     remotePatterns: [
-      // Profile photos of the sign-in providers. No `new URL()` here: it would refuse GitHub's `?v=4`
-      { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '/a/**' },
-      { protocol: 'https', hostname: 'avatars.githubusercontent.com', pathname: '/u/**' },
       // Trailhead rank logos
       new URL('https://res.cloudinary.com/trailhead/image/upload/**'),
     ],

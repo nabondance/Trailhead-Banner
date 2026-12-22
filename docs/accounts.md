@@ -84,7 +84,7 @@ The account overview reads this table with the service role (`src/utils/account/
 
 ## Profile photo
 
-The header and the account pages show the provider's photo through `next/image`, or the initials when there is none or it fails to load. The URL comes from `user_metadata`, which a user can edit, so `displayUser()` only keeps URLs on the two hosts allowed in `next.config.mjs`: any other host would make `next/image` throw and break every page.
+The header and the account pages show the provider's photo, or the initials when there is none or it fails to load. The URL comes from `user_metadata`, which a user can edit, so `displayUser()` only keeps text values, and photos on the providers' own hosts. The photos are small already and skip the image optimizer.
 
 ## Testing locally
 

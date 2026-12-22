@@ -18,7 +18,15 @@ export function Avatar({ user, className = 'size-8 text-xs' }) {
       className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary font-semibold text-primary-foreground ${className}`}
     >
       {user.photo && !failed ? (
-        <Image src={user.photo} alt='' fill sizes='40px' className='bg-muted' onError={() => setFailed(true)} />
+        <Image
+          src={user.photo}
+          alt=''
+          fill
+          unoptimized
+          referrerPolicy='no-referrer'
+          className='bg-muted'
+          onError={() => setFailed(true)}
+        />
       ) : (
         user.initials
       )}
