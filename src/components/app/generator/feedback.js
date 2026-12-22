@@ -45,18 +45,20 @@ export function Disclosure({ tone, title, children }) {
   );
 }
 
-// An uploaded image is megabytes of data URL, far more than a link can hold
-const withoutUploads = (options) =>
+// Issues are public and links are short: no uploaded image (megabytes of data URL), no signature or token in an
+// image address
+const forIssue = (options) =>
   Object.fromEntries(
-    Object.entries(options).map(([key, value]) => [
-      key,
-      typeof value === 'string' && value.startsWith('data:') ? '(uploaded image)' : value,
-    ])
+    Object.entries(options).map(([key, value]) => {
+      if (typeof value !== 'string') return [key, value];
+      if (value.startsWith('data:')) return [key, '(uploaded image)'];
+      return [key, /^https?:/i.test(value) ? value.replace(/[?#].*$/s, '') : value];
+    })
   );
 
 export function IssueLink({ error = null, warnings = [], options = {} }) {
   const title = error ? generateIssueTitle(error) : 'Warning: Banner generated with warnings';
-  const body = generateIssueBody(error, warnings, withoutUploads(options), packageJson.version);
+  const body = generateIssueBody(error, warnings, forIssue(options), packageJson.version);
   return (
     <a
       href={`https://github.com/nabondance/Trailhead-Banner/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`}

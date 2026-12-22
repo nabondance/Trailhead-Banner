@@ -384,6 +384,8 @@ export default function BannerGenerator({ count }) {
           <Button
             type='submit'
             size='lg'
+            // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
+            onMouseDown={(e) => e.preventDefault()}
             aria-disabled={busy}
             className='h-11 px-6 text-base font-semibold aria-disabled:cursor-default'
           >

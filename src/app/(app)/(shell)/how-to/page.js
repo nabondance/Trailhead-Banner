@@ -238,7 +238,7 @@ export default function HowToPage() {
               <li>
                 Tap the heart on a background in the <a href='/gallery'>Gallery</a> to keep it in your favorites.
               </li>
-              <li>You can delete your account at any time from Settings, with all its data.</li>
+              <li>You can delete your account at any time from Settings.</li>
             </ul>
           </section>
 

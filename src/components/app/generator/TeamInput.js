@@ -99,7 +99,7 @@ export default function TeamInput({ team, onAdd, onRemove, draft, onDraftChange 
                 const profile = /https?:/i.test(text) ? null : pastedProfileText(e.clipboardData);
                 if (!profile && !/[\s,;|]|https?:/i.test(text.trim())) return;
                 e.preventDefault();
-                add(profile ? profile.match(/https?:\/\/[^\s<>"']+/i)[0] : text);
+                add(`${draft} ${profile ? profile.match(/https?:\/\/[^\s<>"']+/i)[0] : text}`);
               }}
               onKeyDown={(e) => {
                 if (e.nativeEvent.isComposing) return;

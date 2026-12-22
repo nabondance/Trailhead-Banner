@@ -65,7 +65,11 @@ function UploadedImage({ options, set, size }) {
     const reader = new FileReader();
     reader.onload = () => {
       setFileName(file.name);
-      set({ backgroundImageUrl: reader.result, customBackgroundImageUrl: '', crop: NO_CROP });
+      set({
+        backgroundImageUrl: reader.result,
+        customBackgroundImageUrl: '',
+        crop: { ...NO_CROP, upload: Date.now() },
+      });
     };
     reader.readAsDataURL(file);
   };

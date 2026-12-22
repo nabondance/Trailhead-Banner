@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 const ZOOM_HEADROOM = 3;
 
 /**
- * Crop of an uploaded background to the banner's shape. `crop` is { area, skipped, position, zoom }; `onChange`
+ * Crop of an uploaded background to the banner's shape. `crop` is { upload, area, skipped, position, zoom }; `onChange`
  * takes a partial one and must be stable. Skipping the crop leaves the server to fit the image (see BANNER_SIZES).
  */
 export default function BannerCropper({ src, size, crop, onChange }) {
@@ -39,7 +39,8 @@ export default function BannerCropper({ src, size, crop, onChange }) {
     };
   }, [src, aspectRatio]);
 
-  const onCropComplete = useCallback((_, area) => onChange({ area }), [onChange]);
+  // Not onCropComplete: it stays silent when only the position changes from outside (Reset crop)
+  const onCropAreaChange = useCallback((_, area) => onChange({ area }), [onChange]);
 
   return (
     <div className='space-y-2'>
@@ -54,6 +55,7 @@ export default function BannerCropper({ src, size, crop, onChange }) {
         )}
         {!crop.skipped && width > 0 && (
           <Cropper
+            key={crop.upload}
             image={src}
             crop={crop.position}
             zoom={zoom}
@@ -63,7 +65,7 @@ export default function BannerCropper({ src, size, crop, onChange }) {
             cropSize={cropSize}
             onCropChange={(position) => onChange({ position })}
             onZoomChange={(value) => onChange({ zoom: value })}
-            onCropComplete={onCropComplete}
+            onCropAreaChange={onCropAreaChange}
           />
         )}
       </div>
