@@ -139,3 +139,18 @@
     scroll-margin-top: 7rem;
   }
 }
+
+/* Side dots (src/components/app/Dots.js) live in the free margins only: they fade out 16px before the
+   content column, whose half-width the component sets in --content-half */
+.dots-mask {
+  mask-image:
+    linear-gradient(to bottom, transparent, #000 8%),
+    linear-gradient(
+      to right,
+      #000 calc(50% - var(--content-half) - 112px),
+      transparent calc(50% - var(--content-half) - 16px),
+      transparent calc(50% + var(--content-half) + 16px),
+      #000 calc(50% + var(--content-half) + 112px)
+    );
+  mask-composite: intersect;
+}

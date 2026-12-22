@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../utils/auth/serverClient';
-import { safeNextPath } from '../../../utils/auth/safeNextPath';
+import { loginErrorUrl, safeNextPath } from '../../../utils/auth/safeNextPath';
 
 const PROVIDERS = new Set(['google', 'github']);
 
@@ -17,8 +17,9 @@ export async function GET(request) {
     return NextResponse.json({ error: 'Login is not available' }, { status: 503 });
   }
 
+  const next = safeNextPath(searchParams.get('next'));
   const callbackUrl = new URL('/auth/callback', origin);
-  callbackUrl.searchParams.set('next', safeNextPath(searchParams.get('next')));
+  callbackUrl.searchParams.set('next', next);
 
   // PKCE: the code verifier is stored in a cookie here and read back by /auth/callback
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -27,7 +28,7 @@ export async function GET(request) {
   });
   if (error || !data?.url) {
     console.error('[Auth] OAuth start failed:', error?.message);
-    return NextResponse.redirect(new URL('/?auth_error=1', origin));
+    return NextResponse.redirect(loginErrorUrl(origin, next));
   }
   return NextResponse.redirect(data.url);
 }

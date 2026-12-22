@@ -18,3 +18,11 @@ export function safeNextPath(value) {
   if (url.origin !== BASE || path.startsWith('//')) return '/';
   return path;
 }
+
+/** The login page with its error message, keeping where the user was going for the next try. */
+export function loginErrorUrl(origin, next) {
+  const url = new URL('/login', origin);
+  url.searchParams.set('error', '1');
+  if (next !== '/') url.searchParams.set('next', next);
+  return url;
+}

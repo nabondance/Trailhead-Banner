@@ -39,13 +39,14 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 
 | Route                                           | What it does                                                                                                                                                                                                   |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login?next=`                                  | The sign-in page (Google and GitHub buttons). A signed-in visitor goes straight on to `next`. The header of the redesigned pages links to it, and shows the account menu (Sign out) once signed in             |
 | `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                     |
 | `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                              |
 | `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                 |
 | `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                           |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account` |
 
-`next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/?auth_error=1`.
+`next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
 
 ## Tables
 
@@ -80,6 +81,6 @@ Analytics row per generated banner (service role writes). `th_user_id` is the Tr
 ## Testing locally
 
 1. `bash scripts/agent/dev-start.sh` on port 3000 (`http://localhost:3000/**` is in the Supabase redirect allowlist).
-2. Open `/auth/login?provider=github`, accept, and you land back on `/`.
+2. Open `/login`, continue with GitHub, accept, and you land back on `/` (or on the page given in `?next=`).
 3. Open `/api/account/me`: it returns your user and profile.
 4. Sign out from the browser console: `fetch('/auth/signout', { method: 'POST' })`.
