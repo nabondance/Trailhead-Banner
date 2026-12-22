@@ -36,6 +36,9 @@ const TEAM = [
   ['jdoe-typo', 'invalid'],
 ];
 
+const LONG_TEAM = [...TEAM, ...Array.from({ length: 31 }, (_, i) => [`teammate-${i + 10}`, 'ok'])];
+const FOLD_AT = 8;
+
 const CHIP = {
   ok: ['border-border bg-card', <Check key='i' className='size-3.5 text-success' />],
   private: ['border-warning/60 bg-warning/10', <Lock key='i' className='size-3.5 text-warning' />],
@@ -46,15 +49,18 @@ const CHIP = {
   ],
 };
 
-function TeamChips({ filled }) {
-  const team = filled ? TEAM : [];
+// fold: on phones a long team shows its first members and the ones with a problem
+function TeamChips({ team, fold }) {
+  const [all, setAll] = useState(false);
+  const folded = (st, i) => fold && !all && i >= FOLD_AT && st === 'ok';
+  const hidden = team.filter(([, st], i) => folded(st, i)).length;
   return (
     <div className='rounded-lg border bg-card p-2 text-left focus-within:border-ring'>
       <div className='flex flex-wrap gap-1.5'>
-        {team.map(([u, st]) => (
+        {team.map(([u, st], i) => (
           <span
             key={u}
-            className={`flex items-center gap-1.5 rounded-md border py-1 pr-1 pl-2 text-sm ${CHIP[st][0]}`}
+            className={`flex items-center gap-1.5 rounded-md border py-1 pr-1 pl-2 text-sm max-sm:h-10 max-sm:gap-1.5 max-sm:py-0 max-sm:pr-0 max-sm:pl-2.5 ${CHIP[st][0]} ${folded(st, i) ? 'max-sm:hidden' : ''}`}
             title={st}
           >
             {CHIP[st][1]}
@@ -62,15 +68,24 @@ function TeamChips({ filled }) {
             <button
               type='button'
               aria-label={`Remove ${u}`}
-              className='rounded p-0.5 text-muted-foreground hover:text-foreground'
+              className='relative flex items-center justify-center rounded p-0.5 text-muted-foreground after:absolute after:-inset-y-[3px] after:inset-x-0 hover:text-foreground max-sm:h-full max-sm:w-10'
             >
-              <X className='size-3' />
+              <X className='size-3 max-sm:size-3.5' />
             </button>
           </span>
         ))}
+        {hidden > 0 && (
+          <button
+            type='button'
+            onClick={() => setAll(true)}
+            className='h-10 rounded-md px-2.5 text-sm font-medium underline decoration-primary underline-offset-4 sm:hidden'
+          >
+            Show {hidden} more
+          </button>
+        )}
         <input
-          className='min-w-48 flex-1 bg-transparent px-1 py-1 text-base outline-none placeholder:text-muted-foreground'
-          placeholder={filled ? 'Add a teammate…' : 'Type or paste Trailhead usernames'}
+          className='min-w-48 max-sm:h-10 flex-1 bg-transparent px-1 py-1 text-base outline-none placeholder:text-muted-foreground'
+          placeholder={team.length ? 'Add a teammate…' : 'Type or paste Trailhead usernames'}
           {...USERNAME_FIELD}
         />
       </div>
@@ -143,7 +158,7 @@ function Result({ partial }) {
       </SaveButtons>
       {partial && (
         <div className='mt-6 rounded-lg border border-warning/40 bg-warning/5 text-left text-sm'>
-          <button type='button' onClick={() => setOpen(!open)} className='flex w-full items-center gap-2 p-3'>
+          <button type='button' onClick={() => setOpen(!open)} className='flex w-full items-center gap-2 p-3 text-left'>
             <AlertTriangle className='size-4 shrink-0 text-warning' />
             <span className='flex-1 font-medium'>2 teammates are not on the banner</span>
             <ChevronDown className={`size-4 text-muted-foreground transition ${open ? 'rotate-180' : ''}`} />
@@ -237,7 +252,9 @@ export default function CompanyDraft({ brandFont, stars }) {
     setSt('loading');
     setTimeout(() => setSt('partial'), 3500);
   };
-  const counts = { ok: 6, private: 1, invalid: 1, checking: 1 };
+  const [fold, setFold] = useState('a');
+  const team = { empty: [], long: LONG_TEAM }[st] ?? TEAM;
+  const count = (kind) => team.filter(([, s]) => s === kind).length;
 
   return (
     <Shell
@@ -247,8 +264,9 @@ export default function CompanyDraft({ brandFont, stars }) {
       panel={
         <DraftPanel
           rows={[
+            ['1. Long team', fold, setFold, ['a', 'b']],
             ['Team input', input, setInput, ['chips', 'textarea', 'rows']],
-            ['State', st, setSt, ['empty', 'filled', 'loading', 'result', 'partial']],
+            ['State', st, setSt, ['empty', 'filled', 'long', 'loading', 'result', 'partial']],
           ]}
         />
       }
@@ -265,13 +283,19 @@ export default function CompanyDraft({ brandFont, stars }) {
           className='mt-6 justify-center'
         />
         <div className='mx-auto mt-3 max-w-xl space-y-3'>
-          <Team filled={filled} />
+          <Team key={st} filled={filled} team={team} fold={fold === 'a'} />
           {filled && input === 'chips' && (
             <p className='flex flex-wrap justify-center gap-x-3 text-xs text-muted-foreground'>
-              <span>{TEAM.length} teammates</span>
-              <span className='text-success'>{counts.ok} found</span>
-              <span className='text-warning'>{counts.private} private</span>
-              <span className='text-destructive'>{counts.invalid} not found</span>
+              <span>{team.length} teammates</span>
+              {[
+                ['ok', 'found'],
+                ['private', 'private'],
+                ['invalid', 'not found'],
+              ].map(([kind, label]) => (
+                <span key={kind} className='flex items-center gap-1 text-foreground'>
+                  {CHIP[kind][1]} {count(kind)} {label}
+                </span>
+              ))}
             </p>
           )}
           <Button

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Image from 'next/image';
-import { Check, Copy, Download, Maximize2, Share2, X } from 'lucide-react';
+import { Check, Copy, Download, Maximize2, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
@@ -87,7 +87,7 @@ const useIos = () =>
 
 // Same data as the live page: a PNG data URL to download, plus the file ready before the tap (Safari refuses
 // to share when the image is prepared after it)
-function usePng(src, fileName) {
+export function usePng(src, fileName) {
   const [png, setPng] = useState(null);
   useEffect(() => {
     let stale = false;
@@ -106,24 +106,35 @@ function usePng(src, fileName) {
   return png;
 }
 
-const KEY = 'h-11 px-6 text-base font-semibold';
-
-// mode: a = "Save image" (share sheet) on iPhone, b = Download + Share on iPhone, c = Download everywhere
-export function SaveButtons({ src, fileName, mode = 'a', children }) {
-  const png = usePng(src, fileName);
+// On iPhone a download lands in Files, but LinkedIn only picks from Photos: the share sheet saves there
+export function SaveImageButton({ png, fileName, onStatus, ...props }) {
   const ios = useIos();
-  const [status, setStatus] = useState('');
-  const [copied, setCopied] = useState(false);
   const canShare = ios && !!png && !!navigator.canShare?.({ files: [png.file] });
-
   const share = async () => {
-    setStatus('');
+    onStatus?.('');
     try {
       await navigator.share({ files: [png.file] });
     } catch (err) {
-      if (err?.name !== 'AbortError') setStatus("The share menu didn't open. Please try again.");
+      if (err?.name !== 'AbortError') onStatus?.("The share menu didn't open. Please try again.");
     }
   };
+  if (canShare)
+    return (
+      <Button onClick={share} {...props}>
+        <Download /> Save image
+      </Button>
+    );
+  return (
+    <Button nativeButton={false} render={<a href={png?.url} download={fileName} />} {...props}>
+      <Download /> Download
+    </Button>
+  );
+}
+
+export function SaveButtons({ src, fileName, children }) {
+  const png = usePng(src, fileName);
+  const [status, setStatus] = useState('');
+  const [copied, setCopied] = useState(false);
   const copy = async () => {
     setStatus('');
     try {
@@ -137,28 +148,13 @@ export function SaveButtons({ src, fileName, mode = 'a', children }) {
 
   return (
     <div className='mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3'>
-      {canShare && mode === 'a' ? (
-        <Button size='lg' onClick={share} className={`${KEY} max-sm:w-full`}>
-          <Download /> Save image
-        </Button>
-      ) : (
-        <Button
-          size='lg'
-          nativeButton={false}
-          render={<a href={png?.url} download={fileName} />}
-          className={`${KEY} ${canShare && mode === 'b' ? 'max-sm:flex-1' : 'max-sm:w-full'}`}
-        >
-          <Download /> Download
-        </Button>
-      )}
-      {canShare && mode === 'b' && (
-        <>
-          <Button variant='outline' size='lg' onClick={share} className='h-11 px-4'>
-            <Share2 /> Share
-          </Button>
-          <span className='w-full sm:hidden' />
-        </>
-      )}
+      <SaveImageButton
+        png={png}
+        fileName={fileName}
+        onStatus={setStatus}
+        size='lg'
+        className='h-11 px-6 text-base font-semibold max-sm:w-full'
+      />
       <Button variant='outline' size='lg' onClick={copy} className='h-11'>
         {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
       </Button>

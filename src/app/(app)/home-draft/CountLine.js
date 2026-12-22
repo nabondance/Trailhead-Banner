@@ -49,11 +49,13 @@ export default function CountLine({
   className = '',
 }) {
   return (
-    <p className={`flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground ${className}`}>
-      Already
+    <p
+      className={`flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground max-sm:block max-sm:text-balance ${className}`}
+    >
+      Already{' '}
       <span className={`${brandFont} ${large ? 'text-2xl' : 'text-xl'} ${tint}`}>
         {offline ? rounded(value) : <Odometer value={value} />}
-      </span>
+      </span>{' '}
       {words}
     </p>
   );

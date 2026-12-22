@@ -305,14 +305,7 @@ function ItemPicker({ selected, onChange, config, max, noun = 'counter' }) {
   );
 }
 
-// Phones: a = rows swiping sideways, b = 2 columns all shown, c = the desktop scrolling box with 2 columns
-const LIBRARY_LAYOUT = {
-  a: 'max-sm:max-h-none max-sm:auto-cols-[max(43%,132px)] max-sm:grid-flow-col max-sm:grid-cols-none max-sm:grid-rows-3 max-sm:snap-x max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-1 max-sm:pb-3 max-sm:*:snap-start max-sm:*:scroll-ml-1',
-  b: 'max-sm:max-h-none max-sm:grid-cols-2',
-  c: 'max-sm:grid-cols-2',
-};
-
-function BackgroundSection({ o, set, library = 'a' }) {
+function BackgroundSection({ o, set }) {
   const current = banners.find((b) => b.src === o.backgroundLibraryUrl);
   return (
     <div className='space-y-4'>
@@ -326,9 +319,7 @@ function BackgroundSection({ o, set, library = 'a' }) {
             height={396}
             className='aspect-[4/1] w-full rounded-md border object-cover'
           />
-          <div
-            className={`grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 ${LIBRARY_LAYOUT[library]}`}
-          >
+          <div className='grid max-h-64 grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4 max-sm:max-h-none max-sm:auto-cols-[max(43%,132px)] max-sm:grid-flow-col max-sm:grid-cols-none max-sm:grid-rows-3 max-sm:snap-x max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:p-1 max-sm:pb-3 max-sm:*:snap-start max-sm:*:scroll-ml-1'>
             {banners.map((b) => (
               <button
                 key={b.src}
@@ -676,15 +667,8 @@ function StablePanels({ children }) {
   );
 }
 
-// Phones: a = 3 tabs per row, b = accordion with the current values, c = one row that scrolls sideways
-const TABS_LAYOUT = {
-  a: 'max-sm:grid max-sm:h-auto! max-sm:grid-cols-3 max-sm:*:h-11 max-sm:*:px-1 max-[374px]:*:text-[13px]',
-  b: 'max-sm:hidden',
-  c: 'max-sm:h-13! max-sm:flex-nowrap max-sm:justify-start max-sm:overflow-x-auto max-sm:*:h-11 max-sm:*:flex-none max-sm:*:px-3',
-};
-
 // extra: [{ id, title, Body, after }] tabs inserted after the section `after`; action: the button at the foot
-export default function Customize({ variant, extra = [], action, phoneTabs = 'a', library }) {
+export default function Customize({ variant, extra = [], action }) {
   const sections = SECTIONS.flatMap((sec) => [sec, ...extra.filter((e) => e.after === sec.id)]);
   const [o, setO] = useState(DEFAULTS);
   const [preset, setPreset] = useState('Classic');
@@ -757,44 +741,25 @@ export default function Customize({ variant, extra = [], action, phoneTabs = 'a'
       )}
       {variant === 'c' && (
         <Tabs defaultValue='background'>
-          <TabsList className={`w-full flex-wrap ${TABS_LAYOUT[phoneTabs]}`}>
+          <TabsList className='w-full flex-wrap max-sm:grid max-sm:h-auto! max-sm:grid-cols-3 max-sm:*:h-11 max-sm:*:px-1 max-[374px]:*:text-[13px]'>
             {sections.map((s) => (
               <TabsTrigger key={s.id} value={s.id}>
                 {s.title}
               </TabsTrigger>
             ))}
           </TabsList>
-          {phoneTabs === 'b' && (
-            <Accordion className='sm:hidden'>
-              {sections.map((s) => (
-                <AccordionItem key={s.id} value={s.id}>
-                  <AccordionTrigger className='items-center gap-3'>
-                    <span className='flex min-w-0 flex-col'>
-                      <span>{s.title}</span>
-                      <span className='truncate text-xs font-normal text-muted-foreground'>{s.summary(o)}</span>
-                    </span>
-                  </AccordionTrigger>
-                  <AccordionContent>
-                    <s.Body o={o} set={set} library={library} />
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          )}
-          <div className={phoneTabs === 'b' ? 'max-sm:hidden' : ''}>
-            <StablePanels>
-              {sections.map((s) => (
-                <TabsContent
-                  key={s.id}
-                  value={s.id}
-                  keepMounted
-                  className='col-start-1 row-start-1 pt-4 sm:[&[hidden]]:invisible sm:[&[hidden]]:block'
-                >
-                  <s.Body o={o} set={set} library={library} />
-                </TabsContent>
-              ))}
-            </StablePanels>
-          </div>
+          <StablePanels>
+            {sections.map((s) => (
+              <TabsContent
+                key={s.id}
+                value={s.id}
+                keepMounted
+                className='col-start-1 row-start-1 pt-4 sm:[&[hidden]]:invisible sm:[&[hidden]]:block'
+              >
+                <s.Body o={o} set={set} />
+              </TabsContent>
+            ))}
+          </StablePanels>
           <div className='mt-4 flex items-center justify-end gap-3 max-sm:justify-between'>
             {reset}
             {action}

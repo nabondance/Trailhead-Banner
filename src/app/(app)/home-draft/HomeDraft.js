@@ -38,7 +38,7 @@ import { TOPO_PEAKS, TOPO_SIDES, TOPO_WAVES } from './topo2';
 
 const BANNER = '/assets/examples/default.webp';
 
-function Result({ variant, extra, save }) {
+function Result({ variant, extra }) {
   const [tutorial, setTutorial] = useState(variant === 'a');
   return (
     <section className='mt-10'>
@@ -61,7 +61,7 @@ function Result({ variant, extra, save }) {
           </Button>
         </div>
       ) : (
-        <SaveButtons src={BANNER} fileName='trailhead-banner-nabondance.png' mode={save}>
+        <SaveButtons src={BANNER} fileName='trailhead-banner-nabondance.png'>
           <button
             type='button'
             onClick={() => setTutorial(!tutorial)}
@@ -534,10 +534,8 @@ function DraftSwitcher({
   setAnn,
   annType,
   setAnnType,
-  phone,
 }) {
   const [open, setOpen] = useState(false);
-  const [older, setOlder] = useState(false);
   const pill = (active) => `rounded px-2 py-0.5 ${active ? 'bg-primary text-primary-foreground' : 'bg-muted'}`;
   return (
     <div className='fixed right-3 bottom-3 z-50 max-h-[70svh] max-w-[calc(100vw-1.5rem)] space-y-1 overflow-y-auto rounded-lg border bg-card p-2 text-xs shadow-lg'>
@@ -548,28 +546,7 @@ function DraftSwitcher({
       >
         {open ? 'hide' : 'draft options'}
       </button>
-      {open &&
-        phone.map(([label, value, set]) => (
-          <div key={label} className='flex items-center justify-end gap-1.5'>
-            {label}
-            {['a', 'b', 'c'].map((v) => (
-              <button
-                key={v}
-                type='button'
-                className={`${pill(value === v)} max-sm:h-9 max-sm:w-10`}
-                onClick={() => set(v)}
-              >
-                {v}
-              </button>
-            ))}
-          </div>
-        ))}
       {open && (
-        <button type='button' onClick={() => setOlder(!older)} className='block w-full px-1 py-1.5 text-right'>
-          {older ? 'hide decided options' : 'decided options'}
-        </button>
-      )}
-      {open && older && (
         <>
           {[
             ['Light bg', lbg, setLbg, ['white', 'cool']],
@@ -634,9 +611,6 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
   const [ann, setAnn] = useState('chip');
   const [annType, setAnnType] = useState('rewind');
   const [annOpen, setAnnOpen] = useState(true);
-  const [save, setSave] = useState('a');
-  const [phoneTabs, setPhoneTabs] = useState('a');
-  const [library, setLibrary] = useState('a');
   useEffect(() => setAnnOpen(true), [ann, annType]);
   const a = ANNOUNCEMENTS[annType];
   const [run, setRun] = useState(null);
@@ -774,8 +748,6 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
           {customize && (
             <Customize
               variant={q5}
-              phoneTabs={phoneTabs}
-              library={library}
               action={
                 <Button
                   type='submit'
@@ -796,7 +768,6 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
               <Result
                 key={q6}
                 variant={q6}
-                save={save}
                 extra={st === 'warnings' ? <Warnings /> : st === 'maint' ? <Maintenance /> : null}
               />
             )}
@@ -902,11 +873,6 @@ export default function HomeDraft({ count, stars, brandFont, fontVars }) {
         setAnn={setAnn}
         annType={annType}
         setAnnType={setAnnType}
-        phone={[
-          ['2. Save button', save, setSave],
-          ['3. Customize tabs', phoneTabs, setPhoneTabs],
-          ['6. Backgrounds', library, setLibrary],
-        ]}
       />
     </div>
   );

@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import {
   CalendarDays,
   Check,
-  Download,
+  ChevronDown,
   ExternalLink,
   Heart,
   IdCard,
@@ -24,11 +24,19 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import banners from '@/data/banners.json';
 import Shell, { DEMO_USER, DraftPanel } from '../home-draft/Shell';
 import { GitHubMark } from '../home-draft/HomeDraft';
 import { Avatar } from '../home-draft/MobileNav';
+import { SaveImageButton, USERNAME_FIELD, usePng, ZoomOnPhone } from '../home-draft/Phone';
 
 const MONTHS = [
   ['Jul', 3],
@@ -51,10 +59,10 @@ function TrailheadUsername() {
     <div className='space-y-2'>
       <div className='flex gap-2'>
         <div className='relative flex-1'>
-          <Input defaultValue='nabondance' className='h-10 bg-card pr-9' />
+          <Input defaultValue='nabondance' {...USERNAME_FIELD} className='h-10 bg-card pr-9 max-sm:h-11' />
           <Check className='absolute top-1/2 right-3 size-4 -translate-y-1/2 text-success' />
         </div>
-        <Button size='lg' className='h-10 px-5 font-semibold'>
+        <Button size='lg' className='h-10 px-5 font-semibold max-sm:h-11'>
           Save
         </Button>
       </div>
@@ -75,10 +83,14 @@ function SavedSetup() {
         ))}
       </dl>
       <div className='mt-4 flex items-center gap-4'>
-        <Button nativeButton={false} render={<a href='/home-draft' />} className='font-semibold'>
+        <Button
+          nativeButton={false}
+          render={<a href='/home-draft' />}
+          className='font-semibold max-sm:h-11 max-sm:px-4'
+        >
           Open the banner page
         </Button>
-        <button type='button' className='text-sm text-muted-foreground hover:text-foreground'>
+        <button type='button' className='text-sm text-muted-foreground hover:text-foreground max-sm:h-11 max-sm:px-2'>
           Remove
         </button>
       </div>
@@ -101,7 +113,7 @@ function SignInMethods() {
       <div className='flex items-center gap-3 p-3'>
         <span className='flex size-5 items-center justify-center text-base font-bold'>G</span>
         <span className='flex-1'>Google</span>
-        <Button variant='outline' size='sm'>
+        <Button variant='outline' size='sm' className='max-sm:h-11 max-sm:px-4'>
           Connect
         </Button>
       </div>
@@ -126,7 +138,7 @@ function Favorites() {
           </figure>
         ))}
       </div>
-      <a href='/gallery' className={`mt-3 inline-block text-sm ${link}`}>
+      <a href='/gallery' className={`mt-3 inline-block text-sm max-sm:mt-1 max-sm:py-3 ${link}`}>
         Browse the backgrounds
       </a>
     </div>
@@ -143,7 +155,7 @@ function Danger({ open, setOpen, compact }) {
             Removes your profile, saved setup and favorites. Banners you downloaded are yours to keep.
           </p>
         )}
-        <Button variant='destructive' onClick={() => setOpen(true)}>
+        <Button variant='destructive' onClick={() => setOpen(true)} className='max-sm:h-11 max-sm:px-4'>
           <Trash2 /> Delete my account
         </Button>
       </div>
@@ -155,12 +167,22 @@ function Danger({ open, setOpen, compact }) {
         This removes your profile, saved setup and favorites, and signs you out. It can&apos;t be undone. Type{' '}
         <span className='font-mono text-foreground'>delete</span> to confirm.
       </p>
-      <Input value={typed} onChange={(e) => setTyped(e.target.value)} className='h-10 max-w-xs bg-card' />
+      <Input
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        autoCapitalize='none'
+        autoCorrect='off'
+        className='h-10 max-w-xs bg-card max-sm:h-11'
+      />
       <div className='flex gap-3'>
-        <Button variant='destructive' disabled={typed !== 'delete'} className='bg-destructive text-white'>
+        <Button
+          variant='destructive'
+          disabled={typed !== 'delete'}
+          className='bg-destructive text-white max-sm:h-11 max-sm:px-4'
+        >
           Delete my account
         </Button>
-        <Button variant='ghost' onClick={() => setOpen(false)}>
+        <Button variant='ghost' onClick={() => setOpen(false)} className='max-sm:h-11 max-sm:px-4'>
           Cancel
         </Button>
       </div>
@@ -186,9 +208,13 @@ function Heatmap() {
   const shade = ['bg-muted', 'bg-primary/35', 'bg-primary/65', 'bg-primary'];
   return (
     <div>
-      <div className='grid grid-flow-col grid-rows-7 gap-1 overflow-x-auto'>
+      <div className='grid grid-flow-col grid-rows-7 gap-1 max-sm:auto-cols-fr max-sm:gap-[3px]'>
         {ACTIVITY.map((v, i) => (
-          <span key={i} className={`size-3 rounded-[3px] ${shade[v]}`} title={`${v} banner${v === 1 ? '' : 's'}`} />
+          <span
+            key={i}
+            className={`size-3 rounded-[3px] max-sm:aspect-square max-sm:size-auto max-sm:rounded-[2px] ${shade[v]}`}
+            title={`${v} banner${v === 1 ? '' : 's'}`}
+          />
         ))}
       </div>
       <div className='mt-2 flex items-center justify-between text-xs text-muted-foreground'>
@@ -220,28 +246,39 @@ function Panel({ title, action, children, className = '' }) {
   );
 }
 
+const LATEST = '/assets/examples/default.webp';
+
 function LatestBanner() {
+  const png = usePng(LATEST, 'trailhead-banner-nabondance.png');
   return (
     <Panel
       title='Your latest banner'
-      action={<span className='text-xs text-muted-foreground'>2 days ago · saved setup</span>}
+      action={
+        <span className='text-xs text-muted-foreground'>
+          2 days ago<span className='max-sm:hidden'> · saved setup</span>
+        </span>
+      }
       className='lg:col-span-2'
     >
-      <Image
-        src='/assets/examples/default.webp'
-        alt='Your latest banner'
-        width={1584}
-        height={396}
-        className='w-full rounded-md border'
-      />
+      <ZoomOnPhone src={LATEST} title='Your latest banner'>
+        <Image src={LATEST} alt='Your latest banner' width={1584} height={396} className='w-full rounded-md border' />
+      </ZoomOnPhone>
       <div className='mt-4 flex flex-wrap gap-2'>
-        <Button className='font-semibold'>
+        <Button className='font-semibold max-sm:h-11 max-sm:w-full max-sm:text-base'>
           <RefreshCw /> Refresh with my setup
         </Button>
-        <Button variant='outline'>
-          <Download /> Download
-        </Button>
-        <Button variant='ghost' nativeButton={false} render={<a href='/home-draft' />}>
+        <SaveImageButton
+          png={png}
+          fileName='trailhead-banner-nabondance.png'
+          variant='outline'
+          className='max-sm:h-11 max-sm:flex-1'
+        />
+        <Button
+          variant='ghost'
+          nativeButton={false}
+          render={<a href='/home-draft' />}
+          className='max-sm:h-11 max-sm:flex-1'
+        >
           <SlidersHorizontal /> Edit setup
         </Button>
       </div>
@@ -258,7 +295,7 @@ function TrailheadSnapshot() {
           href='https://www.salesforce.com/trailblazer/nabondance'
           target='_blank'
           rel='noopener noreferrer'
-          className='flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground'
+          className='relative flex items-center gap-1 text-xs text-muted-foreground after:absolute after:-inset-3.5 hover:text-foreground'
         >
           nabondance <ExternalLink className='size-3' />
         </a>
@@ -290,7 +327,10 @@ function TrailheadSnapshot() {
           <Sparkles className='size-4 text-primary' /> New since your last banner
         </p>
         <p className='mt-1 text-muted-foreground'>Data 360 Consultant, earned 3 days ago.</p>
-        <Button size='sm' className='mt-3 font-semibold'>
+        <Button
+          size='sm'
+          className='mt-3 font-semibold max-sm:h-11 max-sm:border-border max-sm:bg-card max-sm:px-4 max-sm:text-sm max-sm:text-foreground max-sm:hover:bg-muted'
+        >
           Refresh my banner
         </Button>
       </div>
@@ -306,7 +346,33 @@ const SOON = [
   [Users, 'Team space', 'Banners and progress for your whole team'],
 ];
 
-function ComingSoon({ compact }) {
+function ComingSoon({ compact, phone }) {
+  if (phone === 'a')
+    return (
+      <>
+        <details className='group rounded-xl border bg-card sm:hidden'>
+          <summary className='flex min-h-13 cursor-pointer list-none items-center gap-3 px-5 [&::-webkit-details-marker]:hidden'>
+            <span className='font-semibold'>Coming to your space</span>
+            <span className='text-xs text-muted-foreground'>{SOON.length} features</span>
+            <ChevronDown className='ml-auto size-4 text-muted-foreground transition group-open:rotate-180' />
+          </summary>
+          <ul className='divide-y border-t px-5'>
+            {SOON.map(([Icon, title, hint]) => (
+              <li key={title} className='flex gap-3 py-3'>
+                <Icon className='mt-0.5 size-4 shrink-0 text-muted-foreground' />
+                <div>
+                  <p className='text-sm font-medium'>{title}</p>
+                  <p className='mt-0.5 text-xs text-muted-foreground'>{hint}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
+        <div className='max-sm:hidden'>
+          <ComingSoon />
+        </div>
+      </>
+    );
   return (
     <Panel title='Coming to your space' action={<span className='text-xs text-muted-foreground'>After 2.0</span>}>
       <ul className={`grid gap-3 ${compact ? '' : 'sm:grid-cols-2 lg:grid-cols-5'}`}>
@@ -322,14 +388,14 @@ function ComingSoon({ compact }) {
   );
 }
 
-function Overview() {
+function Overview({ soon }) {
   return (
     <div className='grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3'>
       <LatestBanner />
       <TrailheadSnapshot />
       <Panel title='Banners you made' className='lg:col-span-2'>
         <div className='grid grid-cols-[minmax(0,1fr)] gap-6 sm:grid-cols-[160px_minmax(0,1fr)]'>
-          <dl className='grid grid-cols-3 gap-3 sm:grid-cols-1'>
+          <dl className='grid grid-cols-[1fr_1fr_auto] gap-3 sm:grid-cols-1'>
             {[
               ['Total', '42'],
               ['This month', '9'],
@@ -337,7 +403,7 @@ function Overview() {
             ].map(([k, v]) => (
               <div key={k}>
                 <dt className='text-xs text-muted-foreground'>{k}</dt>
-                <dd className='text-xl font-semibold tabular-nums'>{v}</dd>
+                <dd className='text-xl font-semibold whitespace-nowrap tabular-nums max-sm:text-lg'>{v}</dd>
               </div>
             ))}
           </dl>
@@ -347,7 +413,10 @@ function Overview() {
       <Panel
         title='Favorite backgrounds'
         action={
-          <a href='/gallery' className='text-xs text-muted-foreground hover:text-foreground'>
+          <a
+            href='/gallery'
+            className='relative text-xs text-muted-foreground after:absolute after:-inset-3.5 hover:text-foreground'
+          >
             Browse all
           </a>
         }
@@ -365,8 +434,8 @@ function Overview() {
           ))}
         </div>
       </Panel>
-      <div className='lg:col-span-3'>
-        <ComingSoon />
+      <div className={`lg:col-span-3 ${soon === 'b' ? 'max-sm:hidden' : ''}`}>
+        <ComingSoon phone={soon} />
       </div>
     </div>
   );
@@ -374,9 +443,9 @@ function Overview() {
 
 const PAGES = [
   ['overview', 'Overview', LayoutDashboard],
-  ['banner', 'My banner', ImageIcon],
+  ['banner', 'My banner', ImageIcon, 'Banner'],
   ['favorites', 'Favorites', Heart],
-  ['trailhead', 'Trailhead profile', Mountain],
+  ['trailhead', 'Trailhead profile', Mountain, 'Trailhead'],
   ['settings', 'Settings', Settings],
 ];
 const SOON_NAV = [
@@ -385,8 +454,81 @@ const SOON_NAV = [
   ['Team', Users],
 ];
 
-function PageBody({ page, open, setOpen }) {
-  if (page === 'overview') return <Overview />;
+// Below lg. a = every page visible as icon and label, b = a menu, c = a strip that scrolls
+function PhoneNav({ variant, page, setPage }) {
+  const strip = useRef(null);
+  useEffect(() => {
+    const el = strip.current?.querySelector('[aria-current]');
+    if (el) strip.current.scrollLeft = el.offsetLeft - (strip.current.clientWidth - el.offsetWidth) / 2;
+  }, [page, variant]);
+
+  if (variant === 'a')
+    return (
+      <nav aria-label='Account' className='grid grid-cols-5 gap-1 rounded-xl bg-muted p-1 lg:hidden'>
+        {PAGES.map(([id, label, Icon, short = label]) => (
+          <button
+            key={id}
+            type='button'
+            aria-current={page === id ? 'page' : undefined}
+            onClick={() => setPage(id)}
+            className={`flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs ${
+              page === id ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'
+            }`}
+          >
+            <Icon className={`size-[18px] ${page === id ? 'text-brand' : ''}`} /> {short}
+          </button>
+        ))}
+      </nav>
+    );
+
+  if (variant === 'b') {
+    const [, label, Current] = PAGES.find(([id]) => id === page);
+    return (
+      <DropdownMenu>
+        <DropdownMenuTrigger className='flex h-12 w-full items-center gap-2.5 rounded-xl border bg-card px-4 text-sm font-medium lg:hidden'>
+          <Current className='size-4 text-brand' /> {label}
+          <ChevronDown className='ml-auto size-4 text-muted-foreground' />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='start' className='w-(--anchor-width)'>
+          {PAGES.map(([id, item, Icon]) => (
+            <DropdownMenuItem key={id} onClick={() => setPage(id)} className='h-11 gap-2.5 px-3'>
+              <Icon /> {item} {page === id && <Check className='ml-auto' />}
+            </DropdownMenuItem>
+          ))}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem className='h-11 gap-2.5 px-3'>
+            <LogOut /> Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  }
+
+  return (
+    <nav
+      ref={strip}
+      aria-label='Account'
+      className='relative -mx-4 flex gap-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-48px),transparent)] lg:hidden'
+    >
+      {PAGES.map(([id, label, Icon]) => (
+        <button
+          key={id}
+          type='button'
+          aria-current={page === id ? 'page' : undefined}
+          onClick={() => setPage(id)}
+          className={`flex h-11 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap ${
+            page === id ? 'bg-card font-medium ring-1 ring-border ring-inset' : 'text-muted-foreground'
+          }`}
+        >
+          <Icon className={`size-4 ${page === id ? 'text-brand' : ''}`} /> {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+function PageBody({ page, open, setOpen, soon }) {
+  if (page === 'overview') return <Overview soon={soon} />;
   if (page === 'banner')
     return (
       <div className='grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3'>
@@ -427,17 +569,38 @@ export default function AccountDraft({ brandFont, stars }) {
   const [nav, setNav] = useState('sidebar');
   const [page, setPage] = useState('overview');
   const [open, setOpen] = useState(false);
+  const [phoneNav, setPhoneNav] = useState('a');
+  const [soon, setSoon] = useState('a');
+  const [cta, setCta] = useState('a');
   const current = PAGES.find(([id]) => id === page);
 
   const header = (
     <div className='flex flex-wrap items-center gap-4'>
-      <div className='flex-1'>
-        <p className='text-sm text-muted-foreground'>Your space</p>
-        <h1 className={`${brandFont} text-3xl`}>{page === 'overview' ? 'Welcome back, Nathan' : current[1]}</h1>
+      <div className='flex-1 max-sm:min-w-full'>
+        <p className='text-sm text-muted-foreground max-sm:hidden'>Your space</p>
+        <h1 className={`${brandFont} text-3xl text-balance`}>
+          {page === 'overview' ? 'Welcome back, Nathan' : current[1]}
+        </h1>
       </div>
-      <Button size='lg' nativeButton={false} render={<a href='/home-draft' />} className='h-11 px-5 font-semibold'>
+      <Button
+        size='lg'
+        nativeButton={false}
+        render={<a href='/home-draft' />}
+        className={`h-11 px-5 font-semibold ${cta === 'c' ? '' : 'max-sm:hidden'}`}
+      >
         <Plus /> New banner
       </Button>
+      {cta === 'b' && page === 'overview' && (
+        <Button
+          variant='outline'
+          size='lg'
+          nativeButton={false}
+          render={<a href='/home-draft' />}
+          className='h-11 w-full px-5 font-semibold sm:hidden'
+        >
+          <Plus /> New banner
+        </Button>
+      )}
     </div>
   );
 
@@ -447,19 +610,29 @@ export default function AccountDraft({ brandFont, stars }) {
       stars={stars}
       user={DEMO_USER}
       dots={false}
-      panel={<DraftPanel rows={[['Nav', nav, setNav, ['sidebar', 'tabs']]]} />}
+      panel={
+        <DraftPanel
+          rows={[
+            ['2. Account menu', phoneNav, setPhoneNav, ['a', 'b', 'c']],
+            ['3. Coming soon', soon, setSoon, ['a', 'b', 'c']],
+            ['4. New banner', cta, setCta, ['a', 'b', 'c']],
+            ['Nav', nav, setNav, ['sidebar', 'tabs']],
+          ]}
+        />
+      }
     >
       {nav === 'sidebar' ? (
-        <div className='mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-8 lg:grid-cols-[220px_minmax(0,1fr)]'>
+        <div className='mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-8 max-sm:gap-6 max-sm:pt-4 lg:grid-cols-[220px_minmax(0,1fr)]'>
           <aside className='min-w-0 lg:sticky lg:top-24 lg:self-start'>
-            <div className='flex items-center gap-3 rounded-xl border bg-card p-3'>
+            <PhoneNav variant={phoneNav} page={page} setPage={setPage} />
+            <div className='flex items-center gap-3 rounded-xl border bg-card p-3 max-lg:hidden'>
               <Avatar user={DEMO_USER} size='size-10' />
               <div className='min-w-0'>
                 <p className='truncate text-sm font-medium'>{DEMO_USER.name}</p>
                 <p className='truncate text-xs text-muted-foreground'>@nabondance on Trailhead</p>
               </div>
             </div>
-            <nav className='mt-4 flex gap-1 overflow-x-auto lg:flex-col'>
+            <nav className='mt-4 hidden gap-1 lg:flex lg:flex-col'>
               {PAGES.map(([id, label, Icon]) => (
                 <button
                   key={id}
@@ -474,7 +647,7 @@ export default function AccountDraft({ brandFont, stars }) {
                   <Icon className='size-4' /> {label}
                 </button>
               ))}
-              <p className='mt-4 hidden px-3 text-xs tracking-widest text-muted-foreground uppercase lg:block'>Soon</p>
+              <p className='mt-4 px-3 text-xs tracking-widest text-muted-foreground uppercase'>Soon</p>
               {SOON_NAV.map(([label, Icon]) => (
                 <span
                   key={label}
@@ -493,7 +666,13 @@ export default function AccountDraft({ brandFont, stars }) {
           </aside>
           <main className='min-w-0 space-y-6'>
             {header}
-            <PageBody page={page} open={open} setOpen={setOpen} />
+            <PageBody page={page} open={open} setOpen={setOpen} soon={soon} />
+            <button
+              type='button'
+              className='mx-auto flex h-11 items-center gap-2 px-4 text-sm text-muted-foreground hover:text-foreground lg:hidden'
+            >
+              <LogOut className='size-4' /> Sign out
+            </button>
           </main>
         </div>
       ) : (
