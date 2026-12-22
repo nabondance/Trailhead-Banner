@@ -1,6 +1,7 @@
 import { Check, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AccountHeader from '@/components/app/account/AccountHeader';
+import DeleteAccount from '@/components/app/account/DeleteAccount';
 import Panel from '@/components/app/account/Panel';
 import { Avatar, SignOutForm } from '@/components/app/AccountMenu';
 import { GitHubMark, GoogleMark } from '@/components/app/BrandMarks';
@@ -70,6 +71,9 @@ export default async function SettingsPage() {
               );
             })}
           </ul>
+        </Panel>
+        <Panel title='Delete account' className='border-destructive/30'>
+          <DeleteAccount />
         </Panel>
       </div>
     </>
