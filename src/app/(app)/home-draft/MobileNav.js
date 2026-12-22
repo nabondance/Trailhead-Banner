@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { Menu, Moon, Sun, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetClose, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -32,28 +33,39 @@ const FLAT = [
   ['Gallery', '/gallery'],
 ];
 
+// The menu links to the real routes; the drafts live at /<page>-draft
+const DRAFT_ROUTES = { '/home-draft': '/', '/howto-draft': '/how-to' };
+
+function MenuLink({ href, className = 'text-lg', children }) {
+  const path = usePathname();
+  const current = path === href || (DRAFT_ROUTES[path] ?? path.replace(/-draft$/, '')) === href;
+  return (
+    <a
+      href={href}
+      aria-current={current ? 'page' : undefined}
+      className={`flex h-12 items-center rounded-md px-3 text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground ${className}`}
+    >
+      {children}
+    </a>
+  );
+}
+
 function MenuLinks({ brandFont }) {
   return (
     <nav className={`${brandFont} flex flex-col`}>
       <span className='px-1 pt-2 pb-1 font-sans text-xs tracking-widest text-muted-foreground uppercase'>
         Generators
       </span>
-      {GENERATORS.map(([label, href], i) => (
-        <a
-          key={href}
-          href={href}
-          className={`flex h-12 items-center rounded-md px-3 text-lg hover:bg-muted ${
-            i === 0 ? 'bg-muted shadow-[inset_3px_0_0_var(--brand)]' : ''
-          }`}
-        >
+      {GENERATORS.map(([label, href]) => (
+        <MenuLink key={href} href={href}>
           {label}
-        </a>
+        </MenuLink>
       ))}
       <span className='px-1 pt-4 pb-1 font-sans text-xs tracking-widest text-muted-foreground uppercase'>Learn</span>
       {PAGES.map(([label, href]) => (
-        <a key={href} href={href} className='flex h-12 items-center rounded-md px-3 text-lg hover:bg-muted'>
+        <MenuLink key={href} href={href}>
           {label}
-        </a>
+        </MenuLink>
       ))}
     </nav>
   );
@@ -123,10 +135,13 @@ export function MobileHeaderActions({ variant, brandFont, dark, toggleTheme, the
                 <span className='block px-1 pt-2 pb-1 text-xs tracking-widest text-muted-foreground uppercase'>
                   {user.name}
                 </span>
-                <a href='/account-draft' className='flex h-12 items-center rounded-md px-3 text-base hover:bg-muted'>
+                <MenuLink href='/account-draft' className='text-base'>
                   Account
-                </a>
-                <a href='/home-draft' className='flex h-12 items-center rounded-md px-3 text-base hover:bg-muted'>
+                </MenuLink>
+                <a
+                  href='/home-draft'
+                  className='flex h-12 items-center rounded-md px-3 text-base text-muted-foreground hover:text-foreground'
+                >
                   Sign out
                 </a>
               </div>
