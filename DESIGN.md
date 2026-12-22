@@ -75,7 +75,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Announcements**: three displays, chosen per announcement: a **bar** under the header (outages, anything that must be seen), a **chip** above the title (launches), a **card** above the title (longer text, its first line as the title). Stored in the nullable `display` column of the `announcement` table; when empty, chip for `info` and `success`, bar for `warning` and `error`
 - **Page header** (content pages): the Anta title alone. No eyebrow (the small purple line above a title) unless it says something the title and the menu don't: the year on Rewind ("Trailhead Rewind 2026"). No intro sentence when the title says enough: explanatory lines under titles read as filler. Keep a line only when it carries a fact ("Last updated …")
 - **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the logo purple that sweeps under it, then fades in about 2.5 s
-  - How-To: the four main steps as one line of numbered links under the title (number in Anta, `text-brand`), no cards
+  - How-To: the four main steps as one line of numbered links under the title (number in Anta, `text-brand`; a vertical list on phones), no cards. "Set it on LinkedIn" covers the LinkedIn app and the computer, the reader's device first
   - Legal: the summary as a plain list (title on the left, text on the right, thin lines between rows), no icons or boxes
 - **Powered-by card** (home sponsors, Sponsors page): the sponsor image fills the card edge to edge, "Powered by" is a tab cut out of the top-left corner (page background color, inverted corners, no card border), hover = blue ring
 - **Icons**: `lucide-react`
@@ -85,7 +85,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover
 - **Releases**: the newest release sits in the timeline like the others, with its version larger in Anta and a "Latest" pill (`text-brand`, thin purple border) to its right; no card or band. Grey bullets. Releases without new features as one compact line; year pills on the timeline
 - **Login**: the sign-in card alone, centered (`max-w-sm`): logo, "Sign in to Trailhead Banner", one line on what an account keeps, the Google and GitHub buttons, the privacy line. No slogan, list of benefits or example banner
-- **Account**: a user space at `max-w-7xl` with its own sidebar (a horizontal strip on phones), no side dots. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm
+- **Account**: a user space at `max-w-7xl` with its own sidebar (on phones, a row of five icons with labels), no side dots. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm
 - **Rewind**: a seasonal look in both themes between the usual header and footer: a night sky with snow in dark, a plain pale winter sky with snow in light (no colored patches). Accent `rewind`; the legend icons are lucide icons in `text-rewind`
 - **QR code**: event mode, without the site header and footer: the centered card and a small "← Trailhead Banner" link. The QR grows with the screen; printing keeps only the card (QR 14 cm wide, white page, one page)
 - **404**: a big "404" drawn in `text-brand` dots (the Anta glyphs on a grid, each dot twinkling), the title "Page not found", one "Make a banner" button. The dots twinkle over the whole page instead of the side dots; the button has no drawn edge, only a cloud of dots that snaps onto its outline on hover and bursts on click. It still shows a focus ring, and Ctrl, Cmd or middle click opens a new tab without the burst
@@ -101,7 +101,43 @@ The only decoration is the **dots**, in the logo purple, on a 26px grid:
 - Seeded random, so the server and the browser draw the same dots
 - Exceptions: the account space has none; the 404 twinkles them over the whole page
 
-## 7. Do and don't
+## 7. Phones
+
+Below `sm` (640px), checked at 360 and 390px in both themes. Phone-only changes use `max-sm:` so the desktop never moves.
+
+### Everywhere
+
+- **Tap areas**: 44px high for buttons, fields, rows and menu items. A small icon keeps its size and gets a larger hit area (`after:absolute after:-inset-*`). Accepted exceptions: segmented controls and team chips 40px, footer links 36px, links inside a sentence
+- **Width**: nothing scrolls sideways except on purpose (full-screen banner, background picker). Give grids `minmax(0,1fr)` columns so long content can't push the page
+- **Text**: names and captions wrap to two lines instead of being cut. Page titles start 32px under the header
+- **Username fields**: no auto-capital, autocorrect or spellcheck, and "Go" on the keyboard
+- **Info tooltips** open on tap; a whole option row toggles its switch
+- **Footer**: the brand on its own row, then two columns
+
+### Banners
+
+A 4:1 banner is about 90px high on a phone, too small to judge. Tapping it opens it **full screen**, 250px high, swiped sideways (a centered dialog from `sm`). The tap is on the image wrapper, never on a layer above it, so a long press still offers "Save to Photos".
+
+### Saving
+
+- iPhone: **"Save image"** opens the share sheet, which saves to Photos. A download goes to Files, and LinkedIn only picks from Photos. The PNG file is ready before the tap: Safari refuses to share an image prepared after it
+- Everywhere else: "Download"
+- Copy stays next to it
+
+### Generator pages
+
+- Generate scrolls to the progress, then the result
+- **Customize**: tabs in a grid of three columns, backgrounds in three rows swiped sideways. The panel follows the height of the open tab (the fixed height is for desktop). Generate is repeated at the foot of the panel, next to Reset; no sticky bar
+- **Company, long team**: after 8 teammates the list folds behind "Show N more"; private and not-found teammates always stay visible
+
+### Pages
+
+- **Account**: no profile card, "New banner" button or "Coming to your space" block; "Refresh with my setup" is the one blue button. Sign out sits at the top of Settings, next to the name and email, and in the menu
+- **Gallery**: examples in one column. Backgrounds in two columns with the name and the heart; "Use" and the credit are in the full-screen view
+- **Rewind result**: the globe follows the screen height, so it fits with Share, Video and Link on the first screen. The globe must let the page scroll (`touch-action: pan-y`)
+- **Releases**: the year pill starts at the page edge, never cut
+
+## 8. Do and don't
 
 - Do keep the home page minimal: the tool first, everything else optional
 - Do keep auth out of the way: "Sign in" in the header and one quiet line after the result, never a wall or a modal
