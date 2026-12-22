@@ -1521,58 +1521,6 @@ legend {
   font-weight: bold;
 }
 
-.how-to-page {
-  padding: 20px;
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.how-to-page h1 {
-  font-size: 2.5em;
-  margin-top: 10px;
-  margin-bottom: 20px;
-  color: var(--text-contrast);
-  text-align: center;
-}
-
-.how-to-section {
-  margin-bottom: 20px;
-  padding-left: 20px;
-  padding-right: 5px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background-color: var(--middleground);
-  box-shadow: 0 4px 8px rgb(0 0 0 / 10%);
-}
-
-.how-to-page h2 {
-  font-size: 1.5em;
-  margin-bottom: 10px;
-  color: var(--text-contrast);
-}
-
-.how-to-page ol,
-.how-to-page ul {
-  padding-left: 20px;
-  margin-bottom: 20px;
-}
-
-.how-to-page li {
-  margin-bottom: 10px;
-  font-size: 1em;
-  color: var(--text-contrast);
-}
-
-.how-to-page a {
-  color: var(--primary);
-  text-decoration: underline;
-}
-
-.how-to-page a:hover {
-  color: var(--secondary);
-  text-decoration: none;
-}
-
 /* Legal page (Terms & Privacy) */
 .legal-container {
   max-width: 800px;
@@ -1644,12 +1592,6 @@ legend {
 .issue-link:hover {
   background-color: var(--secondary);
   box-shadow: 0 0 30px var(--secondary);
-}
-
-.responsive-image {
-  width: 100%;
-  height: auto;
-  margin-top: 20px;
 }
 
 .footer-buttons {
@@ -2461,19 +2403,6 @@ select:focus {
   color: var(--text-faded);
   font-style: italic;
   padding: 1rem;
-}
-
-/* How-To page FAQ */
-.how-to-page .faq-item h3 {
-  font-size: 1.1em;
-  margin-bottom: 4px;
-  color: var(--text-contrast);
-}
-
-.how-to-page .faq-item p {
-  margin-top: 0;
-  color: var(--text-contrast);
-  line-height: 1.5;
 }
 
 .sponsors-page-title {

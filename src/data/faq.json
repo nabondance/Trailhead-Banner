@@ -13,16 +13,6 @@
     "answer": "Your Trailblazer rank logo, counters (badges, superbadges and certifications by default; trails, points, stamps, Trailblazer Community activity and more are optional), the logos of your Salesforce and Accredited Professional certifications, your superbadges, your Agentblazer rank, an MVP ribbon for Salesforce MVPs, and your highest verified sfdx-hardis training badge."
   },
   {
-    "question": "Why are my certifications missing from the banner?",
-    "answer": "Certifications only appear when they are public. In your Trailhead Academy profile, set Certification Privacy to \"Make my certifications public to all\", then generate the banner again.",
-    "link": { "href": "/how-to#make-certifications-public", "label": "Make your certifications public" }
-  },
-  {
-    "question": "Why does Trailhead Banner say my profile is private?",
-    "answer": "Trailhead Banner can only read public profiles. In your Trailhead settings, set Your Profile Privacy to Public. Also check that you entered your username (the part after salesforce.com/trailblazer/), not your email address.",
-    "link": { "href": "/how-to#make-profile-public", "label": "Make your profile public" }
-  },
-  {
     "question": "Can I use my own background image?",
     "answer": "Yes. Pick one of the built-in backgrounds in the library, use a solid color, paste an image URL, or upload and crop your own image.",
     "link": { "href": "/gallery#backgrounds", "label": "Browse the background library" }
