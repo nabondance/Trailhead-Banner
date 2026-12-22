@@ -3,7 +3,7 @@
 import { Fragment, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import Shell, { DraftPanel } from '../home-draft/Shell';
+import Shell from '../home-draft/Shell';
 import { PageHeader } from '../home-draft/Content';
 import { GitHubMark } from '../home-draft/HomeDraft';
 
@@ -56,14 +56,14 @@ function GitHubLink({ url }) {
   );
 }
 
-function Groups({ groups, wide, marker }) {
+function Groups({ groups }) {
   if (!groups.length) return <p className='text-sm text-muted-foreground'>Maintenance release.</p>;
   return (
-    <div className={wide && groups.length > 1 ? 'grid gap-5 sm:grid-cols-2' : 'space-y-3'}>
+    <div className='space-y-3'>
       {groups.map((g, gi) => (
         <div key={gi}>
           {g.title && <p className='text-sm font-medium'>{g.title}</p>}
-          <ul className={`mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground ${marker}`}>
+          <ul className='mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-muted-foreground/60'>
             {g.items.map((it) => (
               <li key={it}>
                 <Linked text={it} />
@@ -87,59 +87,28 @@ function YearMark({ year }) {
   );
 }
 
-function LatestRelease({ r, brandFont, band, pill, marker }) {
-  const groups = (
-    <>
-      <Groups groups={r.groups} wide marker={marker} />
-      <div className='mt-5'>
-        <GitHubLink url={r.url} />
-      </div>
-    </>
-  );
-  if (band === 'outline')
-    return (
-      <li className='relative pb-10 pl-8'>
-        <Dot latest />
-        <div className='rounded-2xl border border-t-4 border-t-logo bg-card p-6 sm:px-8'>
-          <div className='flex flex-wrap items-end justify-between gap-x-6 gap-y-2'>
-            <div>
-              <p className='text-xs font-semibold tracking-wider text-brand uppercase'>Latest release</p>
-              <p className={`${brandFont} mt-1 text-4xl`}>{r.version}</p>
-            </div>
-            <p className='text-sm text-muted-foreground'>{date(r.publishedAt)}</p>
-          </div>
-          <div className='mt-6 border-t pt-6'>{groups}</div>
-        </div>
-      </li>
-    );
-  const tint = band === 'tint';
-  const chip = 'inline-block rounded-full border border-brand/40 px-2 py-0.5 text-xs font-medium text-brand';
+function LatestRelease({ r, brandFont }) {
   return (
-    <li
-      className={`relative grid gap-3 pl-8 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8 ${
-        tint ? 'mb-10 ml-4 rounded-2xl bg-brand/5 py-6 pr-6 dark:bg-brand/10' : 'pb-12'
-      }`}
-    >
-      {tint ? (
-        <span className='absolute top-8 -left-[23px] size-3.5 rounded-full border-2 border-background bg-brand ring-4 ring-brand/20' />
-      ) : (
-        <Dot latest />
-      )}
+    <li className='relative grid gap-3 pb-12 pl-8 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8'>
+      <Dot latest />
       <div>
-        {pill === 'above' && <span className={`${chip} mb-2`}>Latest</span>}
         <p className='flex flex-wrap items-center gap-x-2.5 gap-y-1'>
           <span className={`${brandFont} text-3xl`}>{r.version}</span>
-          {pill === 'right' && <span className={chip}>Latest</span>}
+          <span className='rounded-full border border-brand/40 px-2 py-0.5 text-xs font-medium text-brand'>Latest</span>
         </p>
         <p className='mt-1 text-sm text-muted-foreground'>{date(r.publishedAt)}</p>
-        {pill === 'below' && <span className={`${chip} mt-2`}>Latest</span>}
       </div>
-      <div className='md:pt-2'>{groups}</div>
+      <div className='md:pt-2'>
+        <Groups groups={r.groups} />
+        <div className='mt-5'>
+          <GitHubLink url={r.url} />
+        </div>
+      </div>
     </li>
   );
 }
 
-function Release({ r, marker }) {
+function Release({ r }) {
   return (
     <li className='relative grid gap-3 pb-10 pl-8 md:grid-cols-[180px_minmax(0,1fr)] md:gap-8'>
       <Dot />
@@ -148,7 +117,7 @@ function Release({ r, marker }) {
         <p className='text-sm text-muted-foreground'>{date(r.publishedAt)}</p>
       </div>
       <div>
-        <Groups groups={r.groups} marker={marker} />
+        <Groups groups={r.groups} />
         <div className='mt-3'>
           <GitHubLink url={r.url} />
         </div>
@@ -177,24 +146,9 @@ function SmallRelease({ r }) {
 
 export default function ReleasesDraft({ brandFont, stars, releases }) {
   const [all, setAll] = useState(false);
-  const [band, setBand] = useState('outline');
-  const [pill, setPill] = useState('right');
-  const marker = 'marker:text-muted-foreground/60';
   const shown = all ? releases : releases.slice(0, 8);
   return (
-    <Shell
-      brandFont={brandFont}
-      stars={stars}
-      content={1024}
-      panel={
-        <DraftPanel
-          rows={[
-            ['Latest', band, setBand, ['outline', 'tint', 'plain']],
-            ['Pill', pill, setPill, ['right', 'above', 'below']],
-          ]}
-        />
-      }
-    >
+    <Shell brandFont={brandFont} stars={stars} content={1024}>
       <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
         <PageHeader brandFont={brandFont} title="What's new">
           <Button
@@ -221,11 +175,11 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
               <Fragment key={r.version}>
                 {(i === 0 || newYear) && <YearMark year={year} />}
                 {i === 0 ? (
-                  <LatestRelease r={r} brandFont={brandFont} band={band} pill={pill} marker={marker} />
+                  <LatestRelease r={r} brandFont={brandFont} />
                 ) : isSmall(r) ? (
                   <SmallRelease r={r} />
                 ) : (
-                  <Release r={r} marker={marker} />
+                  <Release r={r} />
                 )}
               </Fragment>
             );
