@@ -49,7 +49,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 - **Header** (every page): sticky, compact (`h-16`), `max-w-7xl` on every page so it never shifts between pages; translucent background with blur, bottom border, all in Anta. Logo with a purple glow, "Trailhead Banner", nav, theme toggle, account slot on the right
   - Nav: a Generators menu (Banner, Company, Rewind, each with an icon and a one-line description, Rewind with a year badge), How-To, Gallery. Releases, Sponsors, Terms and Trailhead Stats live in the footer
-  - Phones: logo, "Sign in" and a menu button opening a side panel (Generators, Learn, theme at the bottom)
+  - Phones: logo, "Sign in" and a menu button opening a side panel (Generators, Learn, theme at the bottom). The current page is in `foreground` text, the others in `muted-foreground`: no tinted row, no colored bar
 - **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
 - **Content width**, per page: tool pages (home, company, Rewind) `max-w-3xl`, content pages `max-w-5xl`, the account space `max-w-7xl`
 - **First screen**: the content always fills at least the first screen, so the footer starts below the fold
