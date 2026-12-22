@@ -255,6 +255,28 @@
   }
 }
 
+/* Gallery (src/components/app/Gallery.js): the server can't read the URL hash, so until the page is hydrated
+   the linked tab is opened with :target instead of flashing the other one */
+.gallery-loading:has(:is(#backgrounds, #procedural):target) {
+  [role='tabpanel'] {
+    display: none;
+
+    &:has(#backgrounds) {
+      display: block;
+    }
+  }
+
+  [role='tab'] {
+    border-color: transparent;
+    color: var(--muted-foreground);
+
+    &:last-child {
+      border-color: var(--brand);
+      color: var(--foreground);
+    }
+  }
+}
+
 @keyframes section-marker {
   0% {
     opacity: 1;
