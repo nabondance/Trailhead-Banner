@@ -18,8 +18,6 @@ const EXAMPLES = examples.examples.map((e) => ({
   title: e.description,
 }));
 
-const FIRST = 10;
-
 function FavoriteButton({ signedIn, on, toggle }) {
   const heart = (
     <span
@@ -71,9 +69,9 @@ function FavoriteButton({ signedIn, on, toggle }) {
 }
 
 // small: half width on phones, where the name and the heart fit but "Use" waits in the full-screen view
-function Card({ src, title, meta, action, onOpen, fav, small, className = '' }) {
+function Card({ src, title, meta, action, onOpen, fav, small }) {
   return (
-    <figure className={`overflow-hidden rounded-lg border bg-card ${className}`}>
+    <figure className='overflow-hidden rounded-lg border bg-card'>
       <div className='group relative'>
         <button type='button' onClick={onOpen} className='block w-full' aria-label={`Open ${title}`}>
           <Image src={src} alt={title} width={792} height={198} className='aspect-[4/1] w-full object-cover' />
@@ -137,8 +135,6 @@ export default function GalleryDraft({ brandFont, stars }) {
     setViewed(item);
     setViewerOpen(true);
   };
-  const [list, setList] = useState('b');
-  const [all, setAll] = useState(false);
   const signedIn = user === 'in';
 
   // The tab lives in the URL so /gallery#backgrounds (or #procedural) can be linked
@@ -181,8 +177,6 @@ export default function GalleryDraft({ brandFont, stars }) {
   );
 
   const shown = banners.filter((b) => filter === 'all' || favs.has(b.src));
-  const small = list === 'b';
-  const folded = list === 'a' && !all && shown.length > FIRST;
   const backgroundsGrid = (
     <>
       <a
@@ -196,12 +190,11 @@ export default function GalleryDraft({ brandFont, stars }) {
         </span>
         <ArrowDown className='size-3.5 shrink-0' />
       </a>
-      <div className={`grid gap-4 sm:grid-cols-2 lg:grid-cols-3 ${small ? 'max-sm:grid-cols-2 max-sm:gap-3' : ''}`}>
-        {shown.map((b, i) => (
+      <div className='grid gap-4 max-sm:grid-cols-2 max-sm:gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+        {shown.map((b) => (
           <Card
             key={b.src}
-            small={small}
-            className={folded && i >= FIRST ? 'max-sm:hidden' : ''}
+            small
             src={b.src}
             title={b.alt}
             meta={b.credit && `Credit: ${b.credit}`}
@@ -213,11 +206,6 @@ export default function GalleryDraft({ brandFont, stars }) {
           />
         ))}
       </div>
-      {folded && (
-        <Button variant='outline' onClick={() => setAll(true)} className='mt-4 h-11 w-full sm:hidden'>
-          Show {shown.length - FIRST} more
-        </Button>
-      )}
       <div id='procedural' className='mt-12 scroll-mt-24'>
         <h3 className='flex items-center gap-2 font-semibold'>
           <Sparkles className='size-4 text-brand' /> Procedural styles
@@ -225,13 +213,11 @@ export default function GalleryDraft({ brandFont, stars }) {
         <p className='mt-1 text-sm text-muted-foreground'>
           Made from your Trailhead profile. Yours changes as you earn badges and certifications.
         </p>
-        <div
-          className={`mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 ${small ? 'max-sm:grid-cols-2 max-sm:gap-3' : ''}`}
-        >
+        <div className='mt-4 grid gap-4 max-sm:grid-cols-2 max-sm:gap-3 sm:grid-cols-2 lg:grid-cols-4'>
           {PROCEDURAL_STYLES.map((p) => (
             <Card
               key={p.id}
-              small={small}
+              small
               src={`/assets/procedural/${p.id}.webp`}
               title={p.name}
               onOpen={() => view({ src: `/assets/procedural/${p.id}.webp`, title: p.name })}
@@ -267,14 +253,7 @@ export default function GalleryDraft({ brandFont, stars }) {
       stars={stars}
       content={1280}
       user={signedIn ? DEMO_USER : null}
-      panel={
-        <DraftPanel
-          rows={[
-            ['1. Backgrounds', list, setList, ['a', 'b', 'c']],
-            ['User', user, setUser, ['out', 'in']],
-          ]}
-        />
-      }
+      panel={<DraftPanel rows={[['User', user, setUser, ['out', 'in']]]} />}
     >
       <main className='mx-auto w-full max-w-7xl px-4 pt-14 max-sm:pt-8'>
         <PageHeader brandFont={brandFont} title='Find the look for your banner' />

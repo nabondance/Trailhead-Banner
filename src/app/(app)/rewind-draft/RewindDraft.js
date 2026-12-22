@@ -112,11 +112,11 @@ function Entry({ brandFont }) {
 }
 
 // Same bar as the live Rewind: Image becomes Share on phones
-function Actions({ className = '' }) {
+function Actions() {
   const seg =
     'flex h-10 items-center gap-2 px-4 text-sm hover:bg-muted max-sm:h-11 max-sm:flex-1 max-sm:justify-center';
   return (
-    <div className={`mt-6 inline-flex divide-x overflow-hidden rounded-lg border bg-card max-sm:flex ${className}`}>
+    <div className='mt-6 inline-flex divide-x overflow-hidden rounded-lg border bg-card max-sm:mt-4 max-sm:flex'>
       <button type='button' className={`${seg} max-sm:hidden`}>
         <Download className='size-4' /> Image
       </button>
@@ -163,36 +163,29 @@ function Legend() {
   );
 }
 
-// Phones: a = the globe shrinks to keep the buttons on the first screen, b = the buttons stick to the bottom, c = neither
-function Result({ brandFont, visitor, fit }) {
-  const tight = fit === 'a';
+function Result({ brandFont, visitor }) {
   return (
     <div className='mx-auto max-w-xl text-center'>
-      <h1 className={`${brandFont} text-3xl sm:text-4xl ${tight ? 'max-sm:text-[22px]' : ''}`}>
+      <h1 className={`${brandFont} text-3xl max-sm:text-[22px] sm:text-4xl`}>
         {visitor ? "nabondance's 2026 Rewind" : 'Your 2026 Rewind is ready'}
       </h1>
-      <p className={`mt-2 text-balance text-muted-foreground ${tight ? 'max-sm:mt-1 max-sm:text-sm' : ''}`}>
+      <p className='mt-2 text-balance text-muted-foreground max-sm:mt-1 max-sm:text-sm'>
         Drag the globe sideways or press <Snowflake aria-label='the snowflake' className='inline size-4 align-[-2px]' />{' '}
         to make it snow.
       </p>
-      <div
-        className={`mx-auto mt-8 max-w-[560px] ${tight ? 'max-sm:mt-4 max-sm:max-w-[max(240px,calc((100svh-16.5rem)*0.8))]' : ''}`}
-      >
+      {/* Phones: the globe follows the screen height so Share stays on the first screen */}
+      <div className='mx-auto mt-8 max-w-[560px] max-sm:mt-4 max-sm:max-w-[max(240px,calc((100svh-16.5rem)*0.8))]'>
         <Globe />
       </div>
       {visitor ? (
-        <div className={`mt-8 ${tight ? 'max-sm:mt-4' : ''} ${fit === 'b' ? 'max-sm:sticky max-sm:bottom-4' : ''}`}>
+        <div className='mt-8 max-sm:mt-4'>
           <Button size='lg' className='h-11 px-6 text-base font-semibold'>
             Make your own <Snowflake />
           </Button>
         </div>
       ) : (
         <>
-          <Actions
-            className={
-              tight ? 'max-sm:mt-4' : fit === 'b' ? 'max-sm:sticky max-sm:bottom-4 max-sm:z-10 max-sm:shadow-lg' : ''
-            }
-          />
+          <Actions />
           <Legend />
           <button
             type='button'
@@ -239,7 +232,6 @@ function Closed({ brandFont }) {
 
 export default function RewindDraft({ brandFont, stars }) {
   const [st, setSt] = useState('entry');
-  const [fit, setFit] = useState('a');
   const result = st === 'result' || st === 'visitor';
   const body =
     st === 'entry' ? (
@@ -247,7 +239,7 @@ export default function RewindDraft({ brandFont, stars }) {
     ) : st === 'closed' ? (
       <Closed brandFont={brandFont} />
     ) : (
-      <Result brandFont={brandFont} visitor={st === 'visitor'} fit={fit} />
+      <Result brandFont={brandFont} visitor={st === 'visitor'} />
     );
 
   return (
@@ -256,20 +248,13 @@ export default function RewindDraft({ brandFont, stars }) {
       stars={stars}
       dots={false}
       content={1024}
-      panel={
-        <DraftPanel
-          rows={[
-            ['2. Result', fit, setFit, ['a', 'b', 'c']],
-            ['State', st, setSt, ['entry', 'result', 'visitor', 'closed']],
-          ]}
-        />
-      }
+      panel={<DraftPanel rows={[['State', st, setSt, ['entry', 'result', 'visitor', 'closed']]]} />}
     >
       {/* Seasonal in both themes: winter dusk in light, night sky in dark */}
-      <div className='rewind-season relative -mb-16 min-h-[calc(100svh-4rem)] overflow-clip pb-24'>
+      <div className='rewind-season relative -mb-16 min-h-[calc(100svh-4rem)] overflow-hidden pb-24'>
         <Snow />
         <main
-          className={`relative mx-auto w-full max-w-5xl px-4 pt-16 max-sm:pt-8 sm:pt-20 ${result && fit === 'a' ? 'max-sm:pt-4' : ''}`}
+          className={`relative mx-auto w-full max-w-5xl px-4 pt-16 sm:pt-20 ${result ? 'max-sm:pt-4' : 'max-sm:pt-8'}`}
         >
           {body}
         </main>
