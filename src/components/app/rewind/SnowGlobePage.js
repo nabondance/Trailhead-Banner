@@ -416,7 +416,8 @@ export default function SnowGlobePage({
     `No ${YEAR} Rewind for this user.`
   );
   // a personal link without a globe yet is about to build it
-  const showGlobe = webglOk !== false && !problem;
+  const neverBuilt = !data && isClient && isCrawler();
+  const showGlobe = webglOk !== false && !problem && !neverBuilt;
   const building = showGlobe && !data;
   // the username unless there is no globe for it (unknown profile, nothing saved after the
   // Rewind period): an unknown name must not read as someone's Rewind
