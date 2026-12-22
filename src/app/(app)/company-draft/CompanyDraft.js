@@ -49,10 +49,10 @@ const CHIP = {
   ],
 };
 
-// fold: on phones a long team shows its first members and the ones with a problem
-function TeamChips({ team, fold }) {
+// On phones a long team shows its first members and the ones with a problem
+function TeamChips({ team }) {
   const [all, setAll] = useState(false);
-  const folded = (st, i) => fold && !all && i >= FOLD_AT && st === 'ok';
+  const folded = (st, i) => !all && i >= FOLD_AT && st === 'ok';
   const hidden = team.filter(([, st], i) => folded(st, i)).length;
   return (
     <div className='rounded-lg border bg-card p-2 text-left focus-within:border-ring'>
@@ -252,7 +252,6 @@ export default function CompanyDraft({ brandFont, stars }) {
     setSt('loading');
     setTimeout(() => setSt('partial'), 3500);
   };
-  const [fold, setFold] = useState('a');
   const team = { empty: [], long: LONG_TEAM }[st] ?? TEAM;
   const count = (kind) => team.filter(([, s]) => s === kind).length;
 
@@ -264,7 +263,6 @@ export default function CompanyDraft({ brandFont, stars }) {
       panel={
         <DraftPanel
           rows={[
-            ['1. Long team', fold, setFold, ['a', 'b']],
             ['Team input', input, setInput, ['chips', 'textarea', 'rows']],
             ['State', st, setSt, ['empty', 'filled', 'long', 'loading', 'result', 'partial']],
           ]}
@@ -283,7 +281,7 @@ export default function CompanyDraft({ brandFont, stars }) {
           className='mt-6 justify-center'
         />
         <div className='mx-auto mt-3 max-w-xl space-y-3'>
-          <Team key={st} filled={filled} team={team} fold={fold === 'a'} />
+          <Team key={st} filled={filled} team={team} />
           {filled && input === 'chips' && (
             <p className='flex flex-wrap justify-center gap-x-3 text-xs text-muted-foreground'>
               <span>{team.length} teammates</span>

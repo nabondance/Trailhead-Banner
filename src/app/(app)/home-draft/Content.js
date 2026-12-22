@@ -25,6 +25,8 @@ export function DocLayout({ sections, children }) {
           .filter((e) => e.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]) setActive(visible[0].target.id);
+        // Back above the first section: the label must not keep the last one read
+        else if (document.getElementById(sections[0][0])?.getBoundingClientRect().top > 80) setActive(sections[0][0]);
       },
       { rootMargin: '-80px 0px -60% 0px' }
     );
@@ -75,19 +77,19 @@ export function DocLayout({ sections, children }) {
           type='button'
           onClick={() => setTocOpen(!tocOpen)}
           aria-expanded={tocOpen}
-          className='flex w-full items-center gap-2 py-3 text-sm'
+          className='flex min-h-11 w-full items-center gap-2 py-3 text-left text-sm'
         >
-          <span className='text-muted-foreground'>On this page</span>
+          <span className='shrink-0 text-muted-foreground'>On this page</span>
           <span className='truncate font-medium'>{activeLabel}</span>
           <ChevronDown className={`ml-auto size-4 shrink-0 transition ${tocOpen ? 'rotate-180' : ''}`} />
         </button>
         {tocOpen && (
-          <ul className='max-h-[60svh] space-y-1 overflow-y-auto border-l pb-3 text-sm'>
+          <ul className='max-h-[60svh] overflow-y-auto overscroll-contain border-l pb-3 text-sm'>
             {sections.map(([id, label]) => (
               <li key={id}>
                 <a
                   href={`#${id}`}
-                  className={`-ml-px block border-l-2 py-1.5 pl-3 ${
+                  className={`-ml-px block border-l-2 py-3 pl-3 ${
                     active === id ? 'border-brand font-medium' : 'border-transparent text-muted-foreground'
                   }`}
                 >

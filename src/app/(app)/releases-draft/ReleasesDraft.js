@@ -49,7 +49,7 @@ function GitHubLink({ url }) {
       href={url}
       target='_blank'
       rel='noopener noreferrer'
-      className='inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground'
+      className='relative inline-flex items-center gap-1 text-xs text-muted-foreground after:absolute after:-inset-x-2 after:-inset-y-3.5 hover:text-foreground'
     >
       Details on GitHub <ExternalLink className='size-3' />
     </a>
@@ -79,7 +79,7 @@ function Groups({ groups }) {
 function YearMark({ year }) {
   return (
     <li className='relative pb-8'>
-      <span className='absolute top-0 left-0 -translate-x-1/2 rounded-full border bg-background px-2.5 py-0.5 text-xs font-semibold text-muted-foreground'>
+      <span className='absolute top-0 left-0 -translate-x-1/2 max-sm:-left-2 max-sm:translate-x-0 rounded-full border bg-background px-2.5 py-0.5 text-xs font-semibold text-muted-foreground'>
         {year}
       </span>
       <span className='block h-6' />
@@ -149,11 +149,11 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
   const shown = all ? releases : releases.slice(0, 8);
   return (
     <Shell brandFont={brandFont} stars={stars} content={1024}>
-      <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
+      <main className='mx-auto w-full max-w-5xl px-4 pt-14 max-sm:pt-8'>
         <PageHeader brandFont={brandFont} title="What's new">
           <Button
             variant='outline'
-            className='mt-6'
+            className='mt-6 max-sm:mt-4 max-sm:h-11'
             nativeButton={false}
             render={
               <a
@@ -167,7 +167,7 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
           </Button>
         </PageHeader>
 
-        <ol className='mt-12 border-l'>
+        <ol className='mt-12 border-l max-sm:mt-8'>
           {shown.map((r, i) => {
             const year = new Date(r.publishedAt).getFullYear();
             const newYear = i > 0 && year !== new Date(shown[i - 1].publishedAt).getFullYear();
@@ -186,7 +186,7 @@ export default function ReleasesDraft({ brandFont, stars, releases }) {
           })}
         </ol>
         {!all && releases.length > shown.length && (
-          <Button variant='outline' onClick={() => setAll(true)} className='ml-8'>
+          <Button variant='outline' onClick={() => setAll(true)} className='ml-8 max-sm:h-11'>
             Show {releases.length - shown.length} older releases
           </Button>
         )}

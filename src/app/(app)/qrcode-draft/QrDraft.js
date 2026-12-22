@@ -11,7 +11,7 @@ export default function QrDraft({ brandFont }) {
     <div className='flex min-h-svh flex-col bg-background print:min-h-0 print:bg-white'>
       <a
         href='/home-draft'
-        className='flex w-fit items-center gap-1.5 px-5 pt-4 text-sm text-muted-foreground hover:text-foreground print:hidden'
+        className='flex w-fit items-center gap-1.5 px-5 pt-4 text-sm max-sm:min-h-11 max-sm:pt-2 text-muted-foreground hover:text-foreground print:hidden'
       >
         <ArrowLeft className='size-4' /> Trailhead Banner
       </a>
@@ -41,13 +41,23 @@ export default function QrDraft({ brandFont }) {
           <p className='mt-3 font-mono text-sm sm:text-base print:text-xl'>thb.nabondance.me</p>
         </div>
         <div className='mt-5 flex justify-center gap-2 print:hidden'>
-          <Button variant='outline' nativeButton={false} render={<a href='/assets/logos/thb-qr-code.svg' download />}>
+          <Button
+            variant='outline'
+            className='max-sm:h-11 max-sm:px-4'
+            nativeButton={false}
+            render={<a href='/assets/logos/thb-qr-code.svg' download />}
+          >
             <Download /> SVG
           </Button>
-          <Button variant='outline' nativeButton={false} render={<a href='/assets/logos/thb-qr-code.png' download />}>
+          <Button
+            variant='outline'
+            className='max-sm:h-11 max-sm:px-4'
+            nativeButton={false}
+            render={<a href='/assets/logos/thb-qr-code.png' download />}
+          >
             <Download /> PNG
           </Button>
-          <Button variant='outline' onClick={() => window.print()}>
+          <Button variant='outline' className='max-sm:h-11 max-sm:px-4' onClick={() => window.print()}>
             <Printer /> Print
           </Button>
         </div>

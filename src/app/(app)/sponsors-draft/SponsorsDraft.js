@@ -19,11 +19,11 @@ export default function SponsorsDraft({ brandFont, stars }) {
   const backers = sponsors.filter((s) => s.tier === 'sponsor');
   return (
     <Shell brandFont={brandFont} stars={stars} content={1024}>
-      <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
+      <main className='mx-auto w-full max-w-5xl px-4 pt-14 max-sm:pt-8'>
         <PageHeader brandFont={brandFont} title='Free and open source, thanks to them' />
 
         {poweredBy.map((s) => (
-          <PoweredByCard key={s.name} s={s} className='mt-12' />
+          <PoweredByCard key={s.name} s={s} className='mt-12 max-sm:mt-8' />
         ))}
 
         <section className='mt-12'>

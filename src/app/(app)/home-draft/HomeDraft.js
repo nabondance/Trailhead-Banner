@@ -73,13 +73,21 @@ function Result({ variant, extra }) {
       )}
       {extra}
       {tutorial && (
-        <ol className='mt-4 list-decimal space-y-1 rounded-lg border p-4 pl-8 text-left text-sm'>
-          <li>Log in to your LinkedIn account.</li>
-          <li>Go to your profile.</li>
-          <li>Click the pencil icon on the banner image.</li>
-          <li>Click "Change photo" and upload the banner.</li>
-          <li>Click "Save".</li>
-        </ol>
+        <>
+          <ol className='mt-4 list-decimal space-y-1.5 rounded-lg border p-4 pl-8 text-left text-sm sm:hidden'>
+            <li>In the LinkedIn app, tap your profile photo, then "View profile".</li>
+            <li>Tap your banner, then "Change". No banner yet? Tap the camera icon in its place.</li>
+            <li>Pick this banner from your photos.</li>
+            <li>Tap "Save".</li>
+          </ol>
+          <ol className='mt-4 list-decimal space-y-1 rounded-lg border p-4 pl-8 text-left text-sm max-sm:hidden'>
+            <li>Log in to your LinkedIn account.</li>
+            <li>Go to your profile.</li>
+            <li>Click the pencil icon on the banner image.</li>
+            <li>Click "Change photo" and upload the banner.</li>
+            <li>Click "Save".</li>
+          </ol>
+        </>
       )}
       {variant === 'b' && (
         <p className='mt-6 text-sm text-muted-foreground'>

@@ -6,6 +6,7 @@ import { Check, CircleAlert } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import Shell, { DEMO_USER, DraftPanel } from '../home-draft/Shell';
+import { USERNAME_FIELD } from '../home-draft/Phone';
 import { GitHubMark } from '../home-draft/HomeDraft';
 
 const GoogleMark = (props) => (
@@ -78,7 +79,7 @@ function Welcome() {
         can change it later in your account.
       </p>
       <div className='relative mt-6'>
-        <Input defaultValue='nabondance' className='h-11 border-success bg-card pr-10 text-base' />
+        <Input defaultValue='nabondance' {...USERNAME_FIELD} className='h-11 border-success bg-card pr-10 text-base' />
         <Check className='absolute top-1/2 right-3 size-4 -translate-y-1/2 text-success' />
       </div>
       <p className='mt-2 text-sm text-muted-foreground'>
@@ -91,7 +92,7 @@ function Welcome() {
         <button
           type='button'
           onClick={() => setSkipped(true)}
-          className='text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline'
+          className='text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline max-sm:h-11 max-sm:px-2'
         >
           {skipped ? 'Skipped (draft)' : 'Skip for now'}
         </button>
@@ -110,7 +111,7 @@ export default function LoginDraft({ brandFont, stars }) {
       user={step === 'welcome' ? DEMO_USER : null}
       panel={<DraftPanel rows={[['Step', step, setStep, ['signin', 'error', 'welcome']]]} />}
     >
-      <main className='mx-auto w-full max-w-5xl px-4 pt-16 sm:pt-24'>
+      <main className='mx-auto w-full max-w-5xl px-4 pt-16 max-sm:pt-8 sm:pt-24'>
         {step === 'welcome' ? (
           <Welcome />
         ) : (

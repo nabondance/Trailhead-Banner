@@ -25,7 +25,10 @@ const SUMMARY = [
     'Deletion on request',
     <>
       Ask and we delete your data:
-      <a href='mailto:contact@nabondance.me' className='mt-0.5 block font-medium text-foreground hover:underline'>
+      <a
+        href='mailto:contact@nabondance.me'
+        className='mt-0.5 block font-medium max-sm:py-2.5 text-foreground hover:underline'
+      >
         contact@nabondance.me
       </a>
     </>,
@@ -36,7 +39,7 @@ const SUMMARY = [
 export default function LegalDraft({ brandFont, stars }) {
   return (
     <Shell brandFont={brandFont} stars={stars} content={1024}>
-      <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
+      <main className='mx-auto w-full max-w-5xl px-4 pt-14 max-sm:pt-8'>
         <PageHeader brandFont={brandFont} title='Terms and privacy' intro='Last updated February 1, 2025.' />
         <dl className='mt-8 max-w-2xl divide-y border-y text-sm'>
           {SUMMARY.map(([title, text]) => (

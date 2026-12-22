@@ -42,7 +42,7 @@ const FAQ = faq.filter(
 // Placeholder until the real capture is taken (needs signed-in Trailhead and LinkedIn accounts)
 function Shot({ label }) {
   return (
-    <div className='mt-4 flex aspect-[625/300] max-w-[625px] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed bg-card text-center text-sm text-muted-foreground'>
+    <div className='mt-4 flex aspect-[625/300] max-w-[625px] flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed bg-card px-6 text-center text-sm text-muted-foreground'>
       <ImageIcon className='size-6' />
       Screenshot to add: {label}
     </div>
@@ -52,15 +52,15 @@ function Shot({ label }) {
 export default function HowToDraft({ brandFont, stars }) {
   return (
     <Shell brandFont={brandFont} stars={stars} content={1024}>
-      <main className='mx-auto w-full max-w-5xl px-4 pt-14'>
+      <main className='mx-auto w-full max-w-5xl px-4 pt-14 max-sm:pt-8'>
         <PageHeader brandFont={brandFont} title='From your Trailhead profile to your LinkedIn banner' />
 
-        <ol className='mt-8 flex flex-wrap items-center gap-x-3 gap-y-2'>
+        <ol className='mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:mt-5 max-sm:flex-col max-sm:items-stretch max-sm:gap-0'>
           {QUICK.map(([label, id], i) => (
             <li key={id} className='flex items-center gap-3'>
-              {i > 0 && <span aria-hidden='true' className='h-px w-6 bg-border' />}
-              <a href={`#${id}`} className='group flex items-baseline gap-2 hover:text-brand'>
-                <span className={`${brandFont} text-lg text-brand`}>{i + 1}</span>
+              {i > 0 && <span aria-hidden='true' className='h-px w-6 bg-border max-sm:hidden' />}
+              <a href={`#${id}`} className='group flex items-baseline gap-2 hover:text-brand max-sm:w-full max-sm:py-2'>
+                <span className={`${brandFont} text-lg text-brand max-sm:w-4`}>{i + 1}</span>
                 <span className='font-medium underline-offset-4 group-hover:underline'>{label}</span>
               </a>
             </li>
@@ -139,7 +139,8 @@ export default function HowToDraft({ brandFont, stars }) {
                 Click <strong>Generate banner</strong>.
               </li>
               <li>
-                Click <strong>Download</strong>.
+                Click <strong>Download</strong>. On iPhone, tap <strong>Save image</strong>, then{' '}
+                <strong>Save Image</strong> in the menu: the banner goes to your Photos.
               </li>
             </ol>
           </section>
@@ -167,20 +168,39 @@ export default function HowToDraft({ brandFont, stars }) {
 
           <section id='modify-linkedin-banner'>
             <h2>Set it on LinkedIn</h2>
-            <ol>
-              <li>
-                Open{' '}
-                <a href='https://www.linkedin.com/in/me/' {...ext}>
-                  your LinkedIn profile
-                </a>
-                .
-              </li>
-              <li>Click the pencil icon on your banner.</li>
-              <li>
-                Click <strong>Change photo</strong>, upload your new banner, then <strong>Save</strong>.
-              </li>
-            </ol>
-            <Shot label='LinkedIn profile, the pencil on the banner' />
+            <div className='flex flex-col sm:flex-col-reverse'>
+              <div>
+                <h3>In the LinkedIn app</h3>
+                <ol>
+                  <li>
+                    Tap your profile photo, then <strong>View profile</strong>.
+                  </li>
+                  <li>
+                    Tap your banner, then <strong>Change</strong>. No banner yet? Tap the camera icon in its place.
+                  </li>
+                  <li>
+                    Pick your new banner from your photos, then tap <strong>Save</strong>.
+                  </li>
+                </ol>
+              </div>
+              <div>
+                <h3>On a computer</h3>
+                <ol>
+                  <li>
+                    Open{' '}
+                    <a href='https://www.linkedin.com/in/me/' {...ext}>
+                      your LinkedIn profile
+                    </a>
+                    .
+                  </li>
+                  <li>Click the pencil icon on your banner.</li>
+                  <li>
+                    Click <strong>Change photo</strong>, upload your new banner, then <strong>Save</strong>.
+                  </li>
+                </ol>
+                <Shot label='LinkedIn profile, the pencil on the banner' />
+              </div>
+            </div>
           </section>
 
           <section id='company-banner'>
@@ -276,12 +296,13 @@ export default function HowToDraft({ brandFont, stars }) {
 
           <aside className='mt-14 flex flex-wrap items-center gap-4 rounded-xl border bg-card p-5'>
             <GitHubMark className='size-8 shrink-0' />
-            <div className='flex-1'>
+            <div className='flex-1 max-sm:basis-2/3'>
               <p className='m-0 font-medium text-foreground'>Still stuck?</p>
               <p className='m-0 text-sm'>Open an issue on GitHub with your username and what you see.</p>
             </div>
             <Button
               variant='outline'
+              className='max-sm:h-11 max-sm:w-full'
               nativeButton={false}
               render={<a href='https://github.com/nabondance/Trailhead-Banner/issues/new' {...ext} />}
             >

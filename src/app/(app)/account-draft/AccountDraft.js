@@ -1,11 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import Image from 'next/image';
 import {
   CalendarDays,
   Check,
-  ChevronDown,
   ExternalLink,
   Heart,
   IdCard,
@@ -24,13 +23,6 @@ import {
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import banners from '@/data/banners.json';
 import Shell, { DEMO_USER, DraftPanel } from '../home-draft/Shell';
@@ -346,33 +338,7 @@ const SOON = [
   [Users, 'Team space', 'Banners and progress for your whole team'],
 ];
 
-function ComingSoon({ compact, phone }) {
-  if (phone === 'a')
-    return (
-      <>
-        <details className='group rounded-xl border bg-card sm:hidden'>
-          <summary className='flex min-h-13 cursor-pointer list-none items-center gap-3 px-5 [&::-webkit-details-marker]:hidden'>
-            <span className='font-semibold'>Coming to your space</span>
-            <span className='text-xs text-muted-foreground'>{SOON.length} features</span>
-            <ChevronDown className='ml-auto size-4 text-muted-foreground transition group-open:rotate-180' />
-          </summary>
-          <ul className='divide-y border-t px-5'>
-            {SOON.map(([Icon, title, hint]) => (
-              <li key={title} className='flex gap-3 py-3'>
-                <Icon className='mt-0.5 size-4 shrink-0 text-muted-foreground' />
-                <div>
-                  <p className='text-sm font-medium'>{title}</p>
-                  <p className='mt-0.5 text-xs text-muted-foreground'>{hint}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </details>
-        <div className='max-sm:hidden'>
-          <ComingSoon />
-        </div>
-      </>
-    );
+function ComingSoon({ compact }) {
   return (
     <Panel title='Coming to your space' action={<span className='text-xs text-muted-foreground'>After 2.0</span>}>
       <ul className={`grid gap-3 ${compact ? '' : 'sm:grid-cols-2 lg:grid-cols-5'}`}>
@@ -388,7 +354,7 @@ function ComingSoon({ compact, phone }) {
   );
 }
 
-function Overview({ soon }) {
+function Overview() {
   return (
     <div className='grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3'>
       <LatestBanner />
@@ -434,8 +400,8 @@ function Overview({ soon }) {
           ))}
         </div>
       </Panel>
-      <div className={`lg:col-span-3 ${soon === 'b' ? 'max-sm:hidden' : ''}`}>
-        <ComingSoon phone={soon} />
+      <div className='max-sm:hidden lg:col-span-3'>
+        <ComingSoon />
       </div>
     </div>
   );
@@ -454,81 +420,28 @@ const SOON_NAV = [
   ['Team', Users],
 ];
 
-// Below lg. a = every page visible as icon and label, b = a menu, c = a strip that scrolls
-function PhoneNav({ variant, page, setPage }) {
-  const strip = useRef(null);
-  useEffect(() => {
-    const el = strip.current?.querySelector('[aria-current]');
-    if (el) strip.current.scrollLeft = el.offsetLeft - (strip.current.clientWidth - el.offsetWidth) / 2;
-  }, [page, variant]);
-
-  if (variant === 'a')
-    return (
-      <nav aria-label='Account' className='grid grid-cols-5 gap-1 rounded-xl bg-muted p-1 lg:hidden'>
-        {PAGES.map(([id, label, Icon, short = label]) => (
-          <button
-            key={id}
-            type='button'
-            aria-current={page === id ? 'page' : undefined}
-            onClick={() => setPage(id)}
-            className={`flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs ${
-              page === id ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'
-            }`}
-          >
-            <Icon className={`size-[18px] ${page === id ? 'text-brand' : ''}`} /> {short}
-          </button>
-        ))}
-      </nav>
-    );
-
-  if (variant === 'b') {
-    const [, label, Current] = PAGES.find(([id]) => id === page);
-    return (
-      <DropdownMenu>
-        <DropdownMenuTrigger className='flex h-12 w-full items-center gap-2.5 rounded-xl border bg-card px-4 text-sm font-medium lg:hidden'>
-          <Current className='size-4 text-brand' /> {label}
-          <ChevronDown className='ml-auto size-4 text-muted-foreground' />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align='start' className='w-(--anchor-width)'>
-          {PAGES.map(([id, item, Icon]) => (
-            <DropdownMenuItem key={id} onClick={() => setPage(id)} className='h-11 gap-2.5 px-3'>
-              <Icon /> {item} {page === id && <Check className='ml-auto' />}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className='h-11 gap-2.5 px-3'>
-            <LogOut /> Sign out
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    );
-  }
-
+function PhoneNav({ page, setPage }) {
   return (
-    <nav
-      ref={strip}
-      aria-label='Account'
-      className='relative -mx-4 flex gap-1 overflow-x-auto px-4 [mask-image:linear-gradient(to_right,transparent,black_24px,black_calc(100%-48px),transparent)] lg:hidden'
-    >
-      {PAGES.map(([id, label, Icon]) => (
+    <nav aria-label='Account' className='grid grid-cols-5 gap-1 rounded-xl bg-muted p-1 lg:hidden'>
+      {PAGES.map(([id, label, Icon, short = label]) => (
         <button
           key={id}
           type='button'
           aria-current={page === id ? 'page' : undefined}
           onClick={() => setPage(id)}
-          className={`flex h-11 items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap ${
-            page === id ? 'bg-card font-medium ring-1 ring-border ring-inset' : 'text-muted-foreground'
+          className={`flex h-14 flex-col items-center justify-center gap-1 rounded-lg text-xs ${
+            page === id ? 'bg-card font-medium shadow-sm' : 'text-muted-foreground'
           }`}
         >
-          <Icon className={`size-4 ${page === id ? 'text-brand' : ''}`} /> {label}
+          <Icon className={`size-[18px] ${page === id ? 'text-brand' : ''}`} /> {short}
         </button>
       ))}
     </nav>
   );
 }
 
-function PageBody({ page, open, setOpen, soon }) {
-  if (page === 'overview') return <Overview soon={soon} />;
+function PageBody({ page, open, setOpen }) {
+  if (page === 'overview') return <Overview />;
   if (page === 'banner')
     return (
       <div className='grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-3'>
@@ -554,7 +467,17 @@ function PageBody({ page, open, setOpen, soon }) {
       </div>
     );
   return (
-    <div className='grid max-w-3xl gap-4'>
+    <div className='grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4'>
+      <section className='flex items-center gap-3 rounded-xl border bg-card p-5 lg:hidden'>
+        <Avatar user={DEMO_USER} size='size-10' />
+        <div className='min-w-0 flex-1'>
+          <p className='truncate text-sm font-medium'>{DEMO_USER.name}</p>
+          <p className='truncate text-xs text-muted-foreground'>{DEMO_USER.email}</p>
+        </div>
+        <Button variant='outline' className='max-sm:h-11 max-sm:px-4'>
+          <LogOut /> Sign out
+        </Button>
+      </section>
       <Panel title='Sign-in methods'>
         <SignInMethods />
       </Panel>
@@ -569,9 +492,6 @@ export default function AccountDraft({ brandFont, stars }) {
   const [nav, setNav] = useState('sidebar');
   const [page, setPage] = useState('overview');
   const [open, setOpen] = useState(false);
-  const [phoneNav, setPhoneNav] = useState('a');
-  const [soon, setSoon] = useState('a');
-  const [cta, setCta] = useState('a');
   const current = PAGES.find(([id]) => id === page);
 
   const header = (
@@ -586,21 +506,10 @@ export default function AccountDraft({ brandFont, stars }) {
         size='lg'
         nativeButton={false}
         render={<a href='/home-draft' />}
-        className={`h-11 px-5 font-semibold ${cta === 'c' ? '' : 'max-sm:hidden'}`}
+        className='h-11 px-5 font-semibold max-sm:hidden'
       >
         <Plus /> New banner
       </Button>
-      {cta === 'b' && page === 'overview' && (
-        <Button
-          variant='outline'
-          size='lg'
-          nativeButton={false}
-          render={<a href='/home-draft' />}
-          className='h-11 w-full px-5 font-semibold sm:hidden'
-        >
-          <Plus /> New banner
-        </Button>
-      )}
     </div>
   );
 
@@ -610,21 +519,12 @@ export default function AccountDraft({ brandFont, stars }) {
       stars={stars}
       user={DEMO_USER}
       dots={false}
-      panel={
-        <DraftPanel
-          rows={[
-            ['2. Account menu', phoneNav, setPhoneNav, ['a', 'b', 'c']],
-            ['3. Coming soon', soon, setSoon, ['a', 'b', 'c']],
-            ['4. New banner', cta, setCta, ['a', 'b', 'c']],
-            ['Nav', nav, setNav, ['sidebar', 'tabs']],
-          ]}
-        />
-      }
+      panel={<DraftPanel rows={[['Nav', nav, setNav, ['sidebar', 'tabs']]]} />}
     >
       {nav === 'sidebar' ? (
         <div className='mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-8 px-4 pt-8 max-sm:gap-6 max-sm:pt-4 lg:grid-cols-[220px_minmax(0,1fr)]'>
           <aside className='min-w-0 lg:sticky lg:top-24 lg:self-start'>
-            <PhoneNav variant={phoneNav} page={page} setPage={setPage} />
+            <PhoneNav page={page} setPage={setPage} />
             <div className='flex items-center gap-3 rounded-xl border bg-card p-3 max-lg:hidden'>
               <Avatar user={DEMO_USER} size='size-10' />
               <div className='min-w-0'>
@@ -666,13 +566,7 @@ export default function AccountDraft({ brandFont, stars }) {
           </aside>
           <main className='min-w-0 space-y-6'>
             {header}
-            <PageBody page={page} open={open} setOpen={setOpen} soon={soon} />
-            <button
-              type='button'
-              className='mx-auto flex h-11 items-center gap-2 px-4 text-sm text-muted-foreground hover:text-foreground lg:hidden'
-            >
-              <LogOut className='size-4' /> Sign out
-            </button>
+            <PageBody page={page} open={open} setOpen={setOpen} />
           </main>
         </div>
       ) : (
