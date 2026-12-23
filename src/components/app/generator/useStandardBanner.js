@@ -74,6 +74,8 @@ export default function useStandardBanner({
   };
 
   const current = formToSetup(options);
+  // A setup can't hold an incomplete address: it would replace the background already saved by the default one
+  const badAddress = options.backgroundKind === 'customUrl' && current.backgroundKind !== 'customUrl';
   const tag = preview.problem ? 'Preview unavailable' : live ? 'Preview' : 'Before your changes';
   return {
     busy,
@@ -84,11 +86,12 @@ export default function useStandardBanner({
     keep,
     message: saveProblem || (src && preview.problem),
     setup: {
-      saved: Boolean(saved) && sameSetup(saved, current),
+      saved: Boolean(saved) && !badAddress && sameSetup(saved, current),
       saving,
       onSave: () => {
         if (!generated) generate();
-        keep(current);
+        if (badAddress) setSaveProblem("Your setup wasn't saved: check the address of the background image.");
+        else keep(current);
       },
     },
     banner:

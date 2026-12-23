@@ -154,7 +154,8 @@ export default function LegalPage() {
         <p>
           When you make a banner or a Rewind, we store the <strong>publicly-available Trailhead profile data</strong> it
           uses (profile details, badges and certifications) and the options you chose. We only keep the banner image if
-          you are signed in, and never an image you upload on its own.
+          you are signed in, and never an image you upload on its own. If you use an image from a web address, we keep a
+          copy of it to make your banners faster.
         </p>
         <p>For a company banner, we store the team&apos;s totals and the usernames that could not be read.</p>
         <p>
