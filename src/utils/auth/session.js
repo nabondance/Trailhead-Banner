@@ -13,11 +13,20 @@ export function hasAuthCookie(cookies) {
   return cookies.some(({ name }) => AUTH_COOKIE.test(name));
 }
 
-/** False when this request would call the refresh endpoint and its IP already did too often (see `auth` in rateLimit.js). */
-async function mayRefresh(request) {
-  const session = await readSessionCookie(request.cookies.getAll());
-  if (session?.expires_at * 1000 - Date.now() > REFRESH_MARGIN_MS) return true;
-  return (await checkRateLimit({ headers: Object.fromEntries(request.headers) }, 'auth')).allowed;
+export const removeAuthCookies = (store) =>
+  store.getAll().forEach(({ name }) => AUTH_COOKIE.test(name) && store.delete(name));
+
+/** Whether reading the session of these cookies calls the refresh endpoint: check the `auth` rate limit before. */
+export async function needsRefresh(cookies) {
+  if (!hasAuthCookie(cookies)) return false;
+  const session = await readSessionCookie(cookies);
+  return !(session?.expires_at * 1000 - Date.now() > REFRESH_MARGIN_MS);
+}
+
+/** False when this request would refresh the session and its IP already did too often (see `auth` in rateLimit.js). */
+export async function mayReadSession({ cookies, headers }) {
+  if (!(await needsRefresh(cookies.getAll()))) return true;
+  return (await checkRateLimit({ headers: Object.fromEntries(headers) }, 'auth')).allowed;
 }
 
 /**
@@ -27,9 +36,9 @@ async function mayRefresh(request) {
 export async function updateSession(request) {
   let response = NextResponse.next({ request });
   if (!isAuthConfigured) return response;
-  if (!(await mayRefresh(request))) {
+  if (!(await mayReadSession(request))) {
     // Signed out for this request only: the browser keeps its cookies. The page would refresh the session itself
-    request.cookies.getAll().forEach(({ name }) => AUTH_COOKIE.test(name) && request.cookies.delete(name));
+    removeAuthCookies(request.cookies);
     return NextResponse.next({ request });
   }
 

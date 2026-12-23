@@ -13,7 +13,8 @@ async function requestDeletion() {
       body: JSON.stringify({ confirm: 'delete' }),
     });
     if (response.ok) return null;
-    return (await response.json()).error;
+    const { message, error } = await response.json();
+    return message ?? error;
   } catch {
     return "We couldn't confirm the deletion. Reload the page to check whether you still have an account.";
   }

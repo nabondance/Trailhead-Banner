@@ -1,5 +1,5 @@
 import { findLatestBanner } from '../../../utils/account/latestBannerImage';
-import { getApiUser } from '../../../utils/auth/apiClient';
+import { requireApiUser } from '../../../utils/auth/apiClient';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 
 // GET: the image kept for the signed-in account (PNG). `?v=` only changes the address when the banner does
@@ -11,8 +11,8 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, 'account'))) return;
 
   res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await getApiUser(req, res);
-  if (!user) return res.status(401).json({ error: 'Your session has ended. Sign in again.' });
+  const { supabase, user } = await requireApiUser(req, res);
+  if (!user) return;
 
   const { data: profile } = await supabase.from('profiles').select('th_user_id').eq('id', user.id).maybeSingle();
   const banner = await findLatestBanner(user.id, profile?.th_user_id);

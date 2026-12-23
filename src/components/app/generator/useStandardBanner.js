@@ -11,9 +11,18 @@ const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner
 /**
  * A personal banner being made: the generated image, its live preview (when `live`, for signed-in
  * visitors only) and the setup kept in the account. `check` runs before each generation and stops it when false,
- * `onDrawing` when the drawing starts.
+ * `onDrawing` when the drawing starts, `onFailure` when there is a `failure` to show.
  */
-export default function useStandardBanner({ username, options, live, savedAtFirst, onSaved, check, onDrawing }) {
+export default function useStandardBanner({
+  username,
+  options,
+  live,
+  savedAtFirst,
+  onSaved,
+  check,
+  onDrawing,
+  onFailure,
+}) {
   const [saved, setSaved] = useState(savedAtFirst);
   const [saving, setSaving] = useState(false);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'checking' | 'drawing'
@@ -48,6 +57,7 @@ export default function useStandardBanner({ username, options, live, savedAtFirs
     } catch (error) {
       console.error('Error generating image:', error);
       setFailure({ error, options: request });
+      onFailure?.();
     } finally {
       setPhase('idle');
     }

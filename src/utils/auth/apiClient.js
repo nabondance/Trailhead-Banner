@@ -1,5 +1,7 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
+import { enforceRateLimit } from '../rateLimit';
 import { authCookieOptions, isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
+import { needsRefresh } from './session';
 
 /**
  * Session-aware Supabase client for Pages Router API routes. A token refresh
@@ -25,12 +27,19 @@ export function createSupabaseApiClient(req, res) {
 }
 
 /**
- * The signed-in user of an API request, checked against Supabase Auth.
+ * The signed-in user of an API request, checked against Supabase Auth. Without one, the response is already sent: 401,
+ * or 429 when this IP refreshed sessions too often.
  * Call it before writing the response, so a refreshed session can still be saved.
  */
-export async function getApiUser(req, res) {
+export async function requireApiUser(req, res) {
+  if (
+    (await needsRefresh(parseCookieHeader(req.headers.cookie ?? ''))) &&
+    !(await enforceRateLimit(req, res, 'auth'))
+  ) {
+    return { supabase: null, user: null };
+  }
   const supabase = createSupabaseApiClient(req, res);
-  if (!supabase) return { supabase: null, user: null };
-  const { data } = await supabase.auth.getUser();
-  return { supabase, user: data?.user ?? null };
+  const user = supabase && (await supabase.auth.getUser()).data?.user;
+  if (!user) res.status(401).json({ error: 'Your session has ended. Sign in again.' });
+  return { supabase, user: user ?? null };
 }

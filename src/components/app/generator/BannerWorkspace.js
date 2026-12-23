@@ -142,7 +142,10 @@ export default function BannerWorkspace({
         variant='outline'
         size='lg'
         disabled={setup.saved || setup.saving || busy}
-        onClick={setup.onSave}
+        onClick={() => {
+          setStatus('');
+          setup.onSave();
+        }}
         className={`h-11 px-4 ${className}`}
       >
         {setup.saved ? <Check className='text-success' /> : <Bookmark />}{' '}
@@ -184,7 +187,7 @@ export default function BannerWorkspace({
         </button>
       )}
       <p role='status' className='w-full text-sm text-muted-foreground empty:hidden'>
-        {status || message}
+        {(ready && status) || message}
       </p>
     </div>
   );

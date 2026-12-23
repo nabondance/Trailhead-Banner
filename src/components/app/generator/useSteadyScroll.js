@@ -80,8 +80,12 @@ export function useCovering(page, banner, active) {
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
+    // Another tab or option changes how much is left below without a scroll
+    const observer = new ResizeObserver(update);
+    observer.observe(card.parentElement);
     return () => {
       window.removeEventListener('scroll', update);
+      observer.disconnect();
       card.removeAttribute('data-stuck');
       card.removeAttribute('data-covering');
     };

@@ -1,5 +1,5 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
-import { getApiUser } from '../../../utils/auth/apiClient';
+import { requireApiUser } from '../../../utils/auth/apiClient';
 import { isLibraryBackground, knownFavorites } from '../../../utils/account/favorites';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
@@ -21,8 +21,8 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, 'account'))) return;
 
   res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await getApiUser(req, res);
-  if (!user) return res.status(401).json({ error: 'Your session has ended. Sign in again.' });
+  const { supabase, user } = await requireApiUser(req, res);
+  if (!user) return;
 
   // The user's own session: RLS limits both calls to their row
   const { data: profile, error: readError } = await supabase

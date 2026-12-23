@@ -1,5 +1,5 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
-import { getApiUser } from '../../../utils/auth/apiClient';
+import { requireApiUser } from '../../../utils/auth/apiClient';
 import { validateUsername } from '../../../banner/api/validators';
 import { REWIND_LINK_USERNAME, validateUsernameFormat } from '../../../utils/usernameValidation';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
@@ -21,8 +21,8 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, 'account'))) return;
 
   res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await getApiUser(req, res);
-  if (!user) return res.status(401).json({ error: 'Not signed in' });
+  const { supabase, user } = await requireApiUser(req, res);
+  if (!user) return;
   if (!serviceClient) return res.status(503).json({ error: 'Accounts are not available' });
 
   const username = typeof req.body?.username === 'string' ? req.body.username.trim().toLowerCase() : '';

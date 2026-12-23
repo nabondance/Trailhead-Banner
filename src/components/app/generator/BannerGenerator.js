@@ -91,6 +91,8 @@ export default function BannerGenerator({ count, start }) {
     onSaved: () => router.refresh(),
     check: checkUsername,
     onDrawing: () => setOptionsView('folded'),
+    // The error shows in the workspace, which is not there while 'closed'
+    onFailure: () => setOptionsView((view) => (view === 'closed' ? 'folded' : view)),
   });
   const { busy, phase, result, generate, keep } = maker;
   const open = optionsView === 'open';

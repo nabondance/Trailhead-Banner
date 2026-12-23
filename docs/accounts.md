@@ -14,11 +14,11 @@ Reference guide for user accounts: Supabase Auth with Google and GitHub, cookie 
 | Where                             | Helper                                                   | Key          | Runs as                    |
 | --------------------------------- | -------------------------------------------------------- | ------------ | -------------------------- |
 | Server Components, Route Handlers | `getUser()` / `createSupabaseServerClient()`             | anon         | the signed-in user (RLS)   |
-| Pages Router API routes           | `getApiUser(req, res)` / `createSupabaseApiClient()`     | anon         | the signed-in user (RLS)   |
+| Pages Router API routes           | `requireApiUser(req, res)` / `createSupabaseApiClient()` | anon         | the signed-in user (RLS)   |
 | Client Components (public data)   | `supabaseBrowser` (`src/utils/supabaseBrowserClient.js`) | anon         | always anonymous           |
 | Server analytics writes           | `src/utils/supabaseUtils.js`                             | service role | bypasses RLS (server only) |
 
-The auth helpers live in `src/utils/auth/`. `getUser()` and `getApiUser()` return `{ supabase, user }` and check the session against Supabase Auth: never trust the cookie alone. They return a null client and user when the Supabase env vars are missing.
+The auth helpers live in `src/utils/auth/`. `getUser()` and `requireApiUser()` return `{ supabase, user }` and check the session against Supabase Auth: never trust the cookie alone. They return a null client and user when the Supabase env vars are missing. Without a user, `requireApiUser()` has already sent the response (`401`, or `429` over the `auth` limit below).
 
 `supabaseBrowser` stays a separate, anonymous client so the `announcement` and `generation_count` policies keep applying to signed-in users.
 
@@ -26,14 +26,14 @@ The auth helpers live in `src/utils/auth/`. `getUser()` and `getApiUser()` retur
 
 `src/proxy.js` (Next 16 renamed Middleware to Proxy) refreshes an expired session before a page renders, because Server Components cannot write cookies.
 
-- Matcher: pages only. API routes, `_next` files and static assets are excluded.
+- Matcher: pages only. API routes, `/auth/signout`, `_next` files and static assets are excluded.
 - Visitors without an `sb-<project-ref>-auth-token` cookie return straight away, with no Supabase call.
 - With a session, `getClaims()` refreshes it if needed. The project still uses the legacy symmetric JWT secret, so this is a call to Supabase Auth on each page request of a signed-in user. Moving the project to asymmetric JWT signing keys makes it a local check.
-- Refreshes share the `auth` rate limit (30/min/IP) with `/auth/callback`: Supabase Auth limits its token endpoint per IP, and every visitor reaches it through Vercel's. Over the limit, the page renders signed out and the browser keeps its cookies.
+- Refreshes, here and in the API routes, share the `auth` rate limit (30/min/IP) with `/auth/callback`: Supabase Auth limits its token endpoint per IP, and every visitor reaches it through Vercel's. Over the limit, the page renders signed out and the browser keeps its cookies.
 
 The session cookies are `HttpOnly` (and `Secure` in production): the session is only read on the server.
 
-An API route that needs the user reads and refreshes the session itself with `getApiUser(req, res)`.
+An API route that needs the user reads and refreshes the session itself with `requireApiUser(req, res)`.
 
 Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator or "My banner" is open, and before "Regenerate banner".
 
@@ -45,7 +45,7 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 | `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                                                                         |
 | `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                                                                                  |
 | `POST /auth/link`                               | Adds Google or GitHub (form field `provider`) as a sign-in method of the signed-in account ("Connect" in the settings), then goes through `/auth/callback?link=<provider>` like a sign-in                                                                          |
-| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                                                                     |
+| `POST /auth/signout`                            | Signs out and redirects to `/`. The browser's session cookies always go, even when Supabase can't be asked                                                                                                                                                         |
 | `GET /api/account/me`                           | The signed-in user, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                 |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                                                     |
 | `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles` row; its `banners` rows stay, with `user_id` set to null. Its latest banner image is deleted. Clears the session cookies. Rate limit `account` |
