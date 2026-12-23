@@ -1,12 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, CircleAlert, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
 import { useLiveSession } from '@/components/app/renewSession';
-import { saveSetup, takeStashedSetup } from '@/components/app/savedSetup';
+import { stashSetup, takeStashedSetup } from '@/components/app/savedSetup';
 import { formToSetup } from '@/utils/bannerSetup';
 import {
   extractUsernameFromUrl,
@@ -14,25 +13,21 @@ import {
   validateUsernameFormat,
   validateUsernameWithApi,
 } from '@/utils/usernameValidation';
-import BannerResult from './BannerResult';
 import CountLine from './CountLine';
-import Customize from './Customize';
+import CustomizeToggle from './CustomizeToggle';
 import { LINK } from './controls';
-import { BannerPlaceholder, BusyLabel, GenerationError, TimedLines, useScrollOnPhone } from './feedback';
-import KeepSetup from './KeepSetup';
+import { BusyLabel } from './feedback';
 import KeepUsername from './KeepUsername';
-import requestBanner from './requestBanner';
-import ResultNotes from './ResultNotes';
-import { checkedRequest, DEFAULTS, SIZE, TABS, toForm } from './standardOptions';
+import { toForm } from './standardOptions';
+import StandardWorkspace from './StandardWorkspace';
 import useOptions from './useOptions';
+import useStandardBanner from './useStandardBanner';
 
 const FIELD = {
   ok: ['border-success', <Check key='ok' className='text-success' />],
   private: ['border-warning focus-visible:border-warning', <Lock key='private' className='text-warning' />],
   invalid: ['border-destructive', <CircleAlert key='invalid' className='text-destructive' />],
 };
-
-const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner…'];
 
 const checkMessage = ({ state, message, unavailable }, username) => {
   if (state === 'private') {
@@ -60,46 +55,14 @@ export default function BannerGenerator({ count, start }) {
   const [username, setUsername] = useState(start.username);
   const [check, setCheck] = useState(null);
   const [options, set] = useOptions(() => toForm(start.setup));
-  const [savedSetup, setSavedSetup] = useState(start.savedSetup);
   const [savedUsername, setSavedUsername] = useState('');
-  const [justSaved, setJustSaved] = useState(false);
-  const [backFromSignIn, setBackFromSignIn] = useState(false);
-  const [customizing, setCustomizing] = useState(start.customizing);
-  const [phase, setPhase] = useState('idle'); // 'idle' | 'checking' | 'drawing'
-  const [result, setResult] = useState(null);
-  const [failure, setFailure] = useState(null);
-  const [generated, setGenerated] = useState(0);
+  // 'closed' | 'open' | 'folded' (under a banner that stays on screen)
+  const [optionsView, setOptionsView] = useState(start.customizing ? 'open' : 'closed');
+  // The last username Trailhead answered for: an account's own was checked when it was saved
+  const [known, setKnown] = useState(start.username);
   const field = useRef(null);
   const latest = useRef(start.username);
-  const outcome = useRef(null);
-  useScrollOnPhone(outcome, phase === 'drawing');
   useLiveSession(start.signedIn);
-
-  const onSaved = useCallback(
-    (setup) => {
-      setSavedSetup(setup);
-      setJustSaved(true);
-      // The pages already loaded in this tab still hold the previous setup
-      router.refresh();
-    },
-    [router]
-  );
-
-  useEffect(() => {
-    if (!start.signedIn) return;
-    const stashed = takeStashedSetup();
-    // A link from the gallery asks for its own look
-    if (!stashed || start.customizing) return;
-    set(toForm(stashed.setup));
-    if (!start.username) {
-      latest.current = stashed.username;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- in sessionStorage, which the server render can't read
-      setUsername(stashed.username);
-    }
-    setBackFromSignIn(true);
-    // They signed in to keep it. A setup saved earlier is only replaced when they ask
-    if (start.savedSetup === null) saveSetup(stashed.setup).then((problem) => !problem && onSaved(stashed.setup));
-  }, [start, set, onSaved]);
 
   const updateUsername = (input) => {
     const cleaned = extractUsernameFromUrl(input.toLowerCase());
@@ -111,66 +74,57 @@ export default function BannerGenerator({ count, start }) {
   const verify = async () => {
     const format = validateUsernameFormat(username);
     const verdict = format.valid ? await validateUsernameWithApi(username) : format;
-    if (latest.current === username) setCheck(verdict);
+    if (latest.current === username) {
+      setCheck(verdict);
+      if (verdict.valid) setKnown(username);
+    }
     return verdict;
   };
 
-  const generate = async () => {
+  const checkUsername = async () => {
     const verdict = check?.state === 'ok' ? check : await verify();
-    if (!verdict.valid) {
-      field.current?.focus();
-      return;
-    }
-
-    let request;
-    try {
-      request = await checkedRequest(username, options);
-    } catch (error) {
-      setFailure({ error });
-      return;
-    }
-
-    // The username was edited during the checks: they were about the previous one
-    if (latest.current !== username) return;
-
-    setPhase('drawing');
-    try {
-      const { imageUrl, warnings, infoMessages } = await requestBanner(request);
-      setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request });
-      setGenerated((n) => n + 1);
-    } catch (error) {
-      console.error('Error generating image:', error);
-      setFailure({ error, options: request });
-    }
+    if (!verdict.valid) field.current?.focus();
+    // Edited during the check: it was about the previous one
+    return verdict.valid && latest.current === username;
   };
 
-  const submit = async (event) => {
+  const maker = useStandardBanner({
+    username,
+    options,
+    live: start.signedIn && optionsView !== 'closed' && username !== '' && known === username,
+    savedAtFirst: start.savedSetup,
+    // The pages already loaded in this tab still hold the previous setup
+    onSaved: () => router.refresh(),
+    check: checkUsername,
+    onDrawing: () => setOptionsView('folded'),
+  });
+  const { busy, phase, result, generate, keep } = maker;
+  const open = optionsView === 'open';
+
+  const submit = (event) => {
     event.preventDefault();
-    if (phase !== 'idle') return;
-    setCustomizing(false);
-    setResult(null);
-    setFailure(null);
-    setPhase('checking');
-    try {
-      await generate();
-    } finally {
-      setPhase('idle');
-    }
+    generate();
   };
 
-  const keepSetup = (
-    <KeepSetup
-      signedIn={start.signedIn}
-      saved={savedSetup}
-      justSaved={justSaved}
-      current={formToSetup(options)}
-      username={username}
-      uploaded={options.backgroundKind === 'upload'}
-      onSaved={onSaved}
-    />
-  );
+  // Back from the sign-in that "Sign in to keep this setup" started
+  useEffect(() => {
+    if (!start.signedIn) return;
+    const stashed = takeStashedSetup();
+    // A link from the gallery asks for its own look
+    if (!stashed || start.customizing) return;
+    set(toForm(stashed.setup));
+    if (!start.username) {
+      latest.current = stashed.username;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- in sessionStorage, which the server render can't read
+      setUsername(stashed.username);
+      setKnown(stashed.username);
+    }
+    setOptionsView('open');
+    // A setup saved earlier is only replaced when they ask
+    if (start.savedSetup === null) keep(stashed.setup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
-  const busy = phase !== 'idle';
   const [border, icon] = FIELD[check?.state] ?? [];
 
   return (
@@ -179,7 +133,7 @@ export default function BannerGenerator({ count, start }) {
         table='banners'
         initial={count}
         words='banners generated, and counting'
-        refresh={generated}
+        refresh={result}
         className='mt-6 justify-center'
       />
       <form id='banner-form' onSubmit={submit} noValidate className='mx-auto mt-3 max-w-xl'>
@@ -230,71 +184,64 @@ export default function BannerGenerator({ count, start }) {
               {check && check.state !== 'ok' && checkMessage(check, username)}
             </p>
           </div>
-          <Button
-            type='submit'
-            size='lg'
-            // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
-            onMouseDown={(e) => e.preventDefault()}
-            aria-disabled={busy}
-            className='h-11 px-6 text-base font-semibold aria-disabled:cursor-default'
-          >
-            <BusyLabel busy={busy}>Generate banner</BusyLabel>
-          </Button>
+          {/* Once the banner is there, the button is next to it */}
+          {!maker.banner && (
+            <Button
+              type='submit'
+              size='lg'
+              // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
+              onMouseDown={(e) => e.preventDefault()}
+              aria-disabled={busy}
+              className='h-11 px-6 text-base font-semibold aria-disabled:cursor-default'
+            >
+              <BusyLabel busy={busy}>Generate banner</BusyLabel>
+            </Button>
+          )}
         </div>
       </form>
 
-      <Customize
-        open={customizing}
-        onOpenChange={setCustomizing}
-        tabs={TABS}
-        bodyProps={{ options, set }}
-        onReset={() => set(DEFAULTS)}
-        action={
-          <Button type='submit' form='banner-form' size='lg' className='h-11 px-5 text-base font-semibold sm:hidden'>
-            Generate banner
-          </Button>
-        }
-      />
+      {!result && optionsView !== 'folded' && (
+        <CustomizeToggle open={open} onOpenChange={(next) => setOptionsView(next ? 'open' : 'closed')} />
+      )}
 
       <p role='status' className='sr-only'>
         {phase === 'drawing' ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
       </p>
-      <div ref={outcome} className='scroll-mt-20'>
-        {backFromSignIn && !result && !busy && <div className='mt-4 flex justify-center'>{keepSetup}</div>}
-        {phase === 'drawing' && <BannerPlaceholder size={SIZE} line={<TimedLines lines={LOADING_LINES} />} />}
-        {failure && <GenerationError {...failure} />}
-        {result && (
-          <BannerResult
-            src={result.imageUrl}
-            size={SIZE}
-            fileName={`trailhead-banner-${result.request.username}.png`}
-            title='Your LinkedIn banner'
-            steps={
-              <>
-                <div className='sm:hidden'>
-                  <LinkedInAppSteps />
-                </div>
-                <div className='max-sm:hidden'>
-                  <LinkedInComputerSteps />
-                </div>
-              </>
-            }
+      <div className='mt-4'>
+        {optionsView !== 'closed' && (
+          <StandardWorkspace
+            maker={maker}
+            username={username}
+            options={options}
+            set={set}
+            open={open}
+            onOpenChange={(next) => setOptionsView(next ? 'open' : 'folded')}
+            live={start.signedIn && Boolean(maker.banner)}
+            signedIn={start.signedIn}
           >
-            <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
-              {keepSetup}
-              {(start.canSaveUsername || savedUsername === result.request.username) && (
-                <KeepUsername
-                  username={result.request.username}
-                  saved={savedUsername === result.request.username}
-                  onSaved={() => {
-                    setSavedUsername(result.request.username);
-                    router.refresh();
-                  }}
-                />
-              )}
-            </div>
-            <ResultNotes result={result} />
-          </BannerResult>
+            {result && !start.signedIn && (
+              <p className='text-sm text-muted-foreground'>
+                <a
+                  href='/login?next=/'
+                  onClick={() => stashSetup(username, formToSetup(options))}
+                  className={`max-sm:py-3 ${LINK}`}
+                >
+                  Sign in
+                </a>{' '}
+                to keep this setup and see changes live
+              </p>
+            )}
+            {result && (start.canSaveUsername || savedUsername === result.request.username) && (
+              <KeepUsername
+                username={result.request.username}
+                saved={savedUsername === result.request.username}
+                onSaved={() => {
+                  setSavedUsername(result.request.username);
+                  router.refresh();
+                }}
+              />
+            )}
+          </StandardWorkspace>
         )}
       </div>
     </>

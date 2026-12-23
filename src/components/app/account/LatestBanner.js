@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { BANNER_SIZES } from '@/banner/bannerSizes';
 import BannerViewer from '@/components/app/BannerViewer';
-import { SaveButton, usePngFile } from '@/components/app/generator/BannerResult';
+import { SaveButton, usePngFile } from '@/components/app/generator/SaveButton';
 import requestBanner from '@/components/app/generator/requestBanner';
 import { renewSession } from '@/components/app/renewSession';
 import Panel from './Panel';

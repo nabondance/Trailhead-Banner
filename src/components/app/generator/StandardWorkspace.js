@@ -1,0 +1,63 @@
+import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
+import BannerWorkspace from './BannerWorkspace';
+import { GenerationError } from './feedback';
+import ResultNotes from './ResultNotes';
+import { DEFAULTS, SIZE, TABS } from './standardOptions';
+
+const STEPS = (
+  <>
+    <div className='sm:hidden'>
+      <LinkedInAppSteps />
+    </div>
+    <div className='max-sm:hidden'>
+      <LinkedInComputerSteps />
+    </div>
+  </>
+);
+
+/** The workspace of a personal banner. `maker` comes from useStandardBanner, `children` go under the banner. */
+export default function StandardWorkspace({
+  maker,
+  username,
+  options,
+  set,
+  open,
+  onOpenChange,
+  live,
+  signedIn,
+  children,
+}) {
+  const { banner, busy, phase, message, setup, result, failure, generate } = maker;
+  const drawing = phase === 'drawing';
+  return (
+    <BannerWorkspace
+      banner={banner}
+      size={SIZE}
+      title='Your LinkedIn banner'
+      fileName={`trailhead-banner-${username}.png`}
+      busy={busy}
+      drawing={drawing}
+      onGenerate={generate}
+      setup={signedIn && setup}
+      steps={result && STEPS}
+      message={message}
+      tabs={TABS}
+      bodyProps={{ options, set, sample: !live }}
+      onReset={() => set(DEFAULTS)}
+      open={open}
+      onOpenChange={onOpenChange}
+      foldable={Boolean(result) || drawing || !open}
+      notes={
+        <>
+          {signedIn && open && options.backgroundKind === 'upload' && (
+            <p className='text-sm text-muted-foreground'>An uploaded image is not saved with your setup.</p>
+          )}
+          {result && <ResultNotes result={result} />}
+        </>
+      }
+    >
+      {failure && <GenerationError {...failure} />}
+      {children}
+    </BannerWorkspace>
+  );
+}

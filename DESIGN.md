@@ -53,7 +53,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
 - **Content width**, per page: tool pages (home, company) `max-w-3xl`, content pages and Rewind `max-w-5xl`, the gallery and the account space `max-w-7xl`
 - **First screen**: the content always fills at least the first screen, so the footer starts below the fold
-- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), result, sponsors. The first screen holds only the tool; the sponsors start below the fold. Nothing below the form before the first Generate
+- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), then the banner and its options, sponsors. The first screen holds only the tool; the sponsors start below the fold. Nothing below the form before the first Generate
 
 ## 5. Components
 
@@ -62,20 +62,22 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Field + action**: input and primary button on one line, same height (`h-11`). The field takes a username or a profile URL
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter. It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
-- **Customize panel**: a card with tabs (Background, Counters, Rank, Superbadges, Stamps, Certifications; the company page adds Company logo and Export CSV). Each option is a row: label on the left (info tooltip when needed), control on the right. The panel height never changes while open (height of the tallest tab), so the page never jumps. Generate closes it
+- **Banner and options**: the same screen on the home page, the company page and My banner (`BannerWorkspace`). The banner in a card that sticks under the header, its buttons in the same card, then "Customize your banner", which opens the options in a card below, then the warnings and certification maintenance. Generate folds the options
+- **Options card**: tabs as a column on the left from `sm`, a grid of three on phones (Background, Counters, Rank, Superbadges, Stamps, Certifications; the company page adds Company logo and Export). Each option is a row: label on the left (info tooltip when needed), control on the right. The card follows the height of the open tab, and the page never scrolls by itself when it gets shorter (`useSteadyScroll`)
 - **Controls**: `Switch` for on/off, segmented `ToggleGroup` for 2 to 5 short choices (selected = `primary` tint, `foreground` text), `Select` for longer lists, small number inputs for limits. Dependent options are indented with a left border
 - **Ordered lists** (counters, stamp categories): sortable rows with a grip handle (dnd-kit, mouse, touch and keyboard), position number, remove button; unused items as "+" chips below
 - **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line that says how many will be left out; a pasted list splits into tags. Past the limit of checks per minute, the rest is checked when the banner is generated
 - **Loading**: a placeholder the size of the banner, with one status line centered inside it ("Reading your Trailhead profile…", "Drawing your banner…"); the company page shows real progress ("5 of 8"). When the banner is ready the line fades out and the reveal effect plays in the same box. No fake checklists
-- **Result**: the banner full width, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Then one quiet line: "Sign in to keep this setup", or "Save this setup" when signed in and it differs from the saved one
-- **After a change**: the banner stays as generated, still downloadable, until the next Generate. No live preview on the home page: the options and the banner are never on screen together
+- **Result**: the banner, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Signed out, one quiet line on the home page: "Sign in to keep this setup and see changes live"
+- **After a change**: "Generate banner" takes the place of "Download". Without a live preview, the banner stays as generated with a small "Before your changes" tag
+- **Live preview**: signed in, on the home page and My banner. Each change redraws the banner in place, without the reveal, with a small "Preview" tag on it, and the background tab has no sample of its own. Never on the company page
 - **Warnings and errors**: warnings closed by default as one summary line, details on click. A failed generation is a red card with "Report an issue on GitHub"; certification maintenance is a blue info card
 
 ### My banner (`/account/banner`)
 
-- **Layout**: the banner in a card that sticks under the header, the options in a card below (tabs as a column on the left from `sm`, the grid of three on phones). The banner is always in view while an option changes
-- **Live preview**: each change redraws the banner in place, without the reveal, with a small "Preview" tag on it. The background tab has no sample of its own
-- **Buttons**: "Generate banner" (key button) becomes "Download" once the banner is generated, until the next change. "Save and generate" does both in one click ("Save setup" when the banner is already generated), then turns into "Setup saved" while the options are the saved ones. Under the banner, on phones after the options
+The generator without its form: the account's profile, open on the saved setup with the live preview.
+
+- **Save**: "Save and generate" does both in one click ("Save setup" when the banner is already generated), then turns into "Setup saved" while the options are the saved ones. Also on the home page when signed in
 
 ### Shared
 
@@ -135,7 +137,7 @@ A 4:1 banner is about 90px high on a phone, too small to judge. Tapping it opens
 ### Generator pages
 
 - Generate scrolls to the progress, then the result
-- **Customize**: tabs in a grid of three columns, backgrounds in three rows swiped sideways. The panel follows the height of the open tab (the fixed height is for desktop). Generate is repeated at the foot of the panel, next to Reset; no sticky bar
+- **Options**: tabs in a grid of three columns, backgrounds in three rows swiped sideways. Only the banner sticks, not its buttons. Generate is repeated at the foot of the card, next to Reset
 - **Company, long team**: after 8 teammates the list folds behind "Show N more"; private and not-found teammates always stay visible
 
 ### Pages

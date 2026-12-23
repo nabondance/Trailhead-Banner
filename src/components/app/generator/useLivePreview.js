@@ -5,7 +5,7 @@ const PAUSE_MS = 400;
 const FAILED = "The preview couldn't be drawn. Change an option to try again.";
 const NONE = { src: null, pending: false, problem: '' };
 
-const same = (a, b) =>
+export const sameOptions = (a, b) =>
   Object.keys(a).every((key) => Object.is(a[key], b[key]) || JSON.stringify(a[key]) === JSON.stringify(b[key]));
 
 /** What to say when there is no image to draw: nothing uploaded, or an address still being typed or no longer valid. */
@@ -22,17 +22,17 @@ async function backgroundProblem({ backgroundKind, backgroundImageUrl, customBac
 }
 
 /**
- * Draws the banner at half size as its options change (signed-in users only: see /api/banner/preview). `drawn` holds the
- * options of the last generated banner, null when there is none. `outdated`: the options are no longer those of the
- * generated banner, so it can't be downloaded as is.
+ * Draws the banner at half size as its options change, when `enabled` (signed-in users only: see
+ * /api/banner/preview). `drawn` holds the options of the last generated banner, null when there is none. `outdated`:
+ * the options are no longer those of the generated banner, so it can't be downloaded as is.
  * @returns {{ outdated: boolean, src: string|null, pending: boolean, problem: string }}
  */
-export default function useLivePreview({ username, drawn, options, toRequest, size }) {
+export default function useLivePreview({ enabled, username, drawn, options, toRequest, size }) {
   const [preview, setPreview] = useState(NONE);
-  const outdated = !drawn || !same(options, drawn);
+  const outdated = !drawn || !sameOptions(options, drawn);
 
   useEffect(() => {
-    if (!outdated) return;
+    if (!enabled || !outdated) return;
     const controller = new AbortController();
     const { signal } = controller;
     const update = (patch) => !signal.aborted && setPreview((previous) => ({ ...previous, ...patch }));
@@ -72,9 +72,10 @@ export default function useLivePreview({ username, drawn, options, toRequest, si
       clearTimeout(timer);
       controller.abort();
     };
-  }, [outdated, username, options, toRequest, size]);
+  }, [enabled, outdated, username, options, toRequest, size]);
 
   // Back to the generated banner: the next change starts from it, not from an older preview
-  if (!outdated && preview !== NONE) setPreview(NONE);
-  return { outdated, ...(outdated ? preview : NONE) };
+  const live = enabled && outdated;
+  if (!live && preview !== NONE) setPreview(NONE);
+  return { outdated, ...(live ? preview : NONE) };
 }

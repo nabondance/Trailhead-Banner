@@ -118,6 +118,8 @@ A visitor who follows "Sign in to keep this setup" leaves with the setup in `ses
 
 `/account/banner` (`SetupEditor`) shows the options with a live preview of the banner. "Save and generate" keeps them in `preferences.setup` and generates the banner; "Generate banner" leaves the saved setup alone. Both go through `/api/banner/standard`, so each counts as a generation and becomes the latest banner. It opens with the saved setup, or with the options of the latest banner (`?edit=latest`, the "Edit" button of the overview). An account without a Trailhead username gets the field to add it instead.
 
+The home page has the same screen (`BannerWorkspace`, `useStandardBanner`), with the live preview and "Save and generate" for signed-in users only. Signed out, the banner only changes on "Generate banner".
+
 The preview comes from `POST /api/banner/preview`, for signed-in users only: same body as `/api/banner/standard`, a half-size image back, nothing logged. Its rate limit is `preview` (90/min/IP); a preview that needs Trailhead data not in the cache also uses the `standard` limit.
 
 ## Latest banner
