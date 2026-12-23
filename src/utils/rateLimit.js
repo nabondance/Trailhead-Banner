@@ -16,6 +16,8 @@ import { SERVER_ENV } from './envUtils.js';
 
 const LIMITS = {
   standard: { tokens: 30, window: '1 m' },
+  // live preview: one call per option change, after a pause
+  preview: { tokens: 90, window: '1 m' },
   rewind: { tokens: 30, window: '1 m' },
   snowglobe: { tokens: 30, window: '1 m' },
   // read-only cached artwork: up to 25 images per globe shown

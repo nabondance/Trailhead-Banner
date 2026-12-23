@@ -5,7 +5,7 @@ const SHRINK_STEP = 0.8; // Each retry is 80% of the previous size
 const MAX_SHRINK_ATTEMPTS = 10;
 const MAX_PAYLOAD_BYTES = 4 * 1024 * 1024; // 4MB — safe headroom under the 5MB API limit
 
-function loadImage(src) {
+export function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
@@ -59,6 +59,11 @@ export async function resizeImageForPayload(imageSrc, size = BANNER_SIZES.standa
     pickScale((size.width * FALLBACK_SCALE) / image.naturalWidth, (size.height * FALLBACK_SCALE) / image.naturalHeight)
   );
   return encodeWithinLimit((w, h) => drawFull(image, w, h), image.naturalWidth * scale, image.naturalHeight * scale);
+}
+
+/** The whole image drawn at exactly this size, for a preview that is sent again on every change. */
+export async function squeezeImage(imageSrc, { width, height }) {
+  return drawFull(await loadImage(imageSrc), width, height);
 }
 
 // size: banner size from BANNER_SIZES, used for the fallback resolution

@@ -33,6 +33,7 @@ import {
   useScrollOnPhone,
 } from './feedback';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
+import useLivePreview from './useLivePreview';
 import useOptions from './useOptions';
 
 const SIZE = BANNER_SIZES.standard;
@@ -198,6 +199,13 @@ const FIELD = {
   invalid: ['border-destructive', <CircleAlert key='invalid' className='text-destructive' />],
 };
 
+const standardRequest = async (username, options) => ({
+  username,
+  ...(await optionsForApi(options, SIZE)),
+  stampCategories: options.selectedStampCategories.map((c) => c.id),
+  maxStampsToDisplay: options.maxStampsToDisplay ? parseInt(options.maxStampsToDisplay) : undefined,
+});
+
 const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner…'];
 
 const checkMessage = ({ state, message, unavailable }, username) => {
@@ -252,6 +260,12 @@ export default function BannerGenerator({ count }) {
   const latest = useRef('');
   const outcome = useRef(null);
   useScrollOnPhone(outcome, phase === 'drawing');
+  const preview = useLivePreview({
+    drawn: phase === 'idle' ? result : null,
+    options,
+    toRequest: standardRequest,
+    size: SIZE,
+  });
 
   const updateUsername = (input) => {
     const cleaned = extractUsernameFromUrl(input.toLowerCase());
@@ -288,12 +302,7 @@ export default function BannerGenerator({ count }) {
     setPhase('drawing');
     let request;
     try {
-      request = {
-        username,
-        ...(await optionsForApi(options, SIZE)),
-        stampCategories: options.selectedStampCategories.map((c) => c.id),
-        maxStampsToDisplay: options.maxStampsToDisplay ? parseInt(options.maxStampsToDisplay) : undefined,
-      };
+      request = await standardRequest(username, options);
     } catch (error) {
       console.error('Error preparing the background:', error);
       setFailure({ error: new Error('Failed to process image. Please try again.') });
@@ -302,7 +311,7 @@ export default function BannerGenerator({ count }) {
 
     try {
       const { imageUrl, warnings, infoMessages } = await requestBanner(request);
-      setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request });
+      setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request, options });
       setGenerated((n) => n + 1);
     } catch (error) {
       console.error('Error generating image:', error);
@@ -420,6 +429,7 @@ export default function BannerGenerator({ count }) {
           <BannerResult
             src={result.imageUrl}
             size={SIZE}
+            preview={preview}
             fileName={`trailhead-banner-${result.request.username}.png`}
             title='Your LinkedIn banner'
             steps={

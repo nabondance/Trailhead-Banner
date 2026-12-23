@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image';
 import { Check, Copy, Download, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import BannerReveal from '@/components/BannerReveal';
 import BannerViewer from '@/components/app/BannerViewer';
 import { LINK } from './controls';
@@ -19,7 +20,7 @@ const useIos = () =>
   );
 
 // Ready before the tap: Safari refuses to share or copy an image prepared after it
-function usePngFile(src, fileName) {
+export function usePngFile(src, fileName) {
   const [file, setFile] = useState(null);
   useEffect(() => {
     let stale = false;
@@ -37,7 +38,7 @@ function usePngFile(src, fileName) {
 }
 
 // On iPhone a download lands in Files, but LinkedIn only picks from Photos: the share sheet saves there
-function SaveButton({ src, file, fileName, onStatus }) {
+export function SaveButton({ src, file, fileName, onStatus }) {
   const ios = useIos();
   const props = { size: 'lg', className: 'h-11 px-6 text-base font-semibold max-sm:w-full' };
   const share = async () => {
@@ -66,7 +67,8 @@ function SaveButton({ src, file, fileName, onStatus }) {
  * The generated banner: its reveal, full-screen view, and what to do with it. `actions` adds buttons next to Copy,
  * `steps` is the content of "How to set it on LinkedIn", `children` (warnings, notices) go below.
  */
-export default function BannerResult({ src, size, fileName, title, actions, steps, children }) {
+export default function BannerResult({ src, size, fileName, title, actions, steps, preview = {}, children }) {
+  const shown = preview.src ?? src;
   const [viewing, setViewing] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -93,7 +95,7 @@ export default function BannerResult({ src, size, fileName, title, actions, step
       <div className='group relative cursor-zoom-in' onClick={() => setViewing(true)}>
         <BannerReveal>
           <Image
-            src={src}
+            src={shown}
             alt={title}
             width={size.width}
             height={size.height}
@@ -109,11 +111,17 @@ export default function BannerResult({ src, size, fileName, title, actions, step
         >
           <Maximize2 className='size-3.5' />
         </button>
+        {preview.outdated && (
+          <span className='pointer-events-none absolute bottom-1.5 left-1.5 flex h-7 items-center gap-1.5 rounded-md bg-background/85 px-2 text-xs font-medium'>
+            {preview.pending && <Spinner aria-hidden='true' role={undefined} aria-label={undefined} />}{' '}
+            {preview.failed ? 'Preview unavailable' : 'Preview'}
+          </span>
+        )}
       </div>
       <BannerViewer
         open={viewing}
         onOpenChange={setViewing}
-        src={src}
+        src={shown}
         size={size}
         unoptimized
         title={title}
@@ -121,10 +129,23 @@ export default function BannerResult({ src, size, fileName, title, actions, step
       />
 
       <div className='mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-3'>
-        <SaveButton src={src} file={file} fileName={fileName} onStatus={setStatus} />
-        <Button variant='outline' size='lg' disabled={!file} onClick={copy} className='h-11 px-4'>
-          {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
-        </Button>
+        {preview.outdated ? (
+          <Button
+            type='submit'
+            form='banner-form'
+            size='lg'
+            className='h-11 px-6 text-base font-semibold max-sm:w-full'
+          >
+            Generate banner
+          </Button>
+        ) : (
+          <>
+            <SaveButton src={src} file={file} fileName={fileName} onStatus={setStatus} />
+            <Button variant='outline' size='lg' disabled={!file} onClick={copy} className='h-11 px-4'>
+              {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
+            </Button>
+          </>
+        )}
         {actions}
         <button
           type='button'
