@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { loadImage, squeezeImage } from '@/utils/cropUtils';
 
 const PAUSE_MS = 400;
-const NONE = { src: null, pending: false, failed: false };
+const FAILED = "The preview couldn't be drawn. Change an option to try again.";
+const NONE = { src: null, pending: false, problem: '' };
 
 const same = (a, b) =>
   Object.keys(a).every((key) => Object.is(a[key], b[key]) || JSON.stringify(a[key]) === JSON.stringify(b[key]));
@@ -18,15 +19,14 @@ async function hasBackground({ backgroundKind, backgroundImageUrl, customBackgro
 }
 
 /**
- * Redraws the generated banner at half size as its options change. `drawn` is the last generation
- * ({ request, options }), null when there is none or while one runs. `outdated`: the options are no longer those of
- * the generated banner, so it can't be downloaded as is.
- * @returns {{ outdated: boolean, src: string|null, pending: boolean, failed: boolean }}
+ * Draws the banner at half size as its options change (signed-in users only: see /api/banner/preview). `drawn` holds the
+ * options of the last generated banner, null when there is none. `outdated`: the options are no longer those of the
+ * generated banner, so it can't be downloaded as is.
+ * @returns {{ outdated: boolean, src: string|null, pending: boolean, problem: string }}
  */
-export default function useLivePreview({ drawn, options, toRequest, size }) {
+export default function useLivePreview({ username, drawn, options, toRequest, size }) {
   const [preview, setPreview] = useState(NONE);
-  const username = drawn?.request.username;
-  const outdated = Boolean(drawn) && !same(options, drawn.options);
+  const outdated = !drawn || !same(options, drawn);
 
   useEffect(() => {
     if (!outdated) return;
@@ -36,7 +36,7 @@ export default function useLivePreview({ drawn, options, toRequest, size }) {
 
     const draw = async () => {
       if (!(await hasBackground(options)) || signal.aborted) return update({ pending: false });
-      update({ pending: true, failed: false });
+      update({ pending: true, problem: '' });
       const request = await toRequest(username, options);
       if (request.backgroundKind === 'upload') {
         const half = { width: size.width / 2, height: size.height / 2 };
@@ -48,8 +48,8 @@ export default function useLivePreview({ drawn, options, toRequest, size }) {
         body: JSON.stringify(request),
         signal,
       });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const { imageUrl } = await response.json();
+      const { imageUrl, message, error } = await response.json();
+      if (!imageUrl) return update({ pending: false, problem: message ?? error });
       // Decoded first, so the banner never blinks between two previews
       await loadImage(imageUrl);
       update({ src: imageUrl, pending: false });
@@ -59,7 +59,7 @@ export default function useLivePreview({ drawn, options, toRequest, size }) {
         draw().catch((error) => {
           if (signal.aborted) return;
           console.error('Live preview failed:', error);
-          update({ pending: false, failed: true });
+          update({ pending: false, problem: FAILED });
         }),
       PAUSE_MS
     );

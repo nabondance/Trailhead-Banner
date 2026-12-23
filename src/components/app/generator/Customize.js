@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 // back and the whole block jumps. All panels stay mounted in one grid cell (height = tallest panel), and the height
 // only grows while the panel is open. Phones are the exception: the panel follows the open tab, whose empty space
 // would otherwise fill a screen.
-function StablePanels({ children }) {
+export function StablePanels({ children }) {
   const ref = useRef(null);
   const [minHeight, setMinHeight] = useState(0);
   useEffect(() => {

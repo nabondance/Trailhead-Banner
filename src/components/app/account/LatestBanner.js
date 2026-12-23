@@ -104,7 +104,7 @@ export default function LatestBanner({ username, src, made, request }) {
           variant='outline'
           size='lg'
           nativeButton={false}
-          render={<Link href='/?edit=latest' />}
+          render={<Link href='/account/banner?edit=latest' />}
           className='h-11 px-4 max-sm:flex-1'
         >
           <SlidersHorizontal /> Edit

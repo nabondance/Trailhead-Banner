@@ -4,176 +4,33 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, CircleAlert, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { BANNER_SIZES } from '@/banner/bannerSizes';
 import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
 import { useLiveSession } from '@/components/app/renewSession';
 import { saveSetup, takeStashedSetup } from '@/components/app/savedSetup';
-import STAMP_CATEGORIES from '@/data/stampCategories.json';
-import { NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
-import { DEFAULT_SETUP, formToSetup, MAX_COUNTERS, setupToForm, STANDARD_COUNTERS } from '@/utils/bannerSetup';
-import { validateImageUrl } from '@/utils/imageValidation';
+import { formToSetup } from '@/utils/bannerSetup';
 import {
   extractUsernameFromUrl,
   pastedProfileText,
   validateUsernameFormat,
   validateUsernameWithApi,
 } from '@/utils/usernameValidation';
-import BackgroundTab from './BackgroundTab';
 import BannerResult from './BannerResult';
 import CountLine from './CountLine';
 import Customize from './Customize';
-import { ItemPicker, LINK, NumberField, Row, SwitchRow } from './controls';
-import {
-  BannerPlaceholder,
-  BusyLabel,
-  Disclosure,
-  GenerationError,
-  IssueLink,
-  Notice,
-  TimedLines,
-  useScrollOnPhone,
-} from './feedback';
-import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
+import { LINK } from './controls';
+import { BannerPlaceholder, BusyLabel, GenerationError, TimedLines, useScrollOnPhone } from './feedback';
 import KeepSetup from './KeepSetup';
 import KeepUsername from './KeepUsername';
 import requestBanner from './requestBanner';
-import useLivePreview from './useLivePreview';
+import ResultNotes from './ResultNotes';
+import { checkedRequest, DEFAULTS, SIZE, TABS, toForm } from './standardOptions';
 import useOptions from './useOptions';
-
-const SIZE = BANNER_SIZES.standard;
-const toForm = (setup) => ({ ...setupToForm(setup), backgroundImageUrl: '', crop: NO_CROP });
-const DEFAULTS = toForm(DEFAULT_SETUP);
-
-const SORTS = [
-  { value: 'date', label: 'Date' },
-  { value: 'category', label: 'Category' },
-  { value: 'product', label: 'Product' },
-  { value: 'difficulty', label: 'Difficulty' },
-];
-
-const TABS = [
-  {
-    id: 'background',
-    title: 'Background',
-    Body: (props) => (
-      <BackgroundTab
-        {...props}
-        size={SIZE}
-        owner='Generated from your username and Trailhead data: the same profile always gets the same background.'
-      />
-    ),
-  },
-  {
-    id: 'counters',
-    title: 'Counters',
-    Body: ({ options, set }) => (
-      <ItemPicker
-        selected={options.selectedCounters}
-        onChange={(v) => set({ selectedCounters: v })}
-        config={STANDARD_COUNTERS}
-        max={MAX_COUNTERS}
-        plural='counters'
-      />
-    ),
-  },
-  {
-    id: 'rank',
-    title: 'Rank',
-    Body: ({ options, set }) => (
-      <div className='space-y-1'>
-        <SwitchRow label='Rank logo' checked={options.displayRankLogo} onChange={(v) => set({ displayRankLogo: v })} />
-        <SwitchRow
-          label='Agentblazer rank'
-          info='Agentblazer is the AI-focused ranking system on Trailhead'
-          checked={options.displayAgentblazerRank}
-          onChange={(v) => set({ displayAgentblazerRank: v })}
-        />
-        {options.displayAgentblazerRank && (
-          <AgentblazerMode
-            options={options}
-            set={set}
-            info='Current: your active rank for this year. All-time high: your highest level across all years'
-          />
-        )}
-        <SwitchRow
-          label='sfdx-hardis training badge'
-          info='Shows your highest verified training badge for sfdx-hardis by Cloudity'
-          checked={options.displaySfdxHardisBadge}
-          onChange={(v) => set({ displaySfdxHardisBadge: v })}
-        />
-      </div>
-    ),
-  },
-  { id: 'superbadges', title: 'Superbadges', Body: SuperbadgesTab },
-  {
-    id: 'stamps',
-    title: 'Stamps',
-    Body: ({ options, set }) => (
-      <div className='space-y-3'>
-        <SwitchRow
-          label='Show stamps'
-          info='Agentforce FDE Ready (highest level), Implementation Ready (one per product) and event stamps'
-          checked={options.displayStamps}
-          onChange={(v) => set({ displayStamps: v })}
-        />
-        {options.displayStamps && (
-          <div className='space-y-3 border-l-2 pl-4'>
-            <ItemPicker
-              selected={options.selectedStampCategories}
-              onChange={(v) => set({ selectedStampCategories: v })}
-              config={STAMP_CATEGORIES}
-              max={STAMP_CATEGORIES.length}
-              plural='categories'
-            />
-            <Row
-              label='Maximum stamps'
-              info='Stamps are kept in category order and cut at this number; the rest shows as a +X stamp'
-            >
-              <NumberField
-                label='Maximum number of stamps'
-                value={options.maxStampsToDisplay}
-                onChange={(v) => set({ maxStampsToDisplay: v })}
-                placeholder='No limit'
-              />
-            </Row>
-          </div>
-        )}
-      </div>
-    ),
-  },
-  {
-    id: 'certifications',
-    title: 'Certifications',
-    Body: ({ options, set }) => (
-      <CertificationsTab
-        options={options}
-        set={set}
-        sorts={SORTS}
-        expiredInfo='Expired certifications appear in grayscale'
-      >
-        <SwitchRow
-          label='Include retired'
-          info='Retired certifications show their retired ribbon'
-          checked={options.includeRetiredCertifications}
-          onChange={(v) => set({ includeRetiredCertifications: v })}
-        />
-      </CertificationsTab>
-    ),
-  },
-];
 
 const FIELD = {
   ok: ['border-success', <Check key='ok' className='text-success' />],
   private: ['border-warning focus-visible:border-warning', <Lock key='private' className='text-warning' />],
   invalid: ['border-destructive', <CircleAlert key='invalid' className='text-destructive' />],
 };
-
-const standardRequest = async (username, options) => ({
-  username,
-  ...(await optionsForApi(options, SIZE)),
-  stampCategories: options.selectedStampCategories.map((c) => c.id),
-  maxStampsToDisplay: options.maxStampsToDisplay ? parseInt(options.maxStampsToDisplay) : undefined,
-});
 
 const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner…'];
 
@@ -217,12 +74,6 @@ export default function BannerGenerator({ count, start }) {
   const outcome = useRef(null);
   useScrollOnPhone(outcome, phase === 'drawing');
   useLiveSession(start.signedIn);
-  const preview = useLivePreview({
-    drawn: phase === 'idle' ? result : null,
-    options,
-    toRequest: standardRequest,
-    size: SIZE,
-  });
 
   const onSaved = useCallback(
     (setup) => {
@@ -270,30 +121,21 @@ export default function BannerGenerator({ count, start }) {
       return;
     }
 
-    if (options.backgroundKind === 'customUrl') {
-      const image = await validateImageUrl(options.customBackgroundImageUrl);
-      if (!image.valid) {
-        setFailure({ error: new Error(image.message) });
-        return;
-      }
+    let request;
+    try {
+      request = await checkedRequest(username, options);
+    } catch (error) {
+      setFailure({ error });
+      return;
     }
 
     // The username was edited during the checks: they were about the previous one
     if (latest.current !== username) return;
 
     setPhase('drawing');
-    let request;
-    try {
-      request = await standardRequest(username, options);
-    } catch (error) {
-      console.error('Error preparing the background:', error);
-      setFailure({ error: new Error('Failed to process image. Please try again.') });
-      return;
-    }
-
     try {
       const { imageUrl, warnings, infoMessages } = await requestBanner(request);
-      setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request, options });
+      setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request });
       setGenerated((n) => n + 1);
     } catch (error) {
       console.error('Error generating image:', error);
@@ -424,7 +266,6 @@ export default function BannerGenerator({ count, start }) {
           <BannerResult
             src={result.imageUrl}
             size={SIZE}
-            preview={preview}
             fileName={`trailhead-banner-${result.request.username}.png`}
             title='Your LinkedIn banner'
             steps={
@@ -451,32 +292,7 @@ export default function BannerGenerator({ count, start }) {
                 />
               )}
             </div>
-            {result.warnings.length > 0 && (
-              <Disclosure
-                tone='warning'
-                title={`Generated with ${result.warnings.length} warning${result.warnings.length > 1 ? 's' : ''}`}
-              >
-                <ul className='list-disc space-y-1 pl-5'>
-                  {result.warnings.map((warning, i) => (
-                    <li key={i}>{warning}</li>
-                  ))}
-                </ul>
-                <IssueLink warnings={result.warnings} options={result.request} />
-              </Disclosure>
-            )}
-            {result.maintenance.map(({ items }, i) => (
-              <Notice
-                key={i}
-                tone='info'
-                title={`${items.length} certification${items.length > 1 ? 's need' : ' needs'} maintenance soon`}
-              >
-                <ul className='space-y-0.5'>
-                  {items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </Notice>
-            ))}
+            <ResultNotes result={result} />
           </BannerResult>
         )}
       </div>

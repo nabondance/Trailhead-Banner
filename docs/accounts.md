@@ -33,7 +33,7 @@ The auth helpers live in `src/utils/auth/`. `getUser()` and `getApiUser()` retur
 
 An API route that needs the user reads and refreshes the session itself with `getApiUser(req, res)`.
 
-Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator is open, and before "Regenerate banner".
+Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator or "My banner" is open, and before "Regenerate banner".
 
 ## Auth routes
 
@@ -106,11 +106,17 @@ The account overview reads this table with the service role (`src/utils/account/
 
 ## Generator when signed in
 
-`getGeneratorStart()` (`src/utils/generatorStart.js`) decides how the home page opens: the claimed username and the saved setup, then what the link asks for (`?bg=`, `?procedural=`, `?preset=` from the gallery, `?edit=latest` from the account; unknown values are ignored). A background replaces only the background of the saved setup.
+`getGeneratorStart()` (`src/utils/generatorStart.js`) decides how the home page opens: the claimed username and the saved setup, then what the link asks for (`?bg=`, `?procedural=`, `?preset=` from the gallery; unknown values are ignored). A background replaces only the background of the saved setup.
 
 After the page is sent, `warmBannerData()` puts the Trailhead data of that username in the Redis cache, so the first banner is faster. It runs on each visit rather than at sign-in: a session lasts for weeks, the cache 15 to 30 minutes.
 
 A visitor who follows "Sign in to keep this setup" leaves with the setup in `sessionStorage`. Back on the generator, it fills the form and is saved if the account has no setup yet.
+
+## My banner
+
+`/account/banner` (`SetupEditor`) shows the options with a live preview of the banner. "Save setup" keeps them in `preferences.setup`; "Generate banner" goes through `/api/banner/standard`, so it counts as a generation and becomes the latest banner. It opens with the saved setup, or with the options of the latest banner (`?edit=latest`, the "Edit" button of the overview). An account without a Trailhead username gets the field to add it instead.
+
+The preview comes from `POST /api/banner/preview`, for signed-in users only: same body as `/api/banner/standard`, a half-size image back, nothing logged. Its rate limit is `preview` (90/min/IP); a preview that needs Trailhead data not in the cache also uses the `standard` limit.
 
 ## Latest banner
 

@@ -8,8 +8,6 @@ import { generateIssueBody, generateIssueTitle } from '@/utils/issueUtils';
 import packageJson from '../../../../package.json';
 import { LINK } from './controls';
 
-const HEADER_HEIGHT = 64;
-
 const TONES = {
   error: ['border-destructive/40 bg-destructive/5', <CircleAlert key='e' className='text-destructive' />],
   warning: ['border-warning/40 bg-warning/5', <AlertTriangle key='w' className='text-warning' />],
@@ -123,15 +121,10 @@ export function BannerPlaceholder({ size, line, progress }) {
   );
 }
 
-/**
- * Brings the progress, then the banner, to the top of a phone's screen when `active` turns on. On a larger screen, only
- * when it is above the visible part: Generate closes Customize, and the page gets shorter.
- */
+/** Brings the progress, then the banner, to the top of a phone's screen when `active` turns on. */
 export function useScrollOnPhone(ref, active) {
   useEffect(() => {
-    if (!active) return;
-    const phone = window.matchMedia('(max-width: 639px)').matches;
-    if (!phone && ref.current?.getBoundingClientRect().top >= HEADER_HEIGHT) return;
+    if (!active || !window.matchMedia('(max-width: 639px)').matches) return;
     document.activeElement?.blur();
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     ref.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });

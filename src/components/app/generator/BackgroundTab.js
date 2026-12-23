@@ -21,7 +21,7 @@ const KINDS = [
 ];
 const STYLES = PROCEDURAL_STYLES.map((style) => ({ value: style.id, label: style.name }));
 
-function Library({ options, set, shape }) {
+function Library({ options, set, shape, sample }) {
   const current = banners.find((b) => b.src === options.backgroundLibraryUrl);
   const favorites = useContext(FavoritesContext);
   const isFavorite = (b) => favorites.includes(b.src);
@@ -31,16 +31,18 @@ function Library({ options, set, shape }) {
   ];
   return (
     <>
-      <Image
-        src={current.src}
-        alt={current.alt}
-        width={1584}
-        height={396}
-        sizes='(max-width: 639px) 100vw, 700px'
-        className={shape.className}
-        // Same vertical crop as the server render (getCoverSourceRect)
-        style={{ ...shape.style, objectPosition: `50% ${(current.focusY ?? 0.5) * 100}%` }}
-      />
+      {sample && (
+        <Image
+          src={current.src}
+          alt={current.alt}
+          width={1584}
+          height={396}
+          sizes='(max-width: 639px) 100vw, 700px'
+          className={shape.className}
+          // Same vertical crop as the server render (getCoverSourceRect)
+          style={{ ...shape.style, objectPosition: `50% ${(current.focusY ?? 0.5) * 100}%` }}
+        />
+      )}
       <div className='grid max-h-64 grid-cols-3 gap-2 overflow-y-auto p-1 max-sm:max-h-none max-sm:auto-cols-[max(43%,132px)] max-sm:grid-flow-col max-sm:grid-cols-none max-sm:grid-rows-3 max-sm:snap-x max-sm:overflow-x-auto max-sm:overscroll-x-contain max-sm:pb-3 max-sm:*:scroll-ml-1 max-sm:*:snap-start sm:grid-cols-4'>
         {sorted.map((b) => (
           <button
@@ -107,7 +109,7 @@ function UploadedImage({ options, set, size }) {
   );
 }
 
-function ImageAddress({ options, set, size, shape }) {
+function ImageAddress({ options, set, size, shape, sample }) {
   const url = options.customBackgroundImageUrl;
   const [failedUrl, setFailedUrl] = useState('');
   return (
@@ -129,7 +131,7 @@ function ImageAddress({ options, set, size, shape }) {
       </div>
       {url && failedUrl !== url && (
         // eslint-disable-next-line @next/next/no-img-element -- any host: next/image only loads the configured ones
-        <img key={url} src={url} alt='' onError={() => setFailedUrl(url)} {...shape} />
+        <img key={url} src={url} alt='' hidden={!sample} onError={() => setFailedUrl(url)} {...shape} />
       )}
       {url && failedUrl === url && (
         <p role='status' className='text-sm text-muted-foreground'>
@@ -140,8 +142,11 @@ function ImageAddress({ options, set, size, shape }) {
   );
 }
 
-/** `size` is an entry of BANNER_SIZES; `owner` ends "Generated from your …" (procedural backgrounds). */
-export default function BackgroundTab({ options, set, size, owner }) {
+/**
+ * `size` is an entry of BANNER_SIZES; `owner` ends "Generated from your …" (procedural backgrounds). `sample`: show the
+ * chosen background, not needed next to a live preview.
+ */
+export default function BackgroundTab({ options, set, size, owner, sample = true }) {
   const shape = {
     className: `w-full rounded-md border ${size.fit === 'cover' ? 'object-cover' : 'object-fill'}`,
     style: { aspectRatio: `${size.width} / ${size.height}` },
@@ -155,9 +160,11 @@ export default function BackgroundTab({ options, set, size, owner }) {
         options={KINDS}
         wrap
       />
-      {options.backgroundKind === 'library' && <Library options={options} set={set} shape={shape} />}
+      {options.backgroundKind === 'library' && <Library options={options} set={set} shape={shape} sample={sample} />}
       {options.backgroundKind === 'upload' && <UploadedImage options={options} set={set} size={size} />}
-      {options.backgroundKind === 'customUrl' && <ImageAddress options={options} set={set} size={size} shape={shape} />}
+      {options.backgroundKind === 'customUrl' && (
+        <ImageAddress options={options} set={set} size={size} shape={shape} sample={sample} />
+      )}
       {options.backgroundKind === 'procedural' && (
         <div className='space-y-3'>
           <Row label='Style'>
@@ -169,13 +176,15 @@ export default function BackgroundTab({ options, set, size, owner }) {
               className='w-56'
             />
           </Row>
-          <Image
-            src={`/assets/procedural/${options.proceduralStyle}.webp`}
-            alt={`Sample of the ${STYLES.find((s) => s.value === options.proceduralStyle)?.label} style`}
-            width={792}
-            height={198}
-            className='aspect-[4/1] w-full rounded-md border object-cover'
-          />
+          {sample && (
+            <Image
+              src={`/assets/procedural/${options.proceduralStyle}.webp`}
+              alt={`Sample of the ${STYLES.find((s) => s.value === options.proceduralStyle)?.label} style`}
+              width={792}
+              height={198}
+              className='aspect-[4/1] w-full rounded-md border object-cover'
+            />
+          )}
           <p className='text-xs text-muted-foreground'>{owner}</p>
         </div>
       )}
@@ -191,7 +200,9 @@ export default function BackgroundTab({ options, set, size, owner }) {
             />
             <span className='font-mono uppercase'>{options.backgroundColor}</span>
           </label>
-          <div className={shape.className} style={{ ...shape.style, backgroundColor: options.backgroundColor }} />
+          {sample && (
+            <div className={shape.className} style={{ ...shape.style, backgroundColor: options.backgroundColor }} />
+          )}
         </>
       )}
     </div>
