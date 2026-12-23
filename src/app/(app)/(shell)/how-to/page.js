@@ -232,7 +232,7 @@ export default function HowToPage() {
             <ul>
               <li>
                 In <a href='/account/banner'>My banner</a>, change the options and see your banner change with them.
-                Click <strong>Save setup</strong> to keep them.
+                Click <strong>Save and generate</strong> to keep them and get your banner.
               </li>
               <li>Your username and your saved setup are filled in on the generator.</li>
               <li>

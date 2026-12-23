@@ -94,6 +94,7 @@ export default function SetupEditor({ username, saved: savedAtFirst, setup }) {
 
   const save = async () => {
     setSaving(true);
+    if (preview.outdated) generate();
     const problem = await saveSetup(current);
     setSaving(false);
     setStatus(problem);
@@ -139,11 +140,12 @@ export default function SetupEditor({ username, saved: savedAtFirst, setup }) {
       <Button
         variant='outline'
         size='lg'
-        disabled={isSaved || saving}
+        disabled={isSaved || saving || generating}
         onClick={save}
         className='h-11 px-4 max-sm:flex-1'
       >
-        {isSaved ? <Check className='text-success' /> : <Bookmark />} {isSaved ? 'Setup saved' : 'Save setup'}
+        {isSaved ? <Check className='text-success' /> : <Bookmark />}{' '}
+        {isSaved ? 'Setup saved' : preview.outdated ? 'Save and generate' : 'Save setup'}
       </Button>
       <p role='status' className='text-sm text-muted-foreground empty:hidden max-sm:order-last max-sm:w-full'>
         {message}

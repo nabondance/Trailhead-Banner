@@ -75,7 +75,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 - **Layout**: the banner in a card that sticks under the header, the options in a card below (tabs as a column on the left from `sm`, the grid of three on phones). The banner is always in view while an option changes
 - **Live preview**: each change redraws the banner in place, without the reveal, with a small "Preview" tag on it. The background tab has no sample of its own
-- **Buttons**: "Generate banner" (key button) becomes "Download" once the banner is generated, until the next change. "Save setup" turns into "Setup saved" while the options are the saved ones. Under the banner, on phones after the options
+- **Buttons**: "Generate banner" (key button) becomes "Download" once the banner is generated, until the next change. "Save and generate" does both in one click ("Save setup" when the banner is already generated), then turns into "Setup saved" while the options are the saved ones. Under the banner, on phones after the options
 
 ### Shared
 
