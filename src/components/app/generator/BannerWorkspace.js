@@ -12,7 +12,7 @@ import { LINK } from './controls';
 import CustomizeToggle from './CustomizeToggle';
 import { BusyLabel } from './feedback';
 import { SaveButton, usePngFile } from './SaveButton';
-import { useScrollToBanner, useSteadyScroll } from './useSteadyScroll';
+import { scrollBackToBanner, useCovering, useScrollToBanner, useSteadyScroll } from './useSteadyScroll';
 
 const CARD = 'rounded-xl border bg-card p-4 sm:p-5';
 
@@ -102,9 +102,11 @@ export default function BannerWorkspace({
   const stepsId = useId();
   const optionsId = useId();
   const page = useRef(null);
+  const bannerCard = useRef(null);
   const card = useRef(null);
   useScrollToBanner(page, drawing);
   useSteadyScroll(page, card, open);
+  useCovering(page, bannerCard, open && Boolean(banner));
   const ready = Boolean(banner?.generated);
   const file = usePngFile(ready ? banner.src : null, fileName);
 
@@ -194,11 +196,17 @@ export default function BannerWorkspace({
         {banner && (
           <>
             <section
+              ref={bannerCard}
               aria-label={title}
-              className={`${CARD} sticky top-16 z-20 max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 sm:top-20`}
+              className={`group/banner ${CARD} max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 ${open ? 'sticky top-16 z-20 sm:top-20' : ''}`}
             >
               {banner.src ? <Picture {...banner} size={size} title={title} /> : banner.placeholder}
               {buttons('mt-4 max-sm:hidden')}
+              {/* Blurs the options as they slide under the banner */}
+              <div
+                aria-hidden='true'
+                className='pointer-events-none absolute inset-x-0 top-full h-8 bg-linear-to-b from-card/70 to-transparent mask-b-from-30% opacity-0 backdrop-blur-[3px] transition-opacity group-data-covering/banner:opacity-100 motion-reduce:transition-none'
+              />
             </section>
             {buttons('sm:hidden')}
           </>
@@ -214,7 +222,14 @@ export default function BannerWorkspace({
         <div className='space-y-3 empty:hidden'>{children}</div>
         {foldable && (
           <div className='text-center'>
-            <CustomizeToggle open={open} onOpenChange={onOpenChange} panelId={optionsId} />
+            <CustomizeToggle
+              open={open}
+              onOpenChange={(next) => {
+                if (next) scrollBackToBanner(page.current);
+                onOpenChange(next);
+              }}
+              panelId={optionsId}
+            />
           </div>
         )}
         {open && (

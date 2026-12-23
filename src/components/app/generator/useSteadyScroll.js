@@ -2,6 +2,14 @@ import { useEffect } from 'react';
 
 const STICKY_TOP = 80;
 
+const isPast = (page) => page.getBoundingClientRect().top < STICKY_TOP;
+const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** Opening the options makes the banner stick: scrolled past its top, it would cover the first ones. */
+export function scrollBackToBanner(page) {
+  if (isPast(page)) page.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'start' });
+}
+
 /**
  * Brings the banner to the top of the screen when a generation starts: always on phones, elsewhere when the page is
  * scrolled past it, since the options that fold under it make the page shorter.
@@ -10,10 +18,10 @@ export function useScrollToBanner(ref, drawing) {
   useEffect(() => {
     if (!drawing) return;
     const phone = window.matchMedia('(max-width: 639px)').matches;
-    const scrolledPast = ref.current.getBoundingClientRect().top < STICKY_TOP;
+    const scrolledPast = isPast(ref.current);
     if (phone) document.activeElement?.blur();
     else if (!scrolledPast) return;
-    const still = scrolledPast || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const still = scrolledPast || reducedMotion();
     ref.current.scrollIntoView({ behavior: still ? 'instant' : 'smooth', block: 'start' });
   }, [ref, drawing]);
 }
@@ -53,4 +61,24 @@ export function useSteadyScroll(page, card, active) {
       setReserve(0);
     };
   }, [page, card, active]);
+}
+
+/** Marks the sticky `banner` with `data-covering` while the content of `page` slides under it. */
+export function useCovering(page, banner, active) {
+  useEffect(() => {
+    const card = banner.current;
+    if (!active || !card) return;
+    const update = () => {
+      const { top, bottom } = card.getBoundingClientRect();
+      const slid = top - page.current.getBoundingClientRect().top;
+      const left = card.parentElement.getBoundingClientRect().bottom - bottom;
+      card.toggleAttribute('data-covering', slid > 8 && left > 16);
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', update);
+      card.removeAttribute('data-covering');
+    };
+  }, [page, banner, active]);
 }
