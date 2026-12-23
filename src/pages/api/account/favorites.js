@@ -1,6 +1,6 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { getApiUser } from '../../../utils/auth/apiClient';
-import { isLibraryBackground, readFavorites } from '../../../utils/account/favorites';
+import { isLibraryBackground, knownFavorites } from '../../../utils/account/favorites';
 
 // POST { background, favorite: true | false }: keep a library background in the signed-in account, or drop it
 export default async function handler(req, res) {
@@ -25,7 +25,7 @@ export default async function handler(req, res) {
   // The user's own session: RLS limits both calls to their row
   const { data: profile, error: readError } = await supabase
     .from('profiles')
-    .select('preferences')
+    .select('favorites')
     .eq('id', user.id)
     .maybeSingle();
   if (readError || !profile) {
@@ -33,11 +33,11 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Could not save your favorites. Please try again.' });
   }
 
-  const others = readFavorites(profile.preferences).filter((src) => src !== background);
+  const others = knownFavorites(profile.favorites).filter((src) => src !== background);
   const favorites = favorite ? [background, ...others] : others;
   const { data: saved, error: writeError } = await supabase
     .from('profiles')
-    .update({ preferences: { ...profile.preferences, favorites } })
+    .update({ favorites })
     .eq('id', user.id)
     .select('id')
     .maybeSingle();

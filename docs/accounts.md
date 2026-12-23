@@ -66,13 +66,14 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 | `th_verified_at`      | timestamptz | server, after the ownership check                           |
 | `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink) |
 | `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                         |
+| `favorites`           | text[]      | the user (16 KB max)                                        |
 | `email_notifications` | boolean     | the user                                                    |
 | `created_at`          | timestamptz | default                                                     |
 | `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                           |
 
-`preferences.favorites` is the list of favorite backgrounds (`src/utils/account/favorites.js`). Users can write any JSON there, so read it with `readFavorites()`, and merge into `preferences` instead of replacing it.
+`favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
 
-RLS, owner only: a user can read their own row and update only `preferences` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
+RLS, owner only: a user can read their own row and update only `preferences`, `favorites` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
 
 `github_username` comes from the GitHub identity data, which users cannot edit (unlike `user_metadata`), so star-gated perks can trust it.
 
