@@ -1,5 +1,6 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { getApiUser } from '../../../utils/auth/apiClient';
+import { deleteLatestBanners } from '../../../utils/account/latestBannerImage';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
 
 // POST { confirm: 'delete' }: delete the signed-in account for good. The database removes its `profiles` row and
@@ -20,6 +21,14 @@ export default async function handler(req, res) {
   const { supabase, user } = await getApiUser(req, res);
   if (!user) return res.status(401).json({ error: 'Your session has ended. Sign in again.' });
   if (!serviceClient) return res.status(503).json({ error: 'Accounts are not available' });
+
+  // First: once the account is gone, nothing leads to its image anymore
+  try {
+    await deleteLatestBanners(user.id);
+  } catch (error) {
+    console.error('[Account] Banner image deletion failed:', error.message);
+    return res.status(500).json({ error: 'Could not delete the account. Please try again.' });
+  }
 
   const { error } = await serviceClient.auth.admin.deleteUser(user.id);
   if (error) {

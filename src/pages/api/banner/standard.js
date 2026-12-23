@@ -5,6 +5,7 @@ import { validateContentLength } from '../../../banner/api/validators';
 import { createTimingTracker, handleBannerError } from '../../../banner/api/shared';
 import { drawStandardBanner } from '../../../banner/api/standardBanner';
 import { enforceRateLimit } from '../../../utils/rateLimit';
+import { keepLatestBanner } from '../../../utils/account/latestBannerImage';
 import { getRequestUserIdWithoutRefresh } from '../../../utils/auth/requestUserId';
 
 export const config = {
@@ -79,7 +80,14 @@ export default async function handler(req, res) {
     // The signed-in user (if any) is looked up there too, so auth never delays the banner
     waitUntil(
       getRequestUserIdWithoutRefresh(req)
-        .then((userId) => SupabaseUtils.updateBannerCounter({ ...thb_data, userId }))
+        .then((userId) =>
+          Promise.all([
+            SupabaseUtils.updateBannerCounter({ ...thb_data, userId }),
+            keepLatestBanner({ userId, thUserId: profileData.id, imageUrl }).catch((error) => {
+              console.error('[Account] Latest banner not kept:', error.message);
+            }),
+          ])
+        )
         .catch((error) => {
           console.error('Error updating banner counter:', error.message);
         })

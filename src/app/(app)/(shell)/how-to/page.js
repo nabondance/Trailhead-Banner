@@ -235,7 +235,8 @@ export default function HowToPage() {
                 <strong>Save this setup</strong> below it.
               </li>
               <li>
-                <a href='/account/banner'>My banner</a> shows your saved setup, and lets you clear it.
+                <a href='/account/banner'>My banner</a> keeps your latest banner, to download again or update with
+                today&apos;s stats, and your saved setup.
               </li>
               <li>
                 <a href='/account'>Your space</a> shows your latest banner, what is new on your Trailhead since then,
