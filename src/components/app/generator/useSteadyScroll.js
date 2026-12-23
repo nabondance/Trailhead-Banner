@@ -63,7 +63,10 @@ export function useSteadyScroll(page, card, active) {
   }, [page, card, active]);
 }
 
-/** Marks the sticky `banner` with `data-covering` while the content of `page` slides under it. */
+/**
+ * Marks the sticky `banner` with `data-stuck` once the content of `page` slides under it, and `data-covering` while some
+ * of that content is still to come below it.
+ */
 export function useCovering(page, banner, active) {
   useEffect(() => {
     const card = banner.current;
@@ -72,12 +75,14 @@ export function useCovering(page, banner, active) {
       const { top, bottom } = card.getBoundingClientRect();
       const slid = top - page.current.getBoundingClientRect().top;
       const left = card.parentElement.getBoundingClientRect().bottom - bottom;
+      card.toggleAttribute('data-stuck', slid > 8);
       card.toggleAttribute('data-covering', slid > 8 && left > 16);
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
     return () => {
       window.removeEventListener('scroll', update);
+      card.removeAttribute('data-stuck');
       card.removeAttribute('data-covering');
     };
   }, [page, banner, active]);

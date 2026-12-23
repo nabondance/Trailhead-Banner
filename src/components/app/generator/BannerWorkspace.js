@@ -202,7 +202,11 @@ export default function BannerWorkspace({
             >
               {banner.src ? <Picture {...banner} size={size} title={title} /> : banner.placeholder}
               {buttons('mt-4 max-sm:hidden')}
-              {/* Blurs the options as they slide under the banner */}
+              {/* The options as they slide under the banner: blurred below it, faded out between it and the header */}
+              <div
+                aria-hidden='true'
+                className='pointer-events-none absolute -inset-x-px bottom-[calc(100%+1px)] h-5 bg-background/85 opacity-0 backdrop-blur-sm group-data-stuck/banner:opacity-100 max-sm:hidden'
+              />
               <div
                 aria-hidden='true'
                 className='pointer-events-none absolute inset-x-0 top-full h-8 bg-linear-to-b from-card/70 to-transparent mask-b-from-30% opacity-0 backdrop-blur-[3px] transition-opacity group-data-covering/banner:opacity-100 motion-reduce:transition-none'
