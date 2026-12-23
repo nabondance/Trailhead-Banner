@@ -118,7 +118,7 @@ When a signed-in user generates a banner of the claimed profile (or has not clai
 
 The Blob store is public, so the file name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/latest-banner`, which checks the session.
 
-"Update stats" makes the same banner again with today's Trailhead data, from the options in `banners.thb_options`. It goes through `/api/banner/standard`, so it counts as a generation and becomes the latest banner. A banner made with an uploaded image can't be updated: that image is not kept on its own.
+"Regenerate banner" makes the same banner again with today's Trailhead data, from the options in `banners.thb_options`. It goes through `/api/banner/standard`, so it counts as a generation and becomes the latest banner. A banner made with an uploaded image can't be regenerated: that image is not kept on its own.
 
 Deleting the account in the settings deletes its images first. A user deleted from the Supabase dashboard leaves theirs until it expires.
 

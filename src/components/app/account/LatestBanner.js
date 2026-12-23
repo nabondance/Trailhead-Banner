@@ -79,8 +79,8 @@ export default function LatestBanner({ username, src, made, request }) {
         <Banner src={shown} onError={() => setBroken(true)} />
       ) : (
         <p className='mb-4 text-sm text-muted-foreground'>
-          The image of this banner is no longer kept.{' '}
-          {request ? 'Update it to see it again.' : 'Make a new one to see it here.'}
+          There is no image for this banner.{' '}
+          {request ? 'Regenerate it to see it here.' : 'Make a new one to see it here.'}
         </p>
       )}
       <div className='flex flex-wrap gap-3 max-sm:gap-2'>
@@ -94,7 +94,7 @@ export default function LatestBanner({ username, src, made, request }) {
             className='h-11 px-4 max-sm:flex-1'
           >
             {updating ? <Spinner aria-hidden='true' role={undefined} aria-label={undefined} /> : <RefreshCw />}
-            {updating ? 'Updating…' : 'Update stats'}
+            {updating ? 'Regenerating…' : 'Regenerate banner'}
           </Button>
         )}
         <Button
