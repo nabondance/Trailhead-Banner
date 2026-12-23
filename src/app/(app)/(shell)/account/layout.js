@@ -2,7 +2,7 @@ import { LogOut } from 'lucide-react';
 import { Avatar, SignOutForm } from '@/components/app/AccountMenu';
 import { PhoneNav, SidebarNav } from '@/components/app/account/AccountNav';
 import { displayUser, getCurrentUser } from '@/utils/auth/currentUser';
-import { getProfile } from '@/utils/account/accountData';
+import { getProfile } from '@/utils/account/profile';
 
 export default async function AccountLayout({ children }) {
   const user = await getCurrentUser();

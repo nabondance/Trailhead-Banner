@@ -3,7 +3,7 @@ import FavoriteBackgrounds from '@/components/app/account/FavoriteBackgrounds';
 import Panel from '@/components/app/account/Panel';
 import banners from '@/data/banners.json';
 import { requireUser } from '@/utils/auth/currentUser';
-import { getFavorites } from '@/utils/account/favoritesData';
+import { getProfile } from '@/utils/account/profile';
 
 const title = 'Favorite backgrounds | Trailhead Banner';
 const description = 'The banner backgrounds you kept in your Trailhead Banner account.';
@@ -26,8 +26,8 @@ export const metadata = {
 };
 
 export default async function FavoritesPage() {
-  await requireUser('/account/favorites');
-  const favorites = await getFavorites();
+  const user = await requireUser('/account/favorites');
+  const favorites = (await getProfile(user.id))?.favorites;
   return (
     <>
       <AccountHeader title='Favorites' />

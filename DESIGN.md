@@ -67,7 +67,8 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Ordered lists** (counters, stamp categories): sortable rows with a grip handle (dnd-kit, mouse, touch and keyboard), position number, remove button; unused items as "+" chips below
 - **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line that says how many will be left out; a pasted list splits into tags. Past the limit of checks per minute, the rest is checked when the banner is generated
 - **Loading**: a placeholder the size of the banner, with one status line centered inside it ("Reading your Trailhead profile…", "Drawing your banner…"); the company page shows real progress ("5 of 8"). When the banner is ready the line fades out and the reveal effect plays in the same box. No fake checklists
-- **Result**: the banner full width, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Once setups can be saved: one quiet line "Sign in to keep this setup"
+- **Result**: the banner full width, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Then one quiet line: "Sign in to keep this setup", or "Save this setup" when signed in and it differs from the saved one
+- **Live preview** (home): once a banner exists, changing an option redraws it in place, without the reveal. A small "Preview" tag sits on the image, and "Generate banner" replaces Download and Copy until the next Generate. Nothing shows before the first Generate
 - **Warnings and errors**: warnings closed by default as one summary line, details on click. A failed generation is a red card with "Report an issue on GitHub"; certification maintenance is a blue info card
 
 ### Shared
@@ -132,7 +133,7 @@ A 4:1 banner is about 90px high on a phone, too small to judge. Tapping it opens
 
 ### Pages
 
-- **Account**: no profile card, "New banner" button or "Coming to your space" block; "Refresh with my setup" is the one blue button. Sign out sits at the top of Settings, next to the name and email, and in the menu
+- **Account**: no profile card, "New banner" button or "Coming to your space" block; "Download" on the latest banner is the one blue button. Sign out sits at the top of Settings, next to the name and email, and in the menu
 - **Gallery**: examples in one column. Backgrounds in two columns with the name and the heart; "Use" and the credit are in the full-screen view
 - **Rewind result**: the globe follows the screen height, so it fits with Share, Video and Link on the first screen. The globe must let the page scroll (`touch-action: pan-y`)
 - **Releases**: the year pill starts at the page edge, never cut

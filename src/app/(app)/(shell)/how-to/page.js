@@ -230,7 +230,13 @@ export default function HowToPage() {
             </ol>
             <p>Then:</p>
             <ul>
-              <li>Your username and your setup are filled in on the generator.</li>
+              <li>
+                Your username and your setup are filled in on the generator. To save a setup, make a banner and click{' '}
+                <strong>Save this setup</strong> below it.
+              </li>
+              <li>
+                <a href='/account/banner'>My banner</a> shows your saved setup, and lets you clear it.
+              </li>
               <li>
                 <a href='/account'>Your space</a> shows your latest banner, what is new on your Trailhead since then,
                 and the banners you made.

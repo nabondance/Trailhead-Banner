@@ -1,15 +1,15 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Check, CircleAlert, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BANNER_SIZES } from '@/banner/bannerSizes';
-import { DEFAULT_PROCEDURAL_STYLE } from '@/banner/procedural/styles';
 import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
-import banners from '@/data/banners.json';
-import COUNTERS from '@/data/counters.json';
+import { saveSetup, takeStashedSetup } from '@/components/app/savedSetup';
 import STAMP_CATEGORIES from '@/data/stampCategories.json';
 import { NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
+import { DEFAULT_SETUP, formToSetup, MAX_COUNTERS, setupToForm, STANDARD_COUNTERS } from '@/utils/bannerSetup';
 import { validateImageUrl } from '@/utils/imageValidation';
 import {
   extractUsernameFromUrl,
@@ -33,47 +33,13 @@ import {
   useScrollOnPhone,
 } from './feedback';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
+import KeepSetup from './KeepSetup';
 import useLivePreview from './useLivePreview';
 import useOptions from './useOptions';
 
 const SIZE = BANNER_SIZES.standard;
-// Counters without allowedIn are standard-only (stamp variants); company-only ones are excluded
-const STANDARD_COUNTERS = COUNTERS.filter((c) => !c.allowedIn || c.allowedIn.includes('standard'));
-const MAX_COUNTERS = 5;
-
-const DEFAULTS = {
-  backgroundKind: 'library',
-  backgroundLibraryUrl: banners[5].src,
-  backgroundImageUrl: '',
-  customBackgroundImageUrl: '',
-  backgroundColor: '#5badd6',
-  proceduralStyle: DEFAULT_PROCEDURAL_STYLE,
-  crop: NO_CROP,
-  selectedCounters: STANDARD_COUNTERS.filter((c) => c.defaultSelected),
-  textColor: '#000000',
-  badgeLabelColor: '#555555',
-  badgeMessageColor: '#1F80C0',
-  displayRankLogo: true,
-  displayAgentblazerRank: true,
-  agentblazerRankDisplay: 'current',
-  displaySfdxHardisBadge: true,
-  displaySuperbadges: true,
-  displayLastXSuperbadges: false,
-  lastXSuperbadges: '',
-  superbadgeAlignment: 'left',
-  displayStamps: false,
-  selectedStampCategories: STAMP_CATEGORIES.filter((c) => c.defaultSelected),
-  maxStampsToDisplay: '',
-  displaySalesforceCertifications: true,
-  displayAccreditedProfessionalCertifications: true,
-  includeExpiredCertifications: false,
-  includeRetiredCertifications: false,
-  displayLastXCertifications: false,
-  lastXCertifications: '',
-  certificationSort: 'date',
-  certificationSortOrder: 'descendant',
-  certificationAlignment: 'center',
-};
+const toForm = (setup) => ({ ...setupToForm(setup), backgroundImageUrl: '', crop: NO_CROP });
+const DEFAULTS = toForm(DEFAULT_SETUP);
 
 const SORTS = [
   { value: 'date', label: 'Date' },
@@ -247,17 +213,22 @@ async function requestBanner(options) {
   return data;
 }
 
-export default function BannerGenerator({ count }) {
-  const [username, setUsername] = useState('');
+/** `start` says how the form opens (see getGeneratorStart). */
+export default function BannerGenerator({ count, start }) {
+  const router = useRouter();
+  const [username, setUsername] = useState(start.username);
   const [check, setCheck] = useState(null);
-  const [options, set] = useOptions(DEFAULTS);
-  const [customizing, setCustomizing] = useState(false);
+  const [options, set] = useOptions(() => toForm(start.setup));
+  const [savedSetup, setSavedSetup] = useState(start.savedSetup);
+  const [justSaved, setJustSaved] = useState(false);
+  const [backFromSignIn, setBackFromSignIn] = useState(false);
+  const [customizing, setCustomizing] = useState(start.customizing);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'checking' | 'drawing'
   const [result, setResult] = useState(null);
   const [failure, setFailure] = useState(null);
   const [generated, setGenerated] = useState(0);
   const field = useRef(null);
-  const latest = useRef('');
+  const latest = useRef(start.username);
   const outcome = useRef(null);
   useScrollOnPhone(outcome, phase === 'drawing');
   const preview = useLivePreview({
@@ -266,6 +237,31 @@ export default function BannerGenerator({ count }) {
     toRequest: standardRequest,
     size: SIZE,
   });
+
+  const onSaved = useCallback(
+    (setup) => {
+      setSavedSetup(setup);
+      setJustSaved(true);
+      // The pages already loaded in this tab still hold the previous setup
+      router.refresh();
+    },
+    [router]
+  );
+
+  useEffect(() => {
+    if (!start.signedIn) return;
+    const stashed = takeStashedSetup();
+    if (!stashed) return;
+    set(toForm(stashed.setup));
+    if (!start.username) {
+      latest.current = stashed.username;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- in sessionStorage, which the server render can't read
+      setUsername(stashed.username);
+    }
+    setBackFromSignIn(true);
+    // They signed in to keep it. A setup saved earlier is only replaced when they ask
+    if (start.savedSetup === null) saveSetup(stashed.setup).then((problem) => !problem && onSaved(stashed.setup));
+  }, [start, set, onSaved]);
 
   const updateUsername = (input) => {
     const cleaned = extractUsernameFromUrl(input.toLowerCase());
@@ -332,6 +328,18 @@ export default function BannerGenerator({ count }) {
       setPhase('idle');
     }
   };
+
+  const keepSetup = (
+    <KeepSetup
+      signedIn={start.signedIn}
+      saved={savedSetup}
+      justSaved={justSaved}
+      current={formToSetup(options)}
+      username={username}
+      uploaded={options.backgroundKind === 'upload'}
+      onSaved={onSaved}
+    />
+  );
 
   const busy = phase !== 'idle';
   const [border, icon] = FIELD[check?.state] ?? [];
@@ -423,6 +431,7 @@ export default function BannerGenerator({ count }) {
         {phase === 'drawing' ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
       </p>
       <div ref={outcome} className='scroll-mt-20'>
+        {backFromSignIn && !result && !busy && <div className='mt-4 flex justify-center'>{keepSetup}</div>}
         {phase === 'drawing' && <BannerPlaceholder size={SIZE} line={<TimedLines lines={LOADING_LINES} />} />}
         {failure && <GenerationError {...failure} />}
         {result && (
@@ -443,6 +452,7 @@ export default function BannerGenerator({ count }) {
               </>
             }
           >
+            {keepSetup}
             {result.warnings.length > 0 && (
               <Disclosure
                 tone='warning'

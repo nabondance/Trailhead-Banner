@@ -5,7 +5,7 @@ import Gallery from '@/components/app/Gallery';
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
 import backgrounds from '@/data/banners.json';
 import { examples } from '@/data/examples.json';
-import { getFavorites } from '@/utils/account/favoritesData';
+import { getCurrentProfile } from '@/utils/account/profile';
 import { getCurrentUser } from '@/utils/auth/currentUser';
 import { breadcrumbJsonLd } from '@/utils/seoUtils';
 
@@ -53,7 +53,7 @@ export default async function GalleryPage() {
           backgrounds={backgrounds}
           proceduralStyles={PROCEDURAL_STYLES}
           signedIn={signedIn}
-          savedFavorites={await getFavorites()}
+          savedFavorites={(await getCurrentProfile())?.favorites}
         />
       </main>
     </>

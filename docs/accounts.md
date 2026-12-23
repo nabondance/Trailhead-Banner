@@ -47,8 +47,10 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                 |
 | `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles` row; its `banners` rows stay, with `user_id` set to null. Clears the session cookies. Rate limit `account` |
 | `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                   |
+| `POST /api/account/setup`                       | Keeps a banner setup in place of the previous one (JSON `{ setup }`), `null` clears it. Returns the setup as saved. Rate limit `account`                                                                                       |
+| `GET /api/account/latest-banner`                | Draws the last banner of the claimed profile again, with today's Trailhead data (`{ imageUrl }`): `404` when there is none. Not logged as a generation. Rate limit `preview`                                                   |
 
-The account pages (`/account`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
+The account pages (`/account`, `/account/banner`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
 
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
 
@@ -73,6 +75,8 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 
 `favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
 
+`preferences.setup` is the saved banner setup: plain options with the field names of `/api/banner/standard`, never an uploaded image. Users can write any JSON there, so read it through `readSetup()` (`src/utils/bannerSetup.js`): an option that is missing, unknown or no longer offered takes its default. `getProfile()` (`src/utils/account/profile.js`) reads the whole row once per request, already cleaned.
+
 RLS, owner only: a user can read their own row and update only `preferences`, `favorites` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
 
 `github_username` comes from the GitHub identity data, which users cannot edit (unlike `user_metadata`), so star-gated perks can trust it.
@@ -86,6 +90,18 @@ Usernames are never updated automatically: the Trailhead API only looks profiles
 Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) is the THB account that generated the banner: filled by `/api/banner/standard` when the request carries a valid, unexpired session, null otherwise.
 
 The account overview reads this table with the service role (`src/utils/account/accountData.js`), always filtered on the session's user ID: the total, the days with banners, and the last banner of the claimed profile. Only banners made while signed in are counted. "New since your last banner" lists the certifications dated on or after that banner's day that it did not show; banners of other profiles (a colleague's) are ignored.
+
+## Generator when signed in
+
+`getGeneratorStart()` (`src/utils/generatorStart.js`) decides how the home page opens: the claimed username and the saved setup, then what the link asks for (`?bg=`, `?procedural=`, `?preset=` from the gallery, `?edit=latest` from the account; unknown values are ignored). A background replaces only the background of the saved setup.
+
+After the page is sent, `warmBannerData()` puts the Trailhead data of that username in the Redis cache, so the first banner is faster. It runs on each visit rather than at sign-in: a session lasts for weeks, the cache 15 to 30 minutes.
+
+A visitor who follows "Sign in to keep this setup" leaves with the setup in `sessionStorage`. Back on the generator, it fills the form and is saved if the account has no setup yet.
+
+## Latest banner
+
+Banner images are not stored, only their options (`banners.thb_options`). `/api/account/latest-banner` draws the image again from them. One made with an uploaded image can't be redrawn: the account says so instead.
 
 ## Profile photo
 

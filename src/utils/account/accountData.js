@@ -1,25 +1,9 @@
 import { cache } from 'react';
 import { fetchUserData } from '@/banner/api/shared';
 import { QUERY_MAP } from '@/banner/api/queryBuilder';
-import { createSupabaseServerClient } from '@/utils/auth/serverClient';
 import { getHighestAgentblazerRankPerYear } from '@/utils/dataUtils';
 import { SERVER_ENV } from '@/utils/envUtils';
 import { supabase as serviceClient } from '@/utils/supabaseUtils';
-
-/** The claimed Trailhead username and ID, read as the signed-in user (RLS). Null when it can't be read. */
-export const getProfile = cache(async (userId) => {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('trailhead_username, th_user_id')
-    .eq('id', userId)
-    .maybeSingle();
-  if (error) {
-    console.error('[Account] Profile read failed:', error.message);
-    return null;
-  }
-  return { username: data?.trailhead_username ?? null, thUserId: data?.th_user_id ?? null };
-});
 
 /**
  * Banners made while signed in: how many, and when (the latest 1,000, newest first).
@@ -43,11 +27,11 @@ export async function getBannerHistory(userId) {
 }
 
 // People also make banners for colleagues: only a banner of the claimed profile says what is new on it
-async function getLastOwnBanner(userId, thUserId) {
+export const getLastOwnBanner = cache(async (userId, thUserId) => {
   if (!serviceClient || !thUserId) return null;
   const { data, error } = await serviceClient
     .from('banners')
-    .select('created_at, th_certif')
+    .select('created_at, th_certif, thb_options')
     .eq('user_id', userId)
     .eq('th_user_id', thUserId)
     .eq('source_env', SERVER_ENV)
@@ -56,7 +40,7 @@ async function getLastOwnBanner(userId, thUserId) {
     .maybeSingle();
   if (error) console.error('[Account] Last banner failed:', error.message);
   return data ?? null;
-}
+});
 
 /** Certifications earned since a banner was made. Trailhead dates have no time, so its own day counts too. */
 export function certificationsSince(certifications, banner) {

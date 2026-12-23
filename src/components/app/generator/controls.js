@@ -202,7 +202,7 @@ export function ItemPicker({ selected, onChange, config, max, plural }) {
   };
   return (
     <div className='space-y-3'>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id={useId()} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={selected.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           <ol className='space-y-1.5'>
             {selected.map((c, i) => (
