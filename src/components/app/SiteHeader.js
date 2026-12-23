@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import { getProfile } from '@/utils/account/profile';
 import { displayUser, getCurrentUser } from '@/utils/auth/currentUser';
 import GeneratorsMenu from './GeneratorsMenu';
 import { DesktopActions, PhoneActions } from './HeaderActions';
@@ -8,7 +9,15 @@ const navLink = 'text-foreground decoration-brand decoration-2 underline-offset-
 
 // Rendered on the server with the session, so the account slot is right on first paint
 export default async function SiteHeader() {
-  const user = displayUser(await getCurrentUser());
+  const account = await getCurrentUser();
+  const user = account && {
+    ...displayUser(account),
+    // Not awaited: the page doesn't wait for a line of the closed menu
+    username: getProfile(account.id).then(
+      (profile) => profile?.username ?? null,
+      () => null
+    ),
+  };
   return (
     <header className='sticky top-0 z-40 border-b bg-background/85 font-brand backdrop-blur'>
       <div className='mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 max-sm:gap-2'>
