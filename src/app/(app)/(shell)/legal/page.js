@@ -55,7 +55,7 @@ const SUMMARY = [
   ['No ads, no tracking', 'Your data is not sold or shared with advertisers.'],
   [
     'An account is optional',
-    'It remembers your username, your setup and your favorites. You can delete it yourself in Settings.',
+    'It remembers your username, your setup, your favorites and your latest banner. You can delete it yourself in Settings.',
   ],
   [
     'Deletion on request',
@@ -153,8 +153,8 @@ export default function LegalPage() {
         <h3 id='collect'>1. What Data We Collect</h3>
         <p>
           When you make a banner or a Rewind, we store the <strong>publicly-available Trailhead profile data</strong> it
-          uses (profile details, badges and certifications) and the options you chose. We do not store the banner image,
-          nor an image you upload.
+          uses (profile details, badges and certifications) and the options you chose. We only keep the banner image if
+          you are signed in, and never an image you upload on its own.
         </p>
         <p>For a company banner, we store the team&apos;s totals and the usernames that could not be read.</p>
         <p>
@@ -167,12 +167,14 @@ export default function LegalPage() {
         <ul>
           <li>your basic Google or GitHub profile (email, name, photo, account ID and GitHub username);</li>
           <li>your Trailhead username, your saved setup and your favorite backgrounds;</li>
+          <li>the image of your latest banner, for 90 days or until you make a new one;</li>
           <li>which banners you made while signed in.</li>
         </ul>
         <p>We never see your password.</p>
         <p>
-          You can delete your account at any time in <a href='/account/settings'>Settings</a>. The statistics of your
-          banners stay, with the Trailhead username, but are no longer linked to an account.
+          You can delete your account at any time in <a href='/account/settings'>Settings</a>, with everything listed
+          above. The statistics of your banners stay, with the Trailhead username, but are no longer linked to an
+          account.
         </p>
 
         <h3 id='cookies'>3. Cookies & Statistics</h3>

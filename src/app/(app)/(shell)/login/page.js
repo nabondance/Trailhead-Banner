@@ -54,7 +54,7 @@ export default async function LoginPage({ searchParams }) {
           )}
           <SignInButtons next={next} />
           <p className='mt-6 border-t pt-5 text-xs text-muted-foreground'>
-            No password to remember. We only keep your name, email and avatar from the provider.
+            No password to remember. We only keep your basic profile (name, email, avatar) from the provider.
             <br />
             By continuing you agree to the{' '}
             <a href='/legal' className='text-foreground underline decoration-primary underline-offset-4'>
