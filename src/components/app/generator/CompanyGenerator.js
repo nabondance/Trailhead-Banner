@@ -20,13 +20,14 @@ import {
 } from '@/utils/companyBannerClient';
 import { validateImageFile } from '@/utils/imageValidation';
 import BackgroundTab from './BackgroundTab';
-import BannerResult from './BannerResult';
+import BannerWorkspace from './BannerWorkspace';
 import CountLine from './CountLine';
-import Customize from './Customize';
+import CustomizeToggle from './CustomizeToggle';
 import { ItemPicker, LINK, Seg, SwitchRow, UploadZone } from './controls';
-import { BannerPlaceholder, BusyLabel, Disclosure, GenerationError, useScrollOnPhone } from './feedback';
+import { BannerPlaceholder, Disclosure, GenerationError } from './feedback';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
 import TeamInput from './TeamInput';
+import { sameOptions } from './useLivePreview';
 import useOptions from './useOptions';
 import useTeam from './useTeam';
 
@@ -112,9 +113,10 @@ function LogoTab({ options, set }) {
       />
       {options.companyLogoKind === 'upload' && (
         <UploadZone
-          title={options.companyLogoUrl ? 'Choose another logo' : 'Choose your company logo'}
+          title='Choose your company logo'
           hint='A PNG or SVG with a transparent background works best'
-          fileName={options.companyLogoUrl && fileName}
+          chosen={Boolean(options.companyLogoUrl)}
+          fileName={fileName}
           onFile={read}
         />
       )}
@@ -285,16 +287,21 @@ export default function CompanyGenerator({ count }) {
   const { team, add, remove, settle } = useTeam();
   const [draft, setDraft] = useState('');
   const [options, set] = useOptions(DEFAULTS);
-  const [customizing, setCustomizing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [progress, setProgress] = useState(null); // { phase: 'fetch' | 'retry' | 'render', done, total }
   const [listError, setListError] = useState('');
   const [result, setResult] = useState(null);
   const [failure, setFailure] = useState(null); // { error, options, failedUsers }
   const [csvError, setCsvError] = useState('');
   const [generated, setGenerated] = useState(0);
-  const outcome = useRef(null);
+  const form = useRef(null);
   const busy = progress !== null;
-  useScrollOnPhone(outcome, busy);
+  // The banner on screen is still the one of this team and these options
+  const upToDate =
+    result !== null &&
+    draft.trim() === '' &&
+    result.team === team.map((m) => m.username).join() &&
+    sameOptions(options, result.options);
 
   const generate = async (usernames) => {
     let request;
@@ -345,21 +352,20 @@ export default function CompanyGenerator({ count }) {
       });
       return;
     }
-    setResult(data);
+    setResult({ ...data, team: usernames.join(), options });
     setGenerated((n) => n + 1);
   };
 
-  const submit = async (event) => {
-    event.preventDefault();
+  const start = async () => {
     if (busy) return;
     const usernames = add(parseUsernames(draft));
     setDraft('');
-    setResult(null);
     setFailure(null);
     setCsvError('');
     setListError('');
     if (usernames.length === 0) {
       setListError('Add at least one teammate.');
+      form.current.querySelector('textarea').focus();
       return;
     }
     if (usernames.length > MAX_COMPANY_USERS) {
@@ -367,7 +373,7 @@ export default function CompanyGenerator({ count }) {
       return;
     }
 
-    setCustomizing(false);
+    setOpen(false);
     setProgress({ phase: 'fetch', done: 0, total: usernames.length });
     try {
       await generate(usernames);
@@ -396,6 +402,9 @@ export default function CompanyGenerator({ count }) {
       ? "Drawing your team's banner…"
       : `${progress?.phase === 'retry' ? 'Trailhead is busy, trying again…' : 'Fetching your teammates…'} ${progress?.done} of ${progress?.total}`;
 
+  // The workspace is there, with its own Generate button when it has a banner
+  const started = busy || Boolean(result || failure);
+
   return (
     <>
       <CountLine
@@ -405,7 +414,15 @@ export default function CompanyGenerator({ count }) {
         refresh={generated}
         className='mt-6 justify-center'
       />
-      <form id='company-form' onSubmit={submit} noValidate className='mx-auto mt-3 max-w-xl space-y-3'>
+      <form
+        ref={form}
+        onSubmit={(event) => {
+          event.preventDefault();
+          start();
+        }}
+        noValidate
+        className='mx-auto mt-3 max-w-xl space-y-3'
+      >
         <TeamInput
           team={team}
           draft={draft}
@@ -419,103 +436,115 @@ export default function CompanyGenerator({ count }) {
         <p role='alert' className='text-sm text-destructive empty:hidden'>
           {listError}
         </p>
-        <Button
-          type='submit'
-          size='lg'
-          // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
-          onMouseDown={(e) => e.preventDefault()}
-          aria-disabled={busy}
-          className='h-11 w-full px-8 text-base font-semibold aria-disabled:cursor-default sm:w-auto'
-        >
-          <BusyLabel busy={busy}>Generate banner</BusyLabel>
-        </Button>
-      </form>
-
-      <Customize
-        open={customizing}
-        onOpenChange={setCustomizing}
-        tabs={TABS}
-        bodyProps={{ options, set }}
-        onReset={() => set(DEFAULTS)}
-        action={
-          <Button type='submit' form='company-form' size='lg' className='h-11 px-5 text-base font-semibold sm:hidden'>
+        {!result && !busy && (
+          <Button
+            type='submit'
+            size='lg'
+            // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
+            onMouseDown={(e) => e.preventDefault()}
+            className='h-11 w-full px-8 text-base font-semibold sm:w-auto'
+          >
             Generate banner
           </Button>
-        }
-      />
+        )}
+      </form>
+
+      {!started && <CustomizeToggle open={open} onOpenChange={setOpen} />}
 
       <p role='status' className='sr-only'>
         {busy ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
       </p>
-      <div ref={outcome} className='scroll-mt-20'>
-        {busy && (
-          <BannerPlaceholder
+      <div className='mt-4'>
+        {(open || started) && (
+          <BannerWorkspace
+            banner={
+              (busy || result) && {
+                src: busy ? null : result.imageUrl,
+                generated: !busy && upToDate,
+                tag: upToDate ? '' : 'Before your changes',
+                placeholder: busy && (
+                  <BannerPlaceholder
+                    size={SIZE}
+                    line={line}
+                    progress={progress.phase === 'render' ? 1 : progress.done / progress.total}
+                  />
+                ),
+              }
+            }
             size={SIZE}
-            line={line}
-            progress={progress.phase === 'render' ? 1 : progress.done / progress.total}
-          />
-        )}
-        {failure && (
-          <GenerationError error={failure.error} options={failure.options}>
-            {failure.failedUsers?.length > 0 && <LeftOut users={failure.failedUsers} />}
-          </GenerationError>
-        )}
-        {result && (
-          <BannerResult
-            src={result.imageUrl}
-            size={SIZE}
-            fileName={`company-banner-${result.teamHash}.png`}
             title="Your team's LinkedIn banner"
-            steps={<LinkedInCompanySteps />}
+            fileName={`company-banner-${result?.teamHash}.png`}
+            busy={busy}
+            drawing={busy}
+            onGenerate={start}
+            steps={result && <LinkedInCompanySteps />}
             actions={
-              result.csvData && (
+              result?.csvData && (
                 <Button variant='outline' size='lg' onClick={exportCsv} className='h-11 px-4'>
                   <FileSpreadsheet /> Team data (CSV)
                 </Button>
               )
             }
+            tabs={TABS}
+            bodyProps={{ options, set }}
+            onReset={() => set(DEFAULTS)}
+            open={open}
+            onOpenChange={setOpen}
+            foldable={started}
+            notes={
+              result &&
+              !busy && (
+                <>
+                  {result.failedUsers?.length > 0 && (
+                    <Disclosure
+                      tone='warning'
+                      title={`${plural(result.failedUsers.length, 'teammate')} ${result.failedUsers.length > 1 ? 'are' : 'is'} not on the banner`}
+                    >
+                      <LeftOut users={result.failedUsers} />
+                    </Disclosure>
+                  )}
+                  {result.warnings?.length > 0 && (
+                    <Disclosure tone='warning' title={`Generated with ${plural(result.warnings.length, 'warning')}`}>
+                      <ul className='list-disc space-y-1 pl-5'>
+                        {result.warnings.map((warning, i) => (
+                          <li key={i}>{warning}</li>
+                        ))}
+                      </ul>
+                    </Disclosure>
+                  )}
+                  {result.maintenanceInfo && (
+                    <Disclosure tone='info' title={result.maintenanceInfo.header}>
+                      <ul className='space-y-3'>
+                        {result.maintenanceInfo.people.map(({ username, certs }) => (
+                          <li key={username}>
+                            <span className='font-medium text-foreground'>{username}</span>
+                            <ul>
+                              {certs.map(({ title, dueDate }) => (
+                                <li key={title}>
+                                  {title} by {dueDate}
+                                </li>
+                              ))}
+                            </ul>
+                          </li>
+                        ))}
+                      </ul>
+                    </Disclosure>
+                  )}
+                </>
+              )
+            }
           >
+            {failure && (
+              <GenerationError error={failure.error} options={failure.options}>
+                {failure.failedUsers?.length > 0 && <LeftOut users={failure.failedUsers} />}
+              </GenerationError>
+            )}
             {csvError && (
               <p role='alert' className='text-left text-sm text-destructive'>
                 {csvError}
               </p>
             )}
-            {result.failedUsers?.length > 0 && (
-              <Disclosure
-                tone='warning'
-                title={`${plural(result.failedUsers.length, 'teammate')} ${result.failedUsers.length > 1 ? 'are' : 'is'} not on the banner`}
-              >
-                <LeftOut users={result.failedUsers} />
-              </Disclosure>
-            )}
-            {result.warnings?.length > 0 && (
-              <Disclosure tone='warning' title={`Generated with ${plural(result.warnings.length, 'warning')}`}>
-                <ul className='list-disc space-y-1 pl-5'>
-                  {result.warnings.map((warning, i) => (
-                    <li key={i}>{warning}</li>
-                  ))}
-                </ul>
-              </Disclosure>
-            )}
-            {result.maintenanceInfo && (
-              <Disclosure tone='info' title={result.maintenanceInfo.header}>
-                <ul className='space-y-3'>
-                  {result.maintenanceInfo.people.map(({ username, certs }) => (
-                    <li key={username}>
-                      <span className='font-medium text-foreground'>{username}</span>
-                      <ul>
-                        {certs.map(({ title, dueDate }) => (
-                          <li key={title}>
-                            {title} by {dueDate}
-                          </li>
-                        ))}
-                      </ul>
-                    </li>
-                  ))}
-                </ul>
-              </Disclosure>
-            )}
-          </BannerResult>
+          </BannerWorkspace>
         )}
       </div>
     </>

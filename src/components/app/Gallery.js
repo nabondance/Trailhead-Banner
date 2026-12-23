@@ -7,7 +7,7 @@ import { ArrowDown, Heart, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import BackgroundCard, { FavoriteButton, FavoritesError, heartClass } from './BackgroundCard';
+import BackgroundCard, { FavoriteButton, FavoritesError, heartClass, UseButton, generatorLink } from './BackgroundCard';
 import BannerViewer from './BannerViewer';
 import useFavorites from './useFavorites';
 
@@ -101,7 +101,9 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                 src={`/assets/examples/${id}.webp`}
                 alt={`Example banner: ${description}`}
                 name={description}
+                use={generatorLink.example(id)}
                 sizes={EXAMPLE_SIZES}
+                preload={index === 0}
                 eager={index < EAGER_EXAMPLES}
                 onOpen={view}
               />
@@ -155,6 +157,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                   alt={alt}
                   name={alt}
                   credit={credit}
+                  use={generatorLink.background(src)}
                   sizes={BACKGROUND_SIZES}
                   heart={heartFor({ src, alt })}
                   onOpen={view}
@@ -177,6 +180,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                       src={`/assets/procedural/${id}.webp`}
                       alt={`${name} procedural background`}
                       name={name}
+                      use={generatorLink.procedural(id)}
                       sizes={PROCEDURAL_SIZES}
                       onOpen={view}
                     />
@@ -211,6 +215,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
         returnFocus={viewedImage}
       >
         {viewed?.credit && <span className='text-muted-foreground'>Credit: {viewed.credit}</span>}
+        {viewed && <UseButton href={viewed.use} name={viewed.name} />}
       </BannerViewer>
     </>
   );

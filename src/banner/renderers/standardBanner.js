@@ -29,6 +29,13 @@ const TOP_PART_RATIO = 1 / 4;
 const BOTTOM_PART_RATIO = 3 / 4;
 const RIGHT_PART_RATIO = 7 / 10;
 
+// Drawn at full size then scaled down: the drawing itself is fast, and every component keeps its exact layout
+function toPreview(canvas) {
+  const half = createCanvas(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2);
+  half.getContext('2d').drawImage(canvas, 0, 0, half.width, half.height);
+  return half.toBuffer('image/webp', 85);
+}
+
 /**
  * Generate standard banner
  * @param {Object} data - All data needed for banner generation
@@ -42,9 +49,11 @@ const RIGHT_PART_RATIO = 7 / 10;
  * @param {Object} data.communityData - Community Q&A stats from API
  * @param {Object} data.sfdxHardisBadgeBundle - Public badge metadata and preloaded banner image
  * @param {Object} options - Generation options
+ * @param {Object} [output]
+ * @param {boolean} [output.preview] - Half-size WebP instead of the full PNG
  * @returns {Promise<Object>} Banner result { bannerUrl, warnings, hash, timings }
  */
-async function generateStandardBanner(data, options = {}) {
+async function generateStandardBanner(data, options = {}, { preview = false } = {}) {
   const startTime = Date.now();
   const warnings = [];
   const timings = {};
@@ -62,7 +71,7 @@ async function generateStandardBanner(data, options = {}) {
 
   const [backgroundPrep, rankLogoPrep, agentblazerPrep, mvpRibbonPrep, watermarkPrep, stampsPrep, sfdxHardisPrep] =
     await Promise.all([
-      Background.prepareBackground(options, data),
+      Background.prepareBackground(options, data, { preview }),
       RankLogo.prepareRankLogo(data.rankData, options, CANVAS_HEIGHT),
       Agentblazer.prepareAgentblazer(data.agentblazerData, options),
       MvpRibbon.prepareMvpRibbon(data.mvpData),
@@ -222,8 +231,8 @@ async function generateStandardBanner(data, options = {}) {
 
   // Convert canvas to banner
   const encodeStart = Date.now();
-  const buffer = canvas.toBuffer('image/png');
-  const bannerUrl = `data:image/png;base64,${buffer.toString('base64')}`;
+  const buffer = preview ? toPreview(canvas) : canvas.toBuffer('image/png');
+  const bannerUrl = `data:image/${preview ? 'webp' : 'png'};base64,${buffer.toString('base64')}`;
   timings.canvas_encoding_ms = Date.now() - encodeStart;
 
   // Hash the image

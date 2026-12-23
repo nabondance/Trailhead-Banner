@@ -43,7 +43,7 @@ their Trailhead username and receive a downloadable PNG banner.
 ${usageLine}- Free and open-source (GitHub: nabondance/trailhead-banner)
 - Data fetched live from Salesforce Trailhead GraphQL API, with optional verified sfdx-hardis training badges from Cloudity
 - Banner generated server-side as a PNG, returned as base64
-- No account required; only public Trailhead profile data is used (stored for anonymous usage analytics, deletion on request)
+- No account required; only public Trailhead profile data is used (stored to count banners and improve the tool, deletion on request)
 - Not an official Salesforce product — an independent community project
 - Built with Next.js, deployed on Vercel
 - Author: nabondance (https://nabondance.me)
@@ -121,7 +121,7 @@ ${usageLine}- **Output format:** PNG, returned as base64 data URL
 - **Rendering:** Server-side canvas via @napi-rs/canvas
 - **Generation time:** ~300–800ms end-to-end
 - **Framework:** Next.js 16, deployed on Vercel
-- **No account required.** Only public Trailhead profile data is used; it is stored for anonymous usage analytics and can be deleted on request (contact@nabondance.me)
+- **No account required.** Only public Trailhead profile data is used; it is stored to count banners and improve the tool, and can be deleted on request (contact@nabondance.me)
 - **Open-source:** https://github.com/nabondance/trailhead-banner
 
 ## FAQ

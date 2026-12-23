@@ -26,3 +26,11 @@ export function loginErrorUrl(origin, next) {
   if (next !== '/') url.searchParams.set('next', next);
   return url;
 }
+
+/** Back to the settings after trying to connect a provider: `taken`, `cancelled` or `failed`. */
+export function linkResultUrl(origin, provider, result) {
+  const url = new URL('/account/settings', origin);
+  url.searchParams.set('link', result);
+  url.searchParams.set('provider', provider);
+  return url;
+}

@@ -13,7 +13,8 @@ async function requestDeletion() {
       body: JSON.stringify({ confirm: 'delete' }),
     });
     if (response.ok) return null;
-    return (await response.json()).error;
+    const { message, error } = await response.json();
+    return message ?? error;
   } catch {
     return "We couldn't confirm the deletion. Reload the page to check whether you still have an account.";
   }
@@ -49,8 +50,8 @@ export default function DeleteAccount() {
     return (
       <div className='flex flex-wrap items-center justify-between gap-3 text-sm'>
         <p className='text-muted-foreground'>
-          Removes your account, with the Trailhead username and the favorites saved in it. Banner statistics stay, no
-          longer linked to your account.
+          Removes your account, with the Trailhead username, the setup, the favorites and the banner saved in it. Banner
+          statistics stay, no longer linked to your account.
         </p>
         <Button variant='destructive' onClick={() => setOpen(true)} className='max-sm:h-11 max-sm:px-4'>
           <Trash2 /> Delete my account

@@ -101,7 +101,7 @@ export function GenerationError({ error, options, children }) {
 export function BannerPlaceholder({ size, line, progress }) {
   return (
     <div
-      className='relative mt-10 overflow-hidden rounded-md border'
+      className='relative overflow-hidden rounded-md border'
       style={{ aspectRatio: `${size.width} / ${size.height}` }}
     >
       <Skeleton className='size-full rounded-none motion-reduce:animate-none' />
@@ -119,16 +119,6 @@ export function BannerPlaceholder({ size, line, progress }) {
       )}
     </div>
   );
-}
-
-/** Brings the progress, then the banner, to the top of a phone's screen when `active` turns on. */
-export function useScrollOnPhone(ref, active) {
-  useEffect(() => {
-    if (!active || !window.matchMedia('(max-width: 639px)').matches) return;
-    document.activeElement?.blur();
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    ref.current?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
-  }, [ref, active]);
 }
 
 /** The words of a button stay in place under its busy state, so its width never changes. */

@@ -2,7 +2,12 @@
 
 import { useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
-import BackgroundCard, { FavoriteButton, FavoritesError } from '@/components/app/BackgroundCard';
+import BackgroundCard, {
+  FavoriteButton,
+  FavoritesError,
+  UseButton,
+  generatorLink,
+} from '@/components/app/BackgroundCard';
 import BannerViewer from '@/components/app/BannerViewer';
 import useFavorites from '@/components/app/useFavorites';
 
@@ -39,6 +44,7 @@ export default function FavoriteBackgrounds({ backgrounds }) {
             alt={alt}
             name={alt}
             credit={credit}
+            use={generatorLink.background(src)}
             sizes={SIZES}
             heart={<FavoriteButton name={alt} on={favorites.includes(src)} onChange={(on) => setFavorite(src, on)} />}
             onOpen={(item, image) => {
@@ -59,6 +65,7 @@ export default function FavoriteBackgrounds({ backgrounds }) {
         returnFocus={viewedImage}
       >
         {viewed?.credit && <span className='text-muted-foreground'>Credit: {viewed.credit}</span>}
+        {viewed && <UseButton href={viewed.use} name={viewed.name} />}
       </BannerViewer>
     </>
   );

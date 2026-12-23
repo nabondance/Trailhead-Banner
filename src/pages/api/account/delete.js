@@ -1,6 +1,9 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
-import { getApiUser } from '../../../utils/auth/apiClient';
+import { requireApiUser } from '../../../utils/auth/apiClient';
+import { deleteLatestBanners } from '../../../utils/account/latestBannerImage';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
+
+export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
 
 // POST { confirm: 'delete' }: delete the signed-in account for good. The database removes its `profiles` row and
 // detaches its `banners` rows (see docs/accounts.md)
@@ -17,15 +20,28 @@ export default async function handler(req, res) {
   if (!(await enforceRateLimit(req, res, 'account'))) return;
 
   res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await getApiUser(req, res);
-  if (!user) return res.status(401).json({ error: 'Your session has ended. Sign in again.' });
+  const { supabase, user } = await requireApiUser(req, res);
+  if (!user) return;
   if (!serviceClient) return res.status(503).json({ error: 'Accounts are not available' });
+
+  // First: once the account is gone, nothing leads to its image anymore
+  try {
+    await deleteLatestBanners(user.id);
+  } catch (error) {
+    console.error('[Account] Banner image deletion failed:', error.message);
+    return res.status(500).json({ error: 'Could not delete the account. Please try again.' });
+  }
 
   const { error } = await serviceClient.auth.admin.deleteUser(user.id);
   if (error) {
     console.error('[Account] Deletion failed:', error.message);
     return res.status(500).json({ error: 'Could not delete the account. Please try again.' });
   }
+
+  // A banner that was being made meanwhile (see keepLatestBanner)
+  await deleteLatestBanners(user.id).catch((late) =>
+    console.error('[Account] Second banner image deletion failed:', late.message)
+  );
 
   // Clears the session cookies; the session itself went with the user
   await supabase.auth.signOut({ scope: 'local' });

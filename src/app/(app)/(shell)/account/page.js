@@ -4,11 +4,12 @@ import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AccountHeader from '@/components/app/account/AccountHeader';
 import BannersMade from '@/components/app/account/BannersMade';
+import LatestBannerPanel from '@/components/app/account/LatestBannerPanel';
 import Panel from '@/components/app/account/Panel';
 import TrailheadSnapshot, { ProfileUnavailable, SnapshotSkeleton } from '@/components/app/account/TrailheadSnapshot';
 import UsernameForm from '@/components/app/account/UsernameForm';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
-import { getProfile } from '@/utils/account/accountData';
+import { getProfile } from '@/utils/account/profile';
 
 const title = 'Your account | Trailhead Banner';
 const description = 'Your Trailhead profile at a glance and the banners you made with Trailhead Banner.';
@@ -46,18 +47,21 @@ export default async function AccountPage() {
         </Button>
       </AccountHeader>
       <div className='grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-        <BannersMade userId={user.id} className='max-xl:order-last' />
-        {!profile ? (
-          <ProfileUnavailable />
-        ) : profile.username ? (
-          <Suspense fallback={<SnapshotSkeleton />}>
-            <TrailheadSnapshot userId={user.id} profile={profile} />
-          </Suspense>
-        ) : (
-          <Panel title='Add your Trailhead username'>
-            <UsernameForm />
-          </Panel>
-        )}
+        <LatestBannerPanel userId={user.id} profile={profile} />
+        <div className='xl:row-span-2'>
+          {!profile ? (
+            <ProfileUnavailable />
+          ) : profile.username ? (
+            <Suspense fallback={<SnapshotSkeleton />}>
+              <TrailheadSnapshot userId={user.id} profile={profile} />
+            </Suspense>
+          ) : (
+            <Panel title='Add your Trailhead username'>
+              <UsernameForm />
+            </Panel>
+          )}
+        </div>
+        <BannersMade userId={user.id} className='xl:col-start-1' />
       </div>
     </>
   );

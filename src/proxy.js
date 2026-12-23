@@ -9,8 +9,8 @@ export async function proxy(request) {
 
 export const config = {
   // Pages only. API routes (banner generation included) and static files never go
-  // through the proxy; an API route that needs the user reads the session itself
+  // through the proxy; an API route that needs the user reads the session itself, and so does the sign-out
   matcher: [
-    '/((?!api/|_next/static|_next/image|assets/|.*\\.(?:png|jpe?g|gif|webp|svg|ico|txt|xml|json|webmanifest|woff2?)$).*)',
+    '/((?!api/|auth/signout|_next/static|_next/image|assets/|.*\\.(?:png|jpe?g|gif|webp|svg|ico|txt|xml|json|webmanifest|woff2?)$).*)',
   ],
 };

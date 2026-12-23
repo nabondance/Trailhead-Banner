@@ -16,6 +16,8 @@ import { SERVER_ENV } from './envUtils.js';
 
 const LIMITS = {
   standard: { tokens: 30, window: '1 m' },
+  // live preview: one call per option change, after a pause
+  preview: { tokens: 90, window: '1 m' },
   rewind: { tokens: 30, window: '1 m' },
   snowglobe: { tokens: 30, window: '1 m' },
   // read-only cached artwork: up to 25 images per globe shown
@@ -28,6 +30,8 @@ const LIMITS = {
   company: { tokens: 30, window: '10 m' },
   // account endpoints (signed-in users): reads and profile updates
   account: { tokens: 60, window: '1 m' },
+  // sign-ins and session refreshes: Supabase Auth limits them per IP, and all visitors reach it through Vercel's
+  auth: { tokens: 30, window: '1 m' },
 };
 
 const limiters = new Map();

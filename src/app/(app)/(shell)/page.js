@@ -1,9 +1,13 @@
+import { after } from 'next/server';
+import { warmBannerData } from '@/banner/api/warmBannerData';
 import Announcements, { Bar } from '@/components/app/generator/Announcements';
 import BannerGenerator from '@/components/app/generator/BannerGenerator';
 import GeneratorPage from '@/components/app/generator/GeneratorPage';
 import SponsorsSection from '@/components/app/generator/SponsorsSection';
 import { getBannerCount, getGenerationCount, formatBannerCount } from '@/utils/bannerCountUtils';
+import { setupToRequest } from '@/utils/bannerSetup';
 import { APP_ENV } from '@/utils/envUtils';
+import { getGeneratorStart } from '@/utils/generatorStart';
 import { SITE_URL } from '@/utils/seoUtils';
 
 const title = 'Trailhead Banner – LinkedIn Banner for Trailblazers';
@@ -50,7 +54,9 @@ const PreviewBar = () => (
   </Bar>
 );
 
-export default async function Home() {
+export default async function Home({ searchParams }) {
+  const start = await getGeneratorStart(await searchParams);
+  if (start.username) after(() => warmBannerData(setupToRequest(start.setup, start.username)));
   return (
     <GeneratorPage
       title='Generate your LinkedIn banner'
@@ -63,7 +69,7 @@ export default async function Home() {
       }
       after={<SponsorsSection />}
     >
-      <BannerGenerator count={await getGenerationCount('banners')} />
+      <BannerGenerator count={await getGenerationCount('banners')} start={start} />
     </GeneratorPage>
   );
 }

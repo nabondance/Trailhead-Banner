@@ -5,6 +5,7 @@ import DeleteAccount from '@/components/app/account/DeleteAccount';
 import Panel from '@/components/app/account/Panel';
 import { Avatar, SignOutForm } from '@/components/app/AccountMenu';
 import { GitHubMark, GoogleMark } from '@/components/app/BrandMarks';
+import { ConnectButton } from '@/components/app/ProviderButtons';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
 
 const title = 'Account settings | Trailhead Banner';
@@ -32,10 +33,20 @@ const PROVIDERS = [
   ['github', 'GitHub', GitHubMark],
 ];
 
-export default async function SettingsPage() {
+const LINK_PROBLEMS = {
+  taken: (name) =>
+    `This ${name} account already has its own Trailhead Banner account. To connect it here, sign in with it and delete that account first.`,
+  cancelled: (name) => `${name} was not connected.`,
+  failed: (name) => `${name} couldn't be connected. Please try again.`,
+};
+
+export default async function SettingsPage({ searchParams }) {
   const user = await requireUser('/account/settings');
   const shown = displayUser(user);
-  const connected = PROVIDERS.filter(([provider]) => user.app_metadata?.providers?.includes(provider));
+  const isConnected = (provider) => Boolean(user.app_metadata?.providers?.includes(provider));
+  const { link, provider: tried } = await searchParams;
+  const missing = PROVIDERS.find(([provider]) => provider === tried && !isConnected(provider));
+  const problem = missing && Object.hasOwn(LINK_PROBLEMS, link) && LINK_PROBLEMS[link](missing[1]);
   return (
     <>
       <AccountHeader title='Settings' />
@@ -54,7 +65,7 @@ export default async function SettingsPage() {
         </section>
         <Panel title='Sign-in methods'>
           <ul className='divide-y border-y text-sm'>
-            {connected.map(([provider, label, Mark]) => {
+            {PROVIDERS.map(([provider, label, Mark]) => {
               const identity = user.identities?.find((entry) => entry.provider === provider)?.identity_data;
               const account = provider === 'github' ? identity?.user_name : identity?.email;
               return (
@@ -64,13 +75,22 @@ export default async function SettingsPage() {
                     <span className='block font-medium'>{label}</span>
                     {account && <span className='block text-xs break-words text-muted-foreground'>{account}</span>}
                   </span>
-                  <span className='flex items-center gap-1'>
-                    <Check className='size-4 text-success' /> Connected
-                  </span>
+                  {isConnected(provider) ? (
+                    <span className='flex items-center gap-1'>
+                      <Check className='size-4 text-success' /> Connected
+                    </span>
+                  ) : (
+                    <ConnectButton provider={provider} name={label} />
+                  )}
                 </li>
               );
             })}
           </ul>
+          {problem && (
+            <p role='alert' className='mt-3 text-sm text-destructive'>
+              {problem}
+            </p>
+          )}
         </Panel>
         <Panel title='Delete account' className='border-destructive/30'>
           <DeleteAccount />

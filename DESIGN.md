@@ -53,7 +53,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
 - **Content width**, per page: tool pages (home, company) `max-w-3xl`, content pages and Rewind `max-w-5xl`, the gallery and the account space `max-w-7xl`
 - **First screen**: the content always fills at least the first screen, so the footer starts below the fold
-- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), result, sponsors. The first screen holds only the tool; the sponsors start below the fold. Nothing below the form before the first Generate
+- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), then the banner and its options, sponsors. The first screen holds only the tool; the sponsors start below the fold. Nothing below the form before the first Generate
 
 ## 5. Components
 
@@ -62,16 +62,27 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Field + action**: input and primary button on one line, same height (`h-11`). The field takes a username or a profile URL
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter. It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
-- **Customize panel**: a card with tabs (Background, Counters, Rank, Superbadges, Stamps, Certifications; the company page adds Company logo and Export CSV). Each option is a row: label on the left (info tooltip when needed), control on the right. The panel height never changes while open (height of the tallest tab), so the page never jumps. Generate closes it
+- **Banner and options**: the same screen on the home page, the company page and My banner (`BannerWorkspace`). The banner in a card that sticks under the header while the options are open (a light blur under it shows that they slide below, and nothing shows between it and the header), its buttons in the same card, then "Customize your banner", which opens the options in a card below, then the warnings and certification maintenance. Generate folds the options
+- **Options card**: tabs as a column on the left from `sm`, a grid of three on phones (Background, Counters, Rank, Superbadges, Stamps, Certifications; the company page adds Company logo and Export). Each option is a row: label on the left (info tooltip when needed), control on the right. The card follows the height of the open tab, and the page never scrolls by itself when it gets shorter (`useSteadyScroll`)
 - **Controls**: `Switch` for on/off, segmented `ToggleGroup` for 2 to 5 short choices (selected = `primary` tint, `foreground` text), `Select` for longer lists, small number inputs for limits. Dependent options are indented with a left border
+- **Image upload**: a large dashed zone while there is no image, then one line (file name, "Replace") above the image itself. A file dropped on the image replaces it
 - **Ordered lists** (counters, stamp categories): sortable rows with a grip handle (dnd-kit, mouse, touch and keyboard), position number, remove button; unused items as "+" chips below
 - **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line that says how many will be left out; a pasted list splits into tags. Past the limit of checks per minute, the rest is checked when the banner is generated
 - **Loading**: a placeholder the size of the banner, with one status line centered inside it ("Reading your Trailhead profile…", "Drawing your banner…"); the company page shows real progress ("5 of 8"). When the banner is ready the line fades out and the reveal effect plays in the same box. No fake checklists
-- **Result**: the banner full width, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Once setups can be saved: one quiet line "Sign in to keep this setup"
+- **Result**: the banner, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Signed out, one quiet line on the home page: "Sign in to keep this setup"
+- **After a change**: "Generate banner" takes the place of "Download". Without a live preview, the banner stays as generated with a small "Before your changes" tag
+- **Live preview**: on My banner only, so the account is where the most features are. Each change redraws the banner in place, without the reveal, with a small "Preview" tag on it, and the background tab has no sample of its own.
 - **Warnings and errors**: warnings closed by default as one summary line, details on click. A failed generation is a red card with "Report an issue on GitHub"; certification maintenance is a blue info card
+
+### My banner (`/account/banner`)
+
+The generator without its form: the account's profile, open on the saved setup with the live preview.
+
+- **Save**: "Save and generate" does both in one click ("Save setup" when the banner is already generated), then turns into "Setup saved" while the options are the saved ones. Also on the home page when signed in
 
 ### Shared
 
+- **Buttons that open another site** (sign-in, Connect): on click the logo becomes a spinner and the label "Opening Google…", and further clicks do nothing until the page changes
 - **Announcements**: three displays, chosen per announcement: a **bar** under the header (outages, anything that must be seen), a **chip** above the title (launches), a **card** above the title (longer text, its first line as the title). Stored in the nullable `display` column of the `announcement` table; when empty, chip for `info` and `success`, bar for `warning` and `error`
 - **Page header** (content pages): the Anta title alone. No eyebrow (the small purple line above a title) unless it says something the title and the menu don't: the year on Rewind ("Trailhead Rewind 2026"). No intro sentence when the title says enough: explanatory lines under titles read as filler. Keep a line only when it carries a fact ("Last updated …")
 - **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the logo purple that sweeps under it, then fades in about 2.5 s
@@ -85,7 +96,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover. Signed in, it fills in `brand` and an All / Favorites filter shows up; a card whose heart is removed stays until the filter is used again
 - **Releases**: the newest release sits in the timeline like the others, with its version larger in Anta and a "Latest" pill (`text-brand`, thin purple border) to its right; no card or band. Grey bullets. Releases without new features as one compact line; year pills on the timeline
 - **Login**: the sign-in card alone, centered (`max-w-sm`): logo, "Sign in to Trailhead Banner", one line on what an account keeps, the Google and GitHub buttons, the privacy line. No slogan, list of benefits or example banner
-- **Account**: a user space at `max-w-7xl` with its own sidebar (on phones, a row of five icons with labels), no side dots. The sidebar marks the current page like the phone menu: a grey row with dark text, no bar. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm
+- **Account**: a user space at `max-w-7xl` with its own sidebar (on phones, a row of five icons with labels), no side dots. The sidebar holds links only: the name, the Trailhead username and the email are in the header's account menu. It marks the current page like the phone menu: a grey row with dark text, no bar. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm
 - **Rewind**: a seasonal look in both themes between the usual header and footer: a night sky with snow in dark, a plain pale winter sky with snow in light (no colored patches). Accent `rewind`; the legend icons are lucide icons in `text-rewind`
 - **QR code**: event mode, without the site header and footer: the centered card and a small "← Trailhead Banner" link. The QR grows with the screen; printing keeps only the card (QR 14 cm wide, white page, one page)
 - **404**: a big "404" drawn in `text-brand` dots (the Anta glyphs on a grid, each dot twinkling), the title "Page not found", one "Make a banner" button. The dots twinkle over the whole page instead of the side dots; the button has no drawn edge, only a cloud of dots that snaps onto its outline on hover and bursts on click. It still shows a focus ring, and Ctrl, Cmd or middle click opens a new tab without the burst
@@ -127,12 +138,12 @@ A 4:1 banner is about 90px high on a phone, too small to judge. Tapping it opens
 ### Generator pages
 
 - Generate scrolls to the progress, then the result
-- **Customize**: tabs in a grid of three columns, backgrounds in three rows swiped sideways. The panel follows the height of the open tab (the fixed height is for desktop). Generate is repeated at the foot of the panel, next to Reset; no sticky bar
+- **Options**: tabs in a grid of three columns, backgrounds in three rows swiped sideways. Only the banner sticks, not its buttons. Generate is repeated at the foot of the card, next to Reset
 - **Company, long team**: after 8 teammates the list folds behind "Show N more"; private and not-found teammates always stay visible
 
 ### Pages
 
-- **Account**: no profile card, "New banner" button or "Coming to your space" block; "Refresh with my setup" is the one blue button. Sign out sits at the top of Settings, next to the name and email, and in the menu
+- **Account**: no profile card, "New banner" button or "Coming to your space" block; "Download" on the latest banner is the one blue button of the overview. Sign out sits at the top of Settings, next to the name and email, and in the menu
 - **Gallery**: examples in one column. Backgrounds in two columns with the name and the heart; "Use" and the credit are in the full-screen view
 - **Rewind result**: the globe follows the screen height, so it fits with Share, Video and Link on the first screen. The globe must let the page scroll (`touch-action: pan-y`)
 - **Releases**: the year pill starts at the page edge, never cut

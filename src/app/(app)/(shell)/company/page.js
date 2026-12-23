@@ -36,7 +36,7 @@ export default async function CompanyPage() {
   return (
     <GeneratorPage
       title="Your team's banner"
-      subtitle='The certifications, superbadges and Agentblazer levels of up to 500 teammates.'
+      subtitle='The certifications, superbadges and Agentblazer levels of your team.'
     >
       <CompanyGenerator count={await getGenerationCount('company_banners')} />
     </GeneratorPage>

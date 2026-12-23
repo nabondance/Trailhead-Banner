@@ -4,7 +4,7 @@ import Panel from '@/components/app/account/Panel';
 import TrailheadSnapshot, { ProfileUnavailable, SnapshotSkeleton } from '@/components/app/account/TrailheadSnapshot';
 import UsernameForm from '@/components/app/account/UsernameForm';
 import { requireUser } from '@/utils/auth/currentUser';
-import { getProfile } from '@/utils/account/accountData';
+import { getProfile } from '@/utils/account/profile';
 
 const title = 'Trailhead profile | Trailhead Banner';
 const description = 'The Trailhead username linked to your Trailhead Banner account.';

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId } from 'react';
-import { GripVertical, Info, Plus, Upload, X } from 'lucide-react';
+import { GripVertical, Image as ImageIcon, Info, Plus, Upload, X } from 'lucide-react';
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
 import {
   arrayMove,
@@ -11,6 +11,7 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -121,14 +122,51 @@ export function NumberField({ label, value, onChange, placeholder }) {
   );
 }
 
-export function UploadZone({ title, hint, fileName, onFile }) {
+/** Props that let an element take a dropped file. */
+export const dropTarget = (onFile) => ({
+  onDragOver: (e) => e.preventDefault(),
+  onDrop: (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+  },
+});
+
+/** A large zone to choose a file, then one line with its name and "Replace" once there is one (`chosen`). */
+export function UploadZone({ title, hint, chosen, fileName, onFile }) {
+  const input = (
+    <input
+      type='file'
+      accept='image/*'
+      className='sr-only'
+      onChange={(e) => {
+        if (e.target.files[0]) onFile(e.target.files[0]);
+        // So picking the same file again still counts as a change
+        e.target.value = '';
+      }}
+    />
+  );
+  if (chosen) {
+    return (
+      <label {...dropTarget(onFile)} className='group flex cursor-pointer items-center gap-2 text-sm'>
+        <ImageIcon className='size-4 shrink-0 text-muted-foreground' />
+        <span className='min-w-0 flex-1 truncate'>{fileName || 'Your image'}</span>
+        <span
+          className={buttonVariants({
+            variant: 'outline',
+            className:
+              'group-focus-within:border-ring group-focus-within:ring-3 group-focus-within:ring-ring/50 max-sm:h-11',
+          })}
+        >
+          <Upload /> Replace
+        </span>
+        {input}
+      </label>
+    );
+  }
   return (
     <label
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
-      }}
+      {...dropTarget(onFile)}
       className='flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed p-6 text-center text-sm text-muted-foreground focus-within:border-ring hover:border-primary'
     >
       <Upload className='size-5' />
@@ -136,17 +174,8 @@ export function UploadZone({ title, hint, fileName, onFile }) {
         <span className={LINK}>{title}</span>
         <span className='max-sm:hidden'> or drop it here</span>
       </span>
-      <span className='text-xs break-all'>{fileName || hint}</span>
-      <input
-        type='file'
-        accept='image/*'
-        className='sr-only'
-        onChange={(e) => {
-          if (e.target.files[0]) onFile(e.target.files[0]);
-          // So picking the same file again still counts as a change
-          e.target.value = '';
-        }}
-      />
+      <span className='text-xs'>{hint}</span>
+      {input}
     </label>
   );
 }
@@ -202,7 +231,7 @@ export function ItemPicker({ selected, onChange, config, max, plural }) {
   };
   return (
     <div className='space-y-3'>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+      <DndContext id={useId()} sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={selected.map((c) => c.id)} strategy={verticalListSortingStrategy}>
           <ol className='space-y-1.5'>
             {selected.map((c, i) => (

@@ -1,204 +1,33 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Check, CircleAlert, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { BANNER_SIZES } from '@/banner/bannerSizes';
-import { DEFAULT_PROCEDURAL_STYLE } from '@/banner/procedural/styles';
-import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
-import banners from '@/data/banners.json';
-import COUNTERS from '@/data/counters.json';
-import STAMP_CATEGORIES from '@/data/stampCategories.json';
-import { NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
-import { validateImageUrl } from '@/utils/imageValidation';
+import { useLiveSession } from '@/components/app/renewSession';
+import { stashSetup, takeStashedSetup } from '@/components/app/savedSetup';
+import { formToSetup } from '@/utils/bannerSetup';
 import {
   extractUsernameFromUrl,
   pastedProfileText,
   validateUsernameFormat,
   validateUsernameWithApi,
 } from '@/utils/usernameValidation';
-import BackgroundTab from './BackgroundTab';
-import BannerResult from './BannerResult';
 import CountLine from './CountLine';
-import Customize from './Customize';
-import { ItemPicker, LINK, NumberField, Row, SwitchRow } from './controls';
-import {
-  BannerPlaceholder,
-  BusyLabel,
-  Disclosure,
-  GenerationError,
-  IssueLink,
-  Notice,
-  TimedLines,
-  useScrollOnPhone,
-} from './feedback';
-import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
+import CustomizeToggle from './CustomizeToggle';
+import { LINK } from './controls';
+import { BusyLabel } from './feedback';
+import KeepUsername from './KeepUsername';
+import { toForm } from './standardOptions';
+import StandardWorkspace from './StandardWorkspace';
 import useOptions from './useOptions';
-
-const SIZE = BANNER_SIZES.standard;
-// Counters without allowedIn are standard-only (stamp variants); company-only ones are excluded
-const STANDARD_COUNTERS = COUNTERS.filter((c) => !c.allowedIn || c.allowedIn.includes('standard'));
-const MAX_COUNTERS = 5;
-
-const DEFAULTS = {
-  backgroundKind: 'library',
-  backgroundLibraryUrl: banners[5].src,
-  backgroundImageUrl: '',
-  customBackgroundImageUrl: '',
-  backgroundColor: '#5badd6',
-  proceduralStyle: DEFAULT_PROCEDURAL_STYLE,
-  crop: NO_CROP,
-  selectedCounters: STANDARD_COUNTERS.filter((c) => c.defaultSelected),
-  textColor: '#000000',
-  badgeLabelColor: '#555555',
-  badgeMessageColor: '#1F80C0',
-  displayRankLogo: true,
-  displayAgentblazerRank: true,
-  agentblazerRankDisplay: 'current',
-  displaySfdxHardisBadge: true,
-  displaySuperbadges: true,
-  displayLastXSuperbadges: false,
-  lastXSuperbadges: '',
-  superbadgeAlignment: 'left',
-  displayStamps: false,
-  selectedStampCategories: STAMP_CATEGORIES.filter((c) => c.defaultSelected),
-  maxStampsToDisplay: '',
-  displaySalesforceCertifications: true,
-  displayAccreditedProfessionalCertifications: true,
-  includeExpiredCertifications: false,
-  includeRetiredCertifications: false,
-  displayLastXCertifications: false,
-  lastXCertifications: '',
-  certificationSort: 'date',
-  certificationSortOrder: 'descendant',
-  certificationAlignment: 'center',
-};
-
-const SORTS = [
-  { value: 'date', label: 'Date' },
-  { value: 'category', label: 'Category' },
-  { value: 'product', label: 'Product' },
-  { value: 'difficulty', label: 'Difficulty' },
-];
-
-const TABS = [
-  {
-    id: 'background',
-    title: 'Background',
-    Body: (props) => (
-      <BackgroundTab
-        {...props}
-        size={SIZE}
-        owner='Generated from your username and Trailhead data: the same profile always gets the same background.'
-      />
-    ),
-  },
-  {
-    id: 'counters',
-    title: 'Counters',
-    Body: ({ options, set }) => (
-      <ItemPicker
-        selected={options.selectedCounters}
-        onChange={(v) => set({ selectedCounters: v })}
-        config={STANDARD_COUNTERS}
-        max={MAX_COUNTERS}
-        plural='counters'
-      />
-    ),
-  },
-  {
-    id: 'rank',
-    title: 'Rank',
-    Body: ({ options, set }) => (
-      <div className='space-y-1'>
-        <SwitchRow label='Rank logo' checked={options.displayRankLogo} onChange={(v) => set({ displayRankLogo: v })} />
-        <SwitchRow
-          label='Agentblazer rank'
-          info='Agentblazer is the AI-focused ranking system on Trailhead'
-          checked={options.displayAgentblazerRank}
-          onChange={(v) => set({ displayAgentblazerRank: v })}
-        />
-        {options.displayAgentblazerRank && (
-          <AgentblazerMode
-            options={options}
-            set={set}
-            info='Current: your active rank for this year. All-time high: your highest level across all years'
-          />
-        )}
-        <SwitchRow
-          label='sfdx-hardis training badge'
-          info='Shows your highest verified training badge for sfdx-hardis by Cloudity'
-          checked={options.displaySfdxHardisBadge}
-          onChange={(v) => set({ displaySfdxHardisBadge: v })}
-        />
-      </div>
-    ),
-  },
-  { id: 'superbadges', title: 'Superbadges', Body: SuperbadgesTab },
-  {
-    id: 'stamps',
-    title: 'Stamps',
-    Body: ({ options, set }) => (
-      <div className='space-y-3'>
-        <SwitchRow
-          label='Show stamps'
-          info='Agentforce FDE Ready (highest level), Implementation Ready (one per product) and event stamps'
-          checked={options.displayStamps}
-          onChange={(v) => set({ displayStamps: v })}
-        />
-        {options.displayStamps && (
-          <div className='space-y-3 border-l-2 pl-4'>
-            <ItemPicker
-              selected={options.selectedStampCategories}
-              onChange={(v) => set({ selectedStampCategories: v })}
-              config={STAMP_CATEGORIES}
-              max={STAMP_CATEGORIES.length}
-              plural='categories'
-            />
-            <Row
-              label='Maximum stamps'
-              info='Stamps are kept in category order and cut at this number; the rest shows as a +X stamp'
-            >
-              <NumberField
-                label='Maximum number of stamps'
-                value={options.maxStampsToDisplay}
-                onChange={(v) => set({ maxStampsToDisplay: v })}
-                placeholder='No limit'
-              />
-            </Row>
-          </div>
-        )}
-      </div>
-    ),
-  },
-  {
-    id: 'certifications',
-    title: 'Certifications',
-    Body: ({ options, set }) => (
-      <CertificationsTab
-        options={options}
-        set={set}
-        sorts={SORTS}
-        expiredInfo='Expired certifications appear in grayscale'
-      >
-        <SwitchRow
-          label='Include retired'
-          info='Retired certifications show their retired ribbon'
-          checked={options.includeRetiredCertifications}
-          onChange={(v) => set({ includeRetiredCertifications: v })}
-        />
-      </CertificationsTab>
-    ),
-  },
-];
+import useStandardBanner from './useStandardBanner';
 
 const FIELD = {
   ok: ['border-success', <Check key='ok' className='text-success' />],
   private: ['border-warning focus-visible:border-warning', <Lock key='private' className='text-warning' />],
   invalid: ['border-destructive', <CircleAlert key='invalid' className='text-destructive' />],
 };
-
-const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner…'];
 
 const checkMessage = ({ state, message, unavailable }, username) => {
   if (state === 'private') {
@@ -220,38 +49,18 @@ const checkMessage = ({ state, message, unavailable }, username) => {
     : `No Trailhead profile found for "${username}". Check the spelling, or paste your profile URL.`;
 };
 
-async function requestBanner(options) {
-  const response = await fetch('/api/banner/standard', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(options),
-  });
-  // A platform error (timeout, body too large) is not JSON
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.imageUrl) {
-    // `message` holds the readable sentence when the API sends both (see handleBannerError)
-    throw new Error(
-      data.message ||
-        data.error ||
-        `The server could not generate the banner (HTTP ${response.status}). Please try again.`
-    );
-  }
-  return data;
-}
-
-export default function BannerGenerator({ count }) {
-  const [username, setUsername] = useState('');
+/** `start` says how the form opens (see getGeneratorStart). */
+export default function BannerGenerator({ count, start }) {
+  const router = useRouter();
+  const [username, setUsername] = useState(start.username);
   const [check, setCheck] = useState(null);
-  const [options, set] = useOptions(DEFAULTS);
-  const [customizing, setCustomizing] = useState(false);
-  const [phase, setPhase] = useState('idle'); // 'idle' | 'checking' | 'drawing'
-  const [result, setResult] = useState(null);
-  const [failure, setFailure] = useState(null);
-  const [generated, setGenerated] = useState(0);
+  const [options, set] = useOptions(() => toForm(start.setup));
+  const [savedUsername, setSavedUsername] = useState('');
+  // 'closed' | 'open' | 'folded' (under a banner that stays on screen)
+  const [optionsView, setOptionsView] = useState(start.customizing ? 'open' : 'closed');
   const field = useRef(null);
-  const latest = useRef('');
-  const outcome = useRef(null);
-  useScrollOnPhone(outcome, phase === 'drawing');
+  const latest = useRef(start.username);
+  useLiveSession(start.signedIn);
 
   const updateUsername = (input) => {
     const cleaned = extractUsernameFromUrl(input.toLowerCase());
@@ -267,64 +76,50 @@ export default function BannerGenerator({ count }) {
     return verdict;
   };
 
-  const generate = async () => {
+  const checkUsername = async () => {
     const verdict = check?.state === 'ok' ? check : await verify();
-    if (!verdict.valid) {
-      field.current?.focus();
-      return;
-    }
-
-    if (options.backgroundKind === 'customUrl') {
-      const image = await validateImageUrl(options.customBackgroundImageUrl);
-      if (!image.valid) {
-        setFailure({ error: new Error(image.message) });
-        return;
-      }
-    }
-
-    // The username was edited during the checks: they were about the previous one
-    if (latest.current !== username) return;
-
-    setPhase('drawing');
-    let request;
-    try {
-      request = {
-        username,
-        ...(await optionsForApi(options, SIZE)),
-        stampCategories: options.selectedStampCategories.map((c) => c.id),
-        maxStampsToDisplay: options.maxStampsToDisplay ? parseInt(options.maxStampsToDisplay) : undefined,
-      };
-    } catch (error) {
-      console.error('Error preparing the background:', error);
-      setFailure({ error: new Error('Failed to process image. Please try again.') });
-      return;
-    }
-
-    try {
-      const { imageUrl, warnings, infoMessages } = await requestBanner(request);
-      setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request });
-      setGenerated((n) => n + 1);
-    } catch (error) {
-      console.error('Error generating image:', error);
-      setFailure({ error, options: request });
-    }
+    if (!verdict.valid) field.current?.focus();
+    // Edited during the check: it was about the previous one
+    return verdict.valid && latest.current === username;
   };
 
-  const submit = async (event) => {
+  const maker = useStandardBanner({
+    username,
+    options,
+    savedAtFirst: start.savedSetup,
+    // The pages already loaded in this tab still hold the previous setup
+    onSaved: () => router.refresh(),
+    check: checkUsername,
+    onDrawing: () => setOptionsView('folded'),
+    // The error shows in the workspace, which is not there while 'closed'
+    onFailure: () => setOptionsView((view) => (view === 'closed' ? 'folded' : view)),
+  });
+  const { busy, phase, result, generate, keep } = maker;
+  const open = optionsView === 'open';
+
+  const submit = (event) => {
     event.preventDefault();
-    if (phase !== 'idle') return;
-    setCustomizing(false);
-    setResult(null);
-    setFailure(null);
-    setPhase('checking');
-    try {
-      await generate();
-    } finally {
-      setPhase('idle');
-    }
+    generate();
   };
 
-  const busy = phase !== 'idle';
+  // Back from the sign-in that "Sign in to keep this setup" started
+  useEffect(() => {
+    if (!start.signedIn) return;
+    const stashed = takeStashedSetup();
+    // A link from the gallery asks for its own look
+    if (!stashed || start.customizing) return;
+    set(toForm(stashed.setup));
+    if (!start.username) {
+      latest.current = stashed.username;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- in sessionStorage, which the server render can't read
+      setUsername(stashed.username);
+    }
+    setOptionsView('open');
+    // A setup saved earlier is only replaced when they ask
+    if (start.savedSetup === null) keep(stashed.setup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
+
   const [border, icon] = FIELD[check?.state] ?? [];
 
   return (
@@ -333,7 +128,7 @@ export default function BannerGenerator({ count }) {
         table='banners'
         initial={count}
         words='banners generated, and counting'
-        refresh={generated}
+        refresh={result}
         className='mt-6 justify-center'
       />
       <form id='banner-form' onSubmit={submit} noValidate className='mx-auto mt-3 max-w-xl'>
@@ -384,82 +179,63 @@ export default function BannerGenerator({ count }) {
               {check && check.state !== 'ok' && checkMessage(check, username)}
             </p>
           </div>
-          <Button
-            type='submit'
-            size='lg'
-            // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
-            onMouseDown={(e) => e.preventDefault()}
-            aria-disabled={busy}
-            className='h-11 px-6 text-base font-semibold aria-disabled:cursor-default'
-          >
-            <BusyLabel busy={busy}>Generate banner</BusyLabel>
-          </Button>
+          {/* Once the banner is there, the button is next to it */}
+          {!maker.banner && (
+            <Button
+              type='submit'
+              size='lg'
+              // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
+              onMouseDown={(e) => e.preventDefault()}
+              aria-disabled={busy}
+              className='h-11 px-6 text-base font-semibold aria-disabled:cursor-default'
+            >
+              <BusyLabel busy={busy}>Generate banner</BusyLabel>
+            </Button>
+          )}
         </div>
       </form>
 
-      <Customize
-        open={customizing}
-        onOpenChange={setCustomizing}
-        tabs={TABS}
-        bodyProps={{ options, set }}
-        onReset={() => set(DEFAULTS)}
-        action={
-          <Button type='submit' form='banner-form' size='lg' className='h-11 px-5 text-base font-semibold sm:hidden'>
-            Generate banner
-          </Button>
-        }
-      />
+      {!result && optionsView !== 'folded' && (
+        <CustomizeToggle open={open} onOpenChange={(next) => setOptionsView(next ? 'open' : 'closed')} />
+      )}
 
       <p role='status' className='sr-only'>
         {phase === 'drawing' ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
       </p>
-      <div ref={outcome} className='scroll-mt-20'>
-        {phase === 'drawing' && <BannerPlaceholder size={SIZE} line={<TimedLines lines={LOADING_LINES} />} />}
-        {failure && <GenerationError {...failure} />}
-        {result && (
-          <BannerResult
-            src={result.imageUrl}
-            size={SIZE}
-            fileName={`trailhead-banner-${result.request.username}.png`}
-            title='Your LinkedIn banner'
-            steps={
-              <>
-                <div className='sm:hidden'>
-                  <LinkedInAppSteps />
-                </div>
-                <div className='max-sm:hidden'>
-                  <LinkedInComputerSteps />
-                </div>
-              </>
-            }
+      <div className='mt-4'>
+        {optionsView !== 'closed' && (
+          <StandardWorkspace
+            maker={maker}
+            username={username}
+            options={options}
+            set={set}
+            open={open}
+            onOpenChange={(next) => setOptionsView(next ? 'open' : 'folded')}
+            signedIn={start.signedIn}
           >
-            {result.warnings.length > 0 && (
-              <Disclosure
-                tone='warning'
-                title={`Generated with ${result.warnings.length} warning${result.warnings.length > 1 ? 's' : ''}`}
-              >
-                <ul className='list-disc space-y-1 pl-5'>
-                  {result.warnings.map((warning, i) => (
-                    <li key={i}>{warning}</li>
-                  ))}
-                </ul>
-                <IssueLink warnings={result.warnings} options={result.request} />
-              </Disclosure>
+            {result && !start.signedIn && (
+              <p className='text-sm text-muted-foreground'>
+                <a
+                  href='/login?next=/'
+                  onClick={() => stashSetup(username, formToSetup(options))}
+                  className={`max-sm:py-3 ${LINK}`}
+                >
+                  Sign in
+                </a>{' '}
+                to keep this setup
+              </p>
             )}
-            {result.maintenance.map(({ items }, i) => (
-              <Notice
-                key={i}
-                tone='info'
-                title={`${items.length} certification${items.length > 1 ? 's need' : ' needs'} maintenance soon`}
-              >
-                <ul className='space-y-0.5'>
-                  {items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </Notice>
-            ))}
-          </BannerResult>
+            {result && (start.canSaveUsername || savedUsername === result.request.username) && (
+              <KeepUsername
+                username={result.request.username}
+                saved={savedUsername === result.request.username}
+                onSaved={() => {
+                  setSavedUsername(result.request.username);
+                  router.refresh();
+                }}
+              />
+            )}
+          </StandardWorkspace>
         )}
       </div>
     </>

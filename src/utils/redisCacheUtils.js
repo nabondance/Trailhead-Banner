@@ -140,6 +140,18 @@ class RedisCacheUtils {
     }
   }
 
+  /** Whether all these entries are in the cache. False without Redis. */
+  static async hasAll(cacheKeys) {
+    const client = this.getClient();
+    if (!client) return false;
+    try {
+      return (await client.exists(...cacheKeys)) === cacheKeys.length;
+    } catch (error) {
+      console.error('[Redis Cache] Check failed:', error.message);
+      return false;
+    }
+  }
+
   /**
    * Store query result in cache with TTL
    * Non-blocking - errors are logged but don't throw

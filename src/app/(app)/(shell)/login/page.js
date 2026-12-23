@@ -1,9 +1,8 @@
 import Image from 'next/image';
 import { redirect } from 'next/navigation';
 import { CircleAlert } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { GitHubMark, GoogleMark } from '@/components/app/BrandMarks';
 import { SideDots } from '@/components/app/Dots';
+import { SignInButtons } from '@/components/app/ProviderButtons';
 import { getCurrentUser } from '@/utils/auth/currentUser';
 import { safeNextPath } from '@/utils/auth/safeNextPath';
 
@@ -29,11 +28,6 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
 };
 
-const PROVIDERS = [
-  ['google', 'Continue with Google', GoogleMark],
-  ['github', 'Continue with GitHub', GitHubMark],
-];
-
 export default async function LoginPage({ searchParams }) {
   const params = await searchParams;
   const next = safeNextPath(params.next);
@@ -58,22 +52,9 @@ export default async function LoginPage({ searchParams }) {
               Sign-in was cancelled or didn&apos;t go through. Try again, or use the other provider.
             </p>
           )}
-          <div className='mt-6 space-y-3'>
-            {PROVIDERS.map(([provider, label, Mark]) => (
-              <Button
-                key={provider}
-                variant='outline'
-                size='lg'
-                nativeButton={false}
-                render={<a href={`/auth/login?provider=${provider}&next=${encodeURIComponent(next)}`} />}
-                className='h-11 w-full gap-2.5 bg-card text-base'
-              >
-                <Mark className='size-5' /> {label}
-              </Button>
-            ))}
-          </div>
+          <SignInButtons next={next} />
           <p className='mt-6 border-t pt-5 text-xs text-muted-foreground'>
-            No password to remember. We only keep your name, email and avatar from the provider.
+            No password to remember. We only keep your basic profile (name, email, avatar) from the provider.
             <br />
             By continuing you agree to the{' '}
             <a href='/legal' className='text-foreground underline decoration-primary underline-offset-4'>

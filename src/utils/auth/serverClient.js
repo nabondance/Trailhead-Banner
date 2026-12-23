@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
-import { isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
+import { authCookieOptions, isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
 
 /**
  * Session-aware Supabase client for Server Components and Route Handlers (App Router).
@@ -11,6 +11,7 @@ export async function createSupabaseServerClient() {
   if (!isAuthConfigured) return null;
   const cookieStore = await cookies();
   return createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(cookiesToSet) {
