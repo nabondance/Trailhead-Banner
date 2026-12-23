@@ -28,7 +28,7 @@ Trailhead-Banner is a web application that allows users to generate LinkedIn ban
 ## Powered by [Think2](https://think2.ai/trailhead-banner)
 
 A Salesforce partner focused on AI and founding sponsor of Trailhead Banner.
-Their sponsorship covers infrastructure costs and keeps this tool completely free — no ads, no cookies, no data selling.
+Their sponsorship covers infrastructure costs and keeps this tool completely free — no ads, no tracking cookies, no data selling.
 
 ## Sponsors
 
