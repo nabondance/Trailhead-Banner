@@ -16,12 +16,14 @@ export async function saveSetup(setup) {
   }
 }
 
-// The setup of a visitor who leaves to sign in, kept in their tab until they are back
+// The setup of a visitor who leaves to sign in, kept in their tab until they are back. Not longer: a sign-in given up
+// must not bring it back over what they do later
 const STASH_KEY = 'thb-setup';
+const STASH_MS = 15 * 60 * 1000;
 
 export function stashSetup(username, setup) {
   try {
-    sessionStorage.setItem(STASH_KEY, JSON.stringify({ username, setup }));
+    sessionStorage.setItem(STASH_KEY, JSON.stringify({ username, setup, at: Date.now() }));
   } catch {
     // Storage blocked: they come back to an empty form
   }
@@ -31,7 +33,8 @@ export function takeStashedSetup() {
   try {
     const stashed = JSON.parse(sessionStorage.getItem(STASH_KEY));
     sessionStorage.removeItem(STASH_KEY);
-    return stashed && { username: String(stashed.username), setup: readSetup(stashed.setup) };
+    if (!stashed || !(Date.now() - stashed.at < STASH_MS)) return null;
+    return { username: String(stashed.username), setup: readSetup(stashed.setup) };
   } catch {
     return null;
   }

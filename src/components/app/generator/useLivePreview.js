@@ -8,13 +8,16 @@ const NONE = { src: null, pending: false, problem: '' };
 const same = (a, b) =>
   Object.keys(a).every((key) => Object.is(a[key], b[key]) || JSON.stringify(a[key]) === JSON.stringify(b[key]));
 
-/** False while there is no image to draw yet: nothing uploaded, or an address still being typed. */
-async function hasBackground({ backgroundKind, backgroundImageUrl, customBackgroundImageUrl }) {
-  if (backgroundKind === 'upload') return Boolean(backgroundImageUrl);
-  if (backgroundKind !== 'customUrl') return true;
+/** What to say when there is no image to draw: nothing uploaded, or an address still being typed or no longer valid. */
+async function backgroundProblem({ backgroundKind, backgroundImageUrl, customBackgroundImageUrl }) {
+  if (!['upload', 'customUrl'].includes(backgroundKind)) return '';
+  if (!(backgroundKind === 'upload' ? backgroundImageUrl : customBackgroundImageUrl)) {
+    return 'Add a background image to see the preview.';
+  }
+  if (backgroundKind === 'upload') return '';
   return loadImage(customBackgroundImageUrl).then(
-    () => true,
-    () => false
+    () => '',
+    () => "The background image can't be loaded."
   );
 }
 
@@ -35,7 +38,8 @@ export default function useLivePreview({ username, drawn, options, toRequest, si
     const update = (patch) => !signal.aborted && setPreview((previous) => ({ ...previous, ...patch }));
 
     const draw = async () => {
-      if (!(await hasBackground(options)) || signal.aborted) return update({ pending: false });
+      const missing = await backgroundProblem(options);
+      if (missing || signal.aborted) return update({ pending: false, problem: missing });
       update({ pending: true, problem: '' });
       const request = await toRequest(username, options);
       if (request.backgroundKind === 'upload') {

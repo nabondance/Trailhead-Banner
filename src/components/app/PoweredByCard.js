@@ -25,7 +25,7 @@ export default function PoweredByCard({ sponsor, aboveFold = false, className = 
         loading={aboveFold ? 'eager' : undefined}
         fetchPriority={aboveFold ? 'high' : undefined}
       />
-      <span className='absolute -top-px -left-px rounded-br-2xl bg-background pt-[7px] pr-4 pb-1.5 pl-[5px] text-[11px] font-medium tracking-widest text-muted-foreground uppercase'>
+      <span className='absolute -top-px -left-px rounded-br-2xl bg-background pt-[7px] pr-4 pb-1.5 pl-[5px] text-xs font-medium tracking-widest text-muted-foreground uppercase'>
         Powered by
         <span className={`${notch} top-0 -right-4`} />
         <span className={`${notch} -bottom-4 left-0`} />

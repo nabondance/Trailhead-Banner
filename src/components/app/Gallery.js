@@ -103,6 +103,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                 name={description}
                 use={generatorLink.example(id)}
                 sizes={EXAMPLE_SIZES}
+                preload={index === 0}
                 eager={index < EAGER_EXAMPLES}
                 onOpen={view}
               />

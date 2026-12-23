@@ -59,7 +59,7 @@ export function UseButton({ href, name, className = '' }) {
  * `use` is a `generatorLink`. `compact`: half the screen wide on phones, where only the name and the heart fit; "Use" is in
  * the full-screen view.
  */
-export default function BackgroundCard({ src, alt, name, credit, use, sizes, eager, compact, heart, onOpen }) {
+export default function BackgroundCard({ src, alt, name, credit, use, sizes, eager, preload, compact, heart, onOpen }) {
   return (
     <figure className='relative overflow-hidden rounded-lg border bg-card has-[[data-image]:focus-visible]:ring-2 has-[[data-image]:focus-visible]:ring-ring'>
       <button
@@ -75,7 +75,7 @@ export default function BackgroundCard({ src, alt, name, credit, use, sizes, eag
           width={1584}
           height={396}
           sizes={sizes}
-          loading={eager ? 'eager' : 'lazy'}
+          {...(preload ? { preload, fetchPriority: 'high' } : { loading: eager ? 'eager' : 'lazy' })}
           className='aspect-[4/1] w-full object-cover'
         />
         <span className='pointer-events-none absolute bottom-2 left-2 flex size-7 items-center justify-center rounded-md bg-background/85 opacity-0 transition group-hover:opacity-100 max-sm:hidden'>

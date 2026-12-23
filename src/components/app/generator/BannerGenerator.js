@@ -88,7 +88,8 @@ export default function BannerGenerator({ count, start }) {
   useEffect(() => {
     if (!start.signedIn) return;
     const stashed = takeStashedSetup();
-    if (!stashed) return;
+    // A link from the gallery asks for its own look
+    if (!stashed || start.customizing) return;
     set(toForm(stashed.setup));
     if (!start.username) {
       latest.current = stashed.username;
