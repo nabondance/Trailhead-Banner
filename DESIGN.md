@@ -68,9 +68,9 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Ordered lists** (counters, stamp categories): sortable rows with a grip handle (dnd-kit, mouse, touch and keyboard), position number, remove button; unused items as "+" chips below
 - **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line that says how many will be left out; a pasted list splits into tags. Past the limit of checks per minute, the rest is checked when the banner is generated
 - **Loading**: a placeholder the size of the banner, with one status line centered inside it ("Reading your Trailhead profile…", "Drawing your banner…"); the company page shows real progress ("5 of 8"). When the banner is ready the line fades out and the reveal effect plays in the same box. No fake checklists
-- **Result**: the banner, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Signed out, one quiet line on the home page: "Sign in to keep this setup and see changes live"
+- **Result**: the banner, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Signed out, one quiet line on the home page: "Sign in to keep this setup"
 - **After a change**: "Generate banner" takes the place of "Download". Without a live preview, the banner stays as generated with a small "Before your changes" tag
-- **Live preview**: signed in, on the home page and My banner. Each change redraws the banner in place, without the reveal, with a small "Preview" tag on it, and the background tab has no sample of its own. Never on the company page
+- **Live preview**: on My banner only, so the account is where the most features are. Each change redraws the banner in place, without the reveal, with a small "Preview" tag on it, and the background tab has no sample of its own.
 - **Warnings and errors**: warnings closed by default as one summary line, details on click. A failed generation is a red card with "Report an issue on GitHub"; certification maintenance is a blue info card
 
 ### My banner (`/account/banner`)

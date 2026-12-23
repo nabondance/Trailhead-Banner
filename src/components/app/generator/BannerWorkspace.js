@@ -134,6 +134,20 @@ export default function BannerWorkspace({
     </Button>
   );
 
+  const setupButton = (className) =>
+    setup && (
+      <Button
+        variant='outline'
+        size='lg'
+        disabled={setup.saved || setup.saving || busy}
+        onClick={setup.onSave}
+        className={`h-11 px-4 ${className}`}
+      >
+        {setup.saved ? <Check className='text-success' /> : <Bookmark />}{' '}
+        {setup.saved ? 'Setup saved' : ready ? 'Save setup' : 'Save and generate'}
+      </Button>
+    );
+
   // Under the image. On phones only the image sticks, to leave the screen to the options
   const buttons = (className) => (
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${className}`}>
@@ -154,18 +168,7 @@ export default function BannerWorkspace({
           {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
         </Button>
       )}
-      {setup && (
-        <Button
-          variant='outline'
-          size='lg'
-          disabled={setup.saved || setup.saving || busy}
-          onClick={setup.onSave}
-          className='h-11 px-4 max-sm:flex-1'
-        >
-          {setup.saved ? <Check className='text-success' /> : <Bookmark />}{' '}
-          {setup.saved ? 'Setup saved' : ready ? 'Save setup' : 'Save and generate'}
-        </Button>
-      )}
+      {setupButton('max-sm:flex-1')}
       {ready && actions}
       {steps && (
         <button
@@ -237,7 +240,7 @@ export default function BannerWorkspace({
                 ))}
               </div>
             </Tabs>
-            <div className='mt-4 flex min-h-11 items-center justify-end gap-3 max-sm:justify-between sm:min-h-0'>
+            <div className='mt-4 flex min-h-11 flex-wrap items-center justify-end gap-3 max-sm:justify-between sm:min-h-0'>
               <button
                 type='button'
                 onClick={onReset}
@@ -246,6 +249,12 @@ export default function BannerWorkspace({
                 <RotateCcw className='size-3.5' /> Reset <span className='max-sm:hidden'>to defaults</span>
               </button>
               {!ready && generateButton('px-5 sm:hidden')}
+              {!banner && setupButton('max-sm:w-full')}
+              {!banner && (
+                <p role='status' className='w-full text-right text-sm text-muted-foreground empty:hidden'>
+                  {message}
+                </p>
+              )}
             </div>
           </section>
         )}

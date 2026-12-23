@@ -9,8 +9,8 @@ import useLivePreview from './useLivePreview';
 const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner…'];
 
 /**
- * A personal banner being made: the generated image, its live preview (`live`: the visitor is signed in and `username`
- * is a known profile) and the setup kept in the account. `check` runs before each generation and stops it when false,
+ * A personal banner being made: the generated image, its live preview (when `live`, for signed-in
+ * visitors only) and the setup kept in the account. `check` runs before each generation and stops it when false,
  * `onDrawing` when the drawing starts.
  */
 export default function useStandardBanner({ username, options, live, savedAtFirst, onSaved, check, onDrawing }) {
@@ -64,12 +64,7 @@ export default function useStandardBanner({ username, options, live, savedAtFirs
   };
 
   const current = formToSetup(options);
-  const tag = preview.problem
-    ? 'Preview unavailable'
-    : live
-      ? 'Preview'
-      : // Signed out, the image waits for the next generation
-        'Before your changes';
+  const tag = preview.problem ? 'Preview unavailable' : live ? 'Preview' : 'Before your changes';
   return {
     busy,
     phase,

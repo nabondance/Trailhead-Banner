@@ -58,8 +58,6 @@ export default function BannerGenerator({ count, start }) {
   const [savedUsername, setSavedUsername] = useState('');
   // 'closed' | 'open' | 'folded' (under a banner that stays on screen)
   const [optionsView, setOptionsView] = useState(start.customizing ? 'open' : 'closed');
-  // The last username Trailhead answered for: an account's own was checked when it was saved
-  const [known, setKnown] = useState(start.username);
   const field = useRef(null);
   const latest = useRef(start.username);
   useLiveSession(start.signedIn);
@@ -74,10 +72,7 @@ export default function BannerGenerator({ count, start }) {
   const verify = async () => {
     const format = validateUsernameFormat(username);
     const verdict = format.valid ? await validateUsernameWithApi(username) : format;
-    if (latest.current === username) {
-      setCheck(verdict);
-      if (verdict.valid) setKnown(username);
-    }
+    if (latest.current === username) setCheck(verdict);
     return verdict;
   };
 
@@ -91,7 +86,6 @@ export default function BannerGenerator({ count, start }) {
   const maker = useStandardBanner({
     username,
     options,
-    live: start.signedIn && optionsView !== 'closed' && username !== '' && known === username,
     savedAtFirst: start.savedSetup,
     // The pages already loaded in this tab still hold the previous setup
     onSaved: () => router.refresh(),
@@ -117,7 +111,6 @@ export default function BannerGenerator({ count, start }) {
       latest.current = stashed.username;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- in sessionStorage, which the server render can't read
       setUsername(stashed.username);
-      setKnown(stashed.username);
     }
     setOptionsView('open');
     // A setup saved earlier is only replaced when they ask
@@ -216,7 +209,6 @@ export default function BannerGenerator({ count, start }) {
             set={set}
             open={open}
             onOpenChange={(next) => setOptionsView(next ? 'open' : 'folded')}
-            live={start.signedIn && Boolean(maker.banner)}
             signedIn={start.signedIn}
           >
             {result && !start.signedIn && (
@@ -228,7 +220,7 @@ export default function BannerGenerator({ count, start }) {
                 >
                   Sign in
                 </a>{' '}
-                to keep this setup and see changes live
+                to keep this setup
               </p>
             )}
             {result && (start.canSaveUsername || savedUsername === result.request.username) && (
