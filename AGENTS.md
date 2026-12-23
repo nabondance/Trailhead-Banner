@@ -14,9 +14,7 @@ pnpm build   # Production build
 
 - **Framework**: Next.js 16 (App Router + Pages API hybrid)
 - **React**: v19
-- **Styling**: two root layouts during the THB 2.0 redesign:
-  - `src/app/(site)/`: current pages, plain CSS (custom classes in `src/styles/globals.css`)
-  - `src/app/(app)/`: redesigned pages, Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`
+- **Styling**: Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`
 - **Canvas**: @napi-rs/canvas (for image generation)
 - **Deployment**: Vercel
 - **Caching**: Upstash Redis (15min TTL for GraphQL, reset on hit up to 30min)
@@ -29,14 +27,14 @@ Generates LinkedIn banner images from Trailhead user data (badges, certification
 
 ## Critical Files (Read These First)
 
-| File                                     | Purpose                      |
-| ---------------------------------------- | ---------------------------- |
-| `src/banner/renderers/standardBanner.js` | Standard banner renderer     |
-| `src/banner/api/shared.js`               | Shared API utilities         |
-| `src/utils/graphqlUtils.js`              | Trailhead API integration    |
-| `src/pages/api/banner/standard.js`       | Standard banner API endpoint |
-| `src/data/banners.json`                  | Background image metadata    |
-| `src/components/BannerForm.js`           | Main user interface          |
+| File                                     | Purpose                         |
+| ---------------------------------------- | ------------------------------- |
+| `src/banner/renderers/standardBanner.js` | Standard banner renderer        |
+| `src/banner/api/shared.js`               | Shared API utilities            |
+| `src/utils/graphqlUtils.js`              | Trailhead API integration       |
+| `src/pages/api/banner/standard.js`       | Standard banner API endpoint    |
+| `src/data/banners.json`                  | Background image metadata       |
+| `src/components/app/generator/`          | Generator pages (home, company) |
 
 ## Architecture Patterns
 
@@ -44,7 +42,7 @@ Generates LinkedIn banner images from Trailhead user data (badges, certification
 
 ```mermaid
 graph TB
-    A[User Input] --> B[BannerForm Component]
+    A[User Input] --> B[BannerGenerator Component]
     B --> C[GET /api/validate-username]
     C --> D{Valid?}
     D -->|No| E[Show Error]
@@ -92,7 +90,7 @@ The Rewind image is the exception: it is drawn by `src/utils/generateRewind.js`,
 
 ```text
 src/
-├── app/              # Next.js App Router pages: (site)/ and (app)/ route groups, each with its own root layout
+├── app/              # Next.js App Router pages: (app)/ holds the root layout, (app)/(shell)/ the pages with the site header and footer
 ├── pages/api/        # API routes (Pages Router)
 ├── banner/           # Banner generation: api/, components/, renderers/, procedural/
 ├── components/       # React components
@@ -128,7 +126,7 @@ When creating a new page or editing an existing one, always add or update the `e
 
 > **Important:** page-level `openGraph` replaces (not merges) the layout default — always repeat the `images` array or the OG image will be lost.
 
-See any existing page (e.g. `src/app/(site)/gallery/page.js`) as a reference.
+See any existing page (e.g. `src/app/(app)/(shell)/gallery/page.js`) as a reference.
 
 When **adding** a new page, also update:
 
@@ -143,7 +141,7 @@ When **removing** a page, remove it from both files as well.
 1. Add to `public/assets/background-library/`
 2. Update `src/data/banners.json` with metadata (`src`, `alt`, `credit`), plus `focusY` when the subject isn't centered
    - `focusY` sets the vertical crop on the company banner (0 = keep top, 0.5 = center (default), 1 = keep bottom)
-3. Verify in the Backgrounds section of `/gallery`, and in the company form's Background Preview
+3. Verify in the Backgrounds tab of the gallery (`/gallery#backgrounds`), and in the company form's Background Preview
 
 ### Update Gallery Examples
 
@@ -236,7 +234,7 @@ THB 2.0 (accounts + redesign) is built on the long-lived `thb2.0` branch and rel
 - Fixes and non-UI work unrelated to 2.0: keep targeting `main`
 - Never rebase `thb2.0`: to bring in `main`, branch from `thb2.0`, merge `main` into it, open the PR into `thb2.0` and merge it with a merge commit (a PR with `main` itself as its head can't pass the branch protection)
 - The production Supabase database is shared: 2.0 schema changes are additive only (new tables, nullable columns)
-- New and redesigned pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Pages with the site header and footer go in `src/app/(app)/(shell)/` and add `<SideDots content={…} />` with their content width; the header, footer, dots and menus live in `src/components/app/`. Content pages use `ContentPage` and `PageHeader` (frame, dots, title), long ones also `DocLayout` ("On this page" and the marker on the linked section). Its root layout is separate so Tailwind's preflight never reaches the `(site)` pages; moving between the two groups is a full page load. Unknown URLs render `src/app/global-not-found.js`
+- New pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Pages with the site header and footer go in `src/app/(app)/(shell)/` and add `<SideDots content={…} />` with their content width; the header, footer, dots and menus live in `src/components/app/`. Content pages use `ContentPage` and `PageHeader` (frame, dots, title), long ones also `DocLayout` ("On this page" and the marker on the linked section). Unknown URLs render `src/app/global-not-found.js`
 
 ## Token-Saving References
 
@@ -245,7 +243,7 @@ Instead of asking for details, read these directly:
 - Username validation rules → `src/utils/usernameValidation.js`
 - Image validation logic → `src/utils/imageValidation.js`
 - API endpoint patterns → `src/pages/api/*.js`
-- Component structure → `src/components/BannerForm.js`
+- Component structure → `src/components/app/generator/BannerGenerator.js`
 - Background configs → `src/data/banners.json`
 
 ## Working Docs

@@ -37,14 +37,18 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 
 ## Auth routes
 
-| Route                                           | What it does                                                                                                                                                                                                   |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/login?next=`                                  | The sign-in page (Google and GitHub buttons). A signed-in visitor goes straight on to `next`. The header of the redesigned pages links to it, and shows the account menu (Sign out) once signed in             |
-| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                     |
-| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                              |
-| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                 |
-| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                           |
-| `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account` |
+| Route                                           | What it does                                                                                                                                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `/login?next=`                                  | The sign-in page (Google and GitHub buttons). A signed-in visitor goes straight on to `next`. The header of the redesigned pages links to it, and shows the account menu (Sign out) once signed in                             |
+| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                                     |
+| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                                              |
+| `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                                 |
+| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                           |
+| `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                 |
+| `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles` row; its `banners` rows stay, with `user_id` set to null. Clears the session cookies. Rate limit `account` |
+| `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                   |
+
+The account pages (`/account`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
 
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
 
@@ -62,11 +66,14 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 | `th_verified_at`      | timestamptz | server, after the ownership check                           |
 | `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink) |
 | `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                         |
+| `favorites`           | text[]      | the user (16 KB max)                                        |
 | `email_notifications` | boolean     | the user                                                    |
 | `created_at`          | timestamptz | default                                                     |
 | `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                           |
 
-RLS, owner only: a user can read their own row and update only `preferences` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
+`favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
+
+RLS, owner only: a user can read their own row and update only `preferences`, `favorites` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
 
 `github_username` comes from the GitHub identity data, which users cannot edit (unlike `user_metadata`), so star-gated perks can trust it.
 
@@ -77,6 +84,12 @@ Usernames are never updated automatically: the Trailhead API only looks profiles
 ### `banners`
 
 Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) is the THB account that generated the banner: filled by `/api/banner/standard` when the request carries a valid, unexpired session, null otherwise.
+
+The account overview reads this table with the service role (`src/utils/account/accountData.js`), always filtered on the session's user ID: the total, the days with banners, and the last banner of the claimed profile. Only banners made while signed in are counted. "New since your last banner" lists the certifications dated on or after that banner's day that it did not show; banners of other profiles (a colleague's) are ignored.
+
+## Profile photo
+
+The header and the account pages show the provider's photo, or the initials when there is none or it fails to load. The URL comes from `user_metadata`, which a user can edit, so `displayUser()` only keeps text values, and photos on the providers' own hosts. The photos are small already and skip the image optimizer.
 
 ## Testing locally
 

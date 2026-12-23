@@ -112,7 +112,9 @@ export default async function handler(req, res) {
     return res.status(503).json({ error: 'Trailhead is temporarily unavailable' });
   }
   if (!usernameValidation.valid) {
-    return res.status(400).json({ error: usernameValidation.message, validationError: true });
+    return res
+      .status(400)
+      .json({ error: usernameValidation.message, state: usernameValidation.state, validationError: true });
   }
 
   const startedAt = Date.now();

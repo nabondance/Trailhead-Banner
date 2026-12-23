@@ -1,6 +1,6 @@
 /**
  * Shared access to the `generation_count` database function, used by both the
- * server (bannerCountUtils.js, service role client) and the browser (GenerationCount, anon client).
+ * server (bannerCountUtils.js, service role client) and the browser (CountLine, anon client).
  * Client-safe: takes the Supabase client as a parameter and imports no server-only module.
  */
 

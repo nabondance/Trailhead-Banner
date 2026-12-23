@@ -1,6 +1,6 @@
 # Trailhead Banner design system
 
-The visual rules for the redesigned pages in `src/app/(app)/` (Tailwind v4 + shadcn/ui). The tokens live in `src/styles/app.css`; this file says how to use them. Pages still in `src/app/(site)/` keep the old look until they move.
+The visual rules for the pages in `src/app/(app)/` (Tailwind v4 + shadcn/ui). The tokens live in `src/styles/app.css`; this file says how to use them.
 
 ## 1. Atmosphere
 
@@ -48,10 +48,10 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 ## 4. Layout
 
 - **Header** (every page): sticky, compact (`h-16`), `max-w-7xl` on every page so it never shifts between pages; translucent background with blur, bottom border, all in Anta. Logo with a purple glow, "Trailhead Banner", nav, theme toggle, account slot on the right
-  - Nav: a Generators menu (Banner, Company, Rewind, each with an icon and a one-line description, Rewind with a year badge), How-To, Gallery. Releases, Sponsors, Terms and Trailhead Stats live in the footer
+  - Nav: a Generators menu that opens on hover, click or keyboard (Banner, Company, Rewind: a compact list, each with a `brand` line icon, green for Rewind, an Anta name and a one-line description, Rewind with a year badge; the current page on a grey row), How-To, Gallery. Releases, Sponsors, Terms and Trailhead Stats live in the footer
   - Phones: logo, "Sign in" and a menu button opening a side panel (Generators, Learn, theme at the bottom). The current page sits on a grey row (`bg-muted`, `foreground` text), the others in `muted-foreground`: Anta has one weight, so darker text alone did not show where you are. No colored bar
 - **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
-- **Content width**, per page: tool pages (home, company, Rewind) `max-w-3xl`, content pages `max-w-5xl`, the account space `max-w-7xl`
+- **Content width**, per page: tool pages (home, company) `max-w-3xl`, content pages and Rewind `max-w-5xl`, the gallery and the account space `max-w-7xl`
 - **First screen**: the content always fills at least the first screen, so the footer starts below the fold
 - **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), result, sponsors. The first screen holds only the tool; the sponsors start below the fold. Nothing below the form before the first Generate
 
@@ -63,11 +63,11 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter. It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
 - **Customize panel**: a card with tabs (Background, Counters, Rank, Superbadges, Stamps, Certifications; the company page adds Company logo and Export CSV). Each option is a row: label on the left (info tooltip when needed), control on the right. The panel height never changes while open (height of the tallest tab), so the page never jumps. Generate closes it
-- **Controls**: `Switch` for on/off, segmented `ToggleGroup` for 2 to 5 short choices (selected = `primary` tint and text), `Select` for longer lists, small number inputs for limits. Dependent options are indented with a left border
+- **Controls**: `Switch` for on/off, segmented `ToggleGroup` for 2 to 5 short choices (selected = `primary` tint, `foreground` text), `Select` for longer lists, small number inputs for limits. Dependent options are indented with a left border
 - **Ordered lists** (counters, stamp categories): sortable rows with a grip handle (dnd-kit, mouse, touch and keyboard), position number, remove button; unused items as "+" chips below
-- **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line; a pasted list splits into tags
+- **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line that says how many will be left out; a pasted list splits into tags. Past the limit of checks per minute, the rest is checked when the banner is generated
 - **Loading**: a placeholder the size of the banner, with one status line centered inside it ("Reading your Trailhead profile…", "Drawing your banner…"); the company page shows real progress ("5 of 8"). When the banner is ready the line fades out and the reveal effect plays in the same box. No fake checklists
-- **Result**: the banner full width, then Download (key button), Copy (outline), "How to set it on LinkedIn" link, then one quiet line "Sign in to keep this setup"
+- **Result**: the banner full width, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Once setups can be saved: one quiet line "Sign in to keep this setup"
 - **Warnings and errors**: warnings closed by default as one summary line, details on click. A failed generation is a red card with "Report an issue on GitHub"; certification maintenance is a blue info card
 
 ### Shared
@@ -82,7 +82,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 ### Pages with their own pattern
 
-- **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover
+- **Gallery**: two tabs, Example banners and Backgrounds, with the tab in the URL hash (`#examples`, `#backgrounds`, `#procedural`). A caption under each image (name, credit), never a hover-only overlay. Signed out, the favorite heart stays visible and opens a sign-in popover. Signed in, it fills in `brand` and an All / Favorites filter shows up; a card whose heart is removed stays until the filter is used again
 - **Releases**: the newest release sits in the timeline like the others, with its version larger in Anta and a "Latest" pill (`text-brand`, thin purple border) to its right; no card or band. Grey bullets. Releases without new features as one compact line; year pills on the timeline
 - **Login**: the sign-in card alone, centered (`max-w-sm`): logo, "Sign in to Trailhead Banner", one line on what an account keeps, the Google and GitHub buttons, the privacy line. No slogan, list of benefits or example banner
 - **Account**: a user space at `max-w-7xl` with its own sidebar (on phones, a row of five icons with labels), no side dots. The sidebar marks the current page like the phone menu: a grey row with dark text, no bar. Planned features greyed under "Soon". Deleting the account is a full-width row at the bottom with type-to-confirm

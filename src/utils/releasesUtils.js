@@ -17,4 +17,21 @@ function filterReleases(releases, filter) {
     }));
 }
 
-export { extractDisplayContent, filterReleases };
+// "# Fixes\n- item" blocks of the release notes, grouped by heading. Text only: nothing here is trusted as HTML
+function parseReleaseNotes(body) {
+  const groups = [];
+  for (const line of extractDisplayContent(body || '').split('\n')) {
+    const text = line.trim();
+    if (!text) continue;
+    const heading = text.match(/^#+\s+(.*)/);
+    if (heading) {
+      groups.push({ title: heading[1], items: [] });
+      continue;
+    }
+    if (!groups.length) groups.push({ title: '', items: [] });
+    groups.at(-1).items.push(text.replace(/^[-*]\s+/, ''));
+  }
+  return groups;
+}
+
+export { filterReleases, parseReleaseNotes };

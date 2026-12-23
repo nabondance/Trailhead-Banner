@@ -1,0 +1,217 @@
+'use client';
+
+import { useRef, useState, useSyncExternalStore } from 'react';
+import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
+import { Tabs } from '@base-ui/react/tabs';
+import { ArrowDown, Heart, Sparkles } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import BackgroundCard, { FavoriteButton, FavoritesError, heartClass } from './BackgroundCard';
+import BannerViewer from './BannerViewer';
+import useFavorites from './useFavorites';
+
+// The examples on a phone's first screen. Every other image loads as it comes into view, which is also what keeps
+// the closed tab from loading
+const EAGER_EXAMPLES = 4;
+
+// Displayed widths, so a phone doesn't download images twice as wide as they are shown
+const EXAMPLE_SIZES = '(max-width: 767px) calc(100vw - 34px), (max-width: 1279px) calc(50vw - 26px), 614px';
+const BACKGROUND_SIZES = '(max-width: 1023px) calc(50vw - 24px), (max-width: 1279px) calc(33vw - 21px), 403px';
+const PROCEDURAL_SIZES = '(max-width: 1023px) calc(50vw - 24px), (max-width: 1279px) calc(25vw - 22px), 298px';
+
+// The tab lives in the URL hash. Anything else opens the examples, #banners (the old name) included
+const readTab = () => (['#backgrounds', '#procedural'].includes(location.hash) ? 'backgrounds' : 'examples');
+
+const subscribeToHash = (onChange) => {
+  addEventListener('hashchange', onChange);
+  return () => removeEventListener('hashchange', onChange);
+};
+
+const openTab = (tab) => {
+  // Not location.hash, which would scroll. pushState is silent, so tell the hash readers
+  history.pushState(null, '', `#${tab}`);
+  dispatchEvent(new HashChangeEvent('hashchange'));
+};
+
+// One popover shared by all the hearts of a signed-out visitor
+const signInPopover = PopoverPrimitive.createHandle();
+
+function SignInHeart({ name }) {
+  return (
+    <PopoverTrigger handle={signInPopover} aria-label={`Add ${name} to favorites`} className={heartClass}>
+      <Heart className='size-4' />
+    </PopoverTrigger>
+  );
+}
+
+const tabClass =
+  '-mb-px border-b-2 border-transparent py-2.5 font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:border-brand data-active:text-foreground max-sm:min-h-11';
+
+const filterClass =
+  'px-3! data-pressed:bg-primary/20 data-pressed:font-medium data-pressed:text-foreground max-sm:h-10';
+
+export default function Gallery({ examples, backgrounds, proceduralStyles, signedIn, savedFavorites }) {
+  // null until hydrated: the server never sees the hash (.gallery-loading in app.css covers the wait)
+  const tab = useSyncExternalStore(subscribeToHash, readTab, () => null);
+  const [viewed, setViewed] = useState(null);
+  const [viewerOpen, setViewerOpen] = useState(false);
+  const viewedImage = useRef(null);
+  const { favorites, setFavorite, error } = useFavorites(savedFavorites);
+  // The favorites when the filter was turned on, so a card stays there after its heart is removed by mistake
+  const [filtered, setFiltered] = useState(null);
+  const shown = filtered ? backgrounds.filter(({ src }) => filtered.includes(src)) : backgrounds;
+  const heartFor = ({ src, alt }) => {
+    if (!signedIn) return <SignInHeart name={alt} />;
+    // Signed in but the favorites could not be read: no heart rather than a wrong one
+    if (!savedFavorites) return null;
+    return <FavoriteButton name={alt} on={favorites.includes(src)} onChange={(on) => setFavorite(src, on)} />;
+  };
+  const view = (item, image) => {
+    viewedImage.current = image;
+    setViewed(item);
+    setViewerOpen(true);
+  };
+
+  // Both panels stay in the page, so a link to #procedural lands on it. `hidden` is replaced by a class because
+  // .gallery-loading could not override the attribute
+  const panel = { keepMounted: true, hidden: false, tabIndex: -1, className: 'mt-6 outline-none data-hidden:hidden' };
+
+  return (
+    <>
+      <Tabs.Root
+        value={tab ?? 'examples'}
+        onValueChange={openTab}
+        className={`mt-6 sm:mt-10 ${tab ? '' : 'gallery-loading'}`}
+      >
+        <Tabs.List aria-label='Gallery' className='flex gap-6 border-b text-sm'>
+          <Tabs.Tab value='examples' className={tabClass}>
+            Example banners ({examples.length})
+          </Tabs.Tab>
+          <Tabs.Tab value='backgrounds' className={tabClass}>
+            Backgrounds ({backgrounds.length + proceduralStyles.length})
+          </Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value='examples' {...panel}>
+          <div className='grid gap-4 md:grid-cols-2'>
+            {examples.map(({ id, description }, index) => (
+              <BackgroundCard
+                key={id}
+                src={`/assets/examples/${id}.webp`}
+                alt={`Example banner: ${description}`}
+                name={description}
+                sizes={EXAMPLE_SIZES}
+                eager={index < EAGER_EXAMPLES}
+                onOpen={view}
+              />
+            ))}
+          </div>
+        </Tabs.Panel>
+
+        <Tabs.Panel value='backgrounds' {...panel}>
+          {/* The scroll margin keeps a link to #backgrounds at the top of the page, title included */}
+          <div id='backgrounds' className='scroll-mt-[100vh]'>
+            <div className='mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:mb-3'>
+              {!filtered && (
+                <a
+                  href='#procedural'
+                  className='inline-flex items-center gap-1.5 rounded-sm text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11'
+                >
+                  <Sparkles className='size-3.5 shrink-0 text-brand' />
+                  Also {proceduralStyles.length} procedural styles
+                  <ArrowDown className='size-3.5 shrink-0' />
+                </a>
+              )}
+              {savedFavorites && (
+                <ToggleGroup
+                  aria-label='Backgrounds to show'
+                  variant='outline'
+                  spacing={0}
+                  className='ml-auto max-sm:ml-0'
+                  value={[filtered ? 'favorites' : 'all']}
+                  onValueChange={([value]) => value && setFiltered(value === 'favorites' ? favorites : null)}
+                >
+                  <ToggleGroupItem value='all' className={filterClass}>
+                    All
+                  </ToggleGroupItem>
+                  <ToggleGroupItem value='favorites' className={filterClass}>
+                    <Heart /> Favorites ({favorites.length})
+                  </ToggleGroupItem>
+                </ToggleGroup>
+              )}
+            </div>
+            {shown.length === 0 && (
+              <p className='py-12 text-center text-sm text-muted-foreground'>
+                No favorites yet. Tap the heart on a background to keep it.
+              </p>
+            )}
+            <div className='grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3'>
+              {shown.map(({ src, alt, credit }) => (
+                <BackgroundCard
+                  key={src}
+                  compact
+                  src={src}
+                  alt={alt}
+                  name={alt}
+                  credit={credit}
+                  sizes={BACKGROUND_SIZES}
+                  heart={heartFor({ src, alt })}
+                  onOpen={view}
+                />
+              ))}
+            </div>
+            {!filtered && (
+              <section id='procedural' className='mt-12 scroll-mt-24'>
+                <h2 className='flex items-center gap-2 font-semibold'>
+                  <Sparkles className='size-4 text-brand' /> Procedural styles
+                </h2>
+                <p className='mt-1 text-sm text-muted-foreground'>
+                  Made from your Trailhead profile. Yours changes as you earn badges and certifications.
+                </p>
+                <div className='mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4'>
+                  {proceduralStyles.map(({ id, name }) => (
+                    <BackgroundCard
+                      key={id}
+                      compact
+                      src={`/assets/procedural/${id}.webp`}
+                      alt={`${name} procedural background`}
+                      name={name}
+                      sizes={PROCEDURAL_SIZES}
+                      onOpen={view}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </Tabs.Panel>
+      </Tabs.Root>
+
+      <FavoritesError>{error}</FavoritesError>
+
+      <Popover handle={signInPopover}>
+        <PopoverContent className='w-64 items-start gap-3 p-4'>
+          <PopoverTitle>Sign in to keep your favorites</PopoverTitle>
+          <Button
+            nativeButton={false}
+            render={<a href={`/login?next=${encodeURIComponent('/gallery#backgrounds')}`} />}
+            className='font-semibold max-sm:h-11 max-sm:px-4'
+          >
+            Sign in
+          </Button>
+        </PopoverContent>
+      </Popover>
+
+      <BannerViewer
+        open={viewerOpen}
+        onOpenChange={setViewerOpen}
+        src={viewed?.src}
+        title={viewed?.name}
+        returnFocus={viewedImage}
+      >
+        {viewed?.credit && <span className='text-muted-foreground'>Credit: {viewed.credit}</span>}
+      </BannerViewer>
+    </>
+  );
+}

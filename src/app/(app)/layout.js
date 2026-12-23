@@ -5,13 +5,16 @@ import Script from 'next/script';
 
 import '@/styles/app.css';
 
+import SiteJsonLd from '@/components/SiteJsonLd';
 import ThemeProvider from '@/components/ThemeProvider';
+import { SITE_URL, siteCredits } from '@/utils/seoUtils';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
 const anta = localFont({ src: '../../../public/assets/fonts/Anta.woff2', variable: '--font-anta', display: 'swap' });
 
 export const metadata = {
-  metadataBase: new URL('https://thb.nabondance.me'),
+  metadataBase: new URL(SITE_URL),
+  ...siteCredits,
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: '32x32' },
@@ -27,11 +30,11 @@ export const metadata = {
   manifest: '/site.webmanifest',
 };
 
-// Separate root layout from (site): Tailwind's preflight must not reach the pages still styled by globals.css
 export default function AppLayout({ children }) {
   return (
     <html lang='en' className={`${inter.variable} ${anta.variable}`} suppressHydrationWarning>
       <head>
+        <SiteJsonLd />
         <Script
           src='https://cloud.umami.is/script.js'
           data-website-id='b540d5cc-247f-426e-87ec-0c1258767c22'

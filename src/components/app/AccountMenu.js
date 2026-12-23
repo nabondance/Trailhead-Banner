@@ -1,6 +1,8 @@
 'use client';
 
-import { ChevronDown, LogOut } from 'lucide-react';
+import { useState } from 'react';
+import Image from 'next/image';
+import { ChevronDown, CircleUser, LogOut } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -9,10 +11,25 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-export function Avatar({ user }) {
+export function Avatar({ user, className = 'size-8 text-xs' }) {
+  const [failed, setFailed] = useState(false);
   return (
-    <span className='flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-background'>
-      {user.initials}
+    <span
+      className={`relative flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-primary font-semibold text-primary-foreground ${className}`}
+    >
+      {user.photo && !failed ? (
+        <Image
+          src={user.photo}
+          alt=''
+          fill
+          unoptimized
+          referrerPolicy='no-referrer'
+          className='bg-muted'
+          onError={() => setFailed(true)}
+        />
+      ) : (
+        user.initials
+      )}
     </span>
   );
 }
@@ -42,6 +59,9 @@ export default function AccountMenu({ user, className = '' }) {
           {user.email && <p className='truncate text-xs text-muted-foreground'>{user.email}</p>}
         </div>
         <DropdownMenuSeparator />
+        <DropdownMenuItem className='max-md:h-11' render={<a href='/account' />}>
+          <CircleUser /> Your account
+        </DropdownMenuItem>
         <SignOutForm>
           <DropdownMenuItem nativeButton render={<button type='submit' className='w-full max-md:h-11' />}>
             <LogOut /> Sign out

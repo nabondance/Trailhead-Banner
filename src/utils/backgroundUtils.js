@@ -1,61 +1,6 @@
-import { validateImageFile } from './imageValidation';
+import { getCroppedImage, resizeImageForPayload } from './cropUtils';
 
-export const handleFileChange = async (file, setBackgroundImageUrlError, setOptions, setUploadedFile) => {
-  if (file) {
-    const validation = validateImageFile(file);
-    if (!validation.valid) {
-      setBackgroundImageUrlError(validation.message);
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      setOptions((prevOptions) => ({
-        ...prevOptions,
-        backgroundImageUrl: reader.result,
-        customBackgroundImageUrl: '', // Clear custom URL when uploading
-      }));
-      setUploadedFile(file);
-      setBackgroundImageUrlError('');
-    };
-    reader.readAsDataURL(file);
-  }
-};
-
-export const handleBackgroundKindChange = (kind, setOptions) => {
-  setOptions((prevOptions) => ({
-    ...prevOptions,
-    backgroundKind: kind,
-  }));
-};
-
-export const handleBackgroundColorChange = (color, setOptions) => {
-  setOptions((prevOptions) => ({
-    ...prevOptions,
-    backgroundColor: color,
-  }));
-};
-
-export const handleCustomUrlChange = (url, setOptions, setBackgroundImageUrlError) => {
-  setOptions((prevOptions) => ({
-    ...prevOptions,
-    customBackgroundImageUrl: url,
-  }));
-  if (!url) {
-    setBackgroundImageUrlError('');
-  }
-};
-
-export const handlePredefinedImageChange = (src, setOptions) => {
-  const baseUrl = window.location.origin;
-  const newUrl = `${baseUrl}${src}`;
-  setOptions((prevOptions) => ({
-    ...prevOptions,
-    backgroundLibraryUrl: newUrl,
-  }));
-};
-
-export const getBackgroundPreviewSrc = (options) => {
+const backgroundSrc = (options) => {
   if (options.backgroundKind === 'library') {
     return options.backgroundLibraryUrl;
   } else if (options.backgroundKind === 'customUrl') {
@@ -64,4 +9,29 @@ export const getBackgroundPreviewSrc = (options) => {
     return options.backgroundImageUrl;
   }
   return null;
+};
+
+/** Crop of an uploaded background, before the user touches it (see BannerCropper). `upload` changes with each file, even the same one */
+export const NO_CROP = { upload: 0, area: null, skipped: false, position: { x: 0, y: 0 }, zoom: 1 };
+
+/** The form's options as the banner APIs expect them: absolute library URL, uploaded image cropped and resized. */
+export const optionsForApi = async ({ crop, ...options }, size) => {
+  const backgroundLibraryUrl = new URL(options.backgroundLibraryUrl, window.location.origin).href;
+  let backgroundImageUrl = backgroundSrc({ ...options, backgroundLibraryUrl });
+  if (options.backgroundKind === 'upload' && options.backgroundImageUrl) {
+    backgroundImageUrl =
+      !crop.skipped && crop.area
+        ? await getCroppedImage(options.backgroundImageUrl, crop.area, size)
+        : await resizeImageForPayload(options.backgroundImageUrl, size);
+  }
+  const limit = (value) => (value ? parseInt(value) : undefined);
+  return {
+    ...options,
+    backgroundLibraryUrl,
+    backgroundImageUrl,
+    customBackgroundImageUrl: options.backgroundKind === 'customUrl' ? options.customBackgroundImageUrl : '',
+    counterOrder: options.selectedCounters.map((c) => c.id),
+    lastXCertifications: limit(options.lastXCertifications),
+    lastXSuperbadges: limit(options.lastXSuperbadges),
+  };
 };
