@@ -113,9 +113,10 @@ function LogoTab({ options, set }) {
       />
       {options.companyLogoKind === 'upload' && (
         <UploadZone
-          title={options.companyLogoUrl ? 'Choose another logo' : 'Choose your company logo'}
+          title='Choose your company logo'
           hint='A PNG or SVG with a transparent background works best'
-          fileName={options.companyLogoUrl && fileName}
+          chosen={Boolean(options.companyLogoUrl)}
+          fileName={fileName}
           onFile={read}
         />
       )}

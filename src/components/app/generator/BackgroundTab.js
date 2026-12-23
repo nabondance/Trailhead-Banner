@@ -9,7 +9,7 @@ import banners from '@/data/banners.json';
 import { NO_CROP } from '@/utils/backgroundUtils';
 import { validateImageFile } from '@/utils/imageValidation';
 import BannerCropper from './BannerCropper';
-import { Pick, Row, Seg, UploadZone } from './controls';
+import { dropTarget, Pick, Row, Seg, UploadZone } from './controls';
 import { FavoritesContext } from './FavoritesContext';
 
 const KINDS = [
@@ -92,9 +92,10 @@ function UploadedImage({ options, set, size }) {
   return (
     <>
       <UploadZone
-        title={options.backgroundImageUrl ? 'Choose another image' : 'Choose an image'}
+        title='Choose an image'
         hint={`Recommended size: ${size.width} x ${size.height} pixels. You can crop it after.`}
-        fileName={options.backgroundImageUrl && fileName}
+        chosen={Boolean(options.backgroundImageUrl)}
+        fileName={fileName}
         onFile={read}
       />
       {error && (
@@ -103,7 +104,9 @@ function UploadedImage({ options, set, size }) {
         </p>
       )}
       {options.backgroundImageUrl && (
-        <BannerCropper src={options.backgroundImageUrl} size={size} crop={options.crop} onChange={setCrop} />
+        <div {...dropTarget(read)}>
+          <BannerCropper src={options.backgroundImageUrl} size={size} crop={options.crop} onChange={setCrop} />
+        </div>
       )}
     </>
   );
