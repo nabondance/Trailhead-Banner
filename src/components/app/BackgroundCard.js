@@ -1,7 +1,9 @@
 'use client';
 
 import Image from 'next/image';
+import Link from 'next/link';
 import { Heart, Maximize2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 export const heartClass =
   'relative flex size-8 shrink-0 items-center justify-center rounded-full bg-background/85 shadow-sm backdrop-blur transition outline-none after:absolute after:-inset-1.5 hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:absolute sm:top-2 sm:right-2';
@@ -30,15 +32,41 @@ export function FavoritesError({ children }) {
   );
 }
 
-// `compact`: half the screen wide on phones, where only the name and the heart fit
-export default function BackgroundCard({ src, alt, name, credit, sizes, eager, compact, heart, onOpen }) {
+/** Where a gallery card leads: the generator with that look filled in (read by getGeneratorStart). */
+export const generatorLink = {
+  background: (src) => `/?bg=${encodeURIComponent(src.split('/').pop())}`,
+  procedural: (id) => `/?procedural=${id}`,
+  example: (id) => `/?preset=${id}`,
+};
+
+export function UseButton({ href, name, className = '' }) {
+  return (
+    <Button
+      variant='outline'
+      size='sm'
+      nativeButton={false}
+      // One page for search engines, whatever the look
+      render={<Link href={href} prefetch={false} rel='nofollow' />}
+      aria-label={`Use ${name}`}
+      className={`bg-card font-semibold max-sm:h-11 max-sm:px-4 max-sm:text-sm ${className}`}
+    >
+      Use
+    </Button>
+  );
+}
+
+/**
+ * `use` is a `generatorLink`. `compact`: half the screen wide on phones, where only the name and the heart fit; "Use" is in
+ * the full-screen view.
+ */
+export default function BackgroundCard({ src, alt, name, credit, use, sizes, eager, compact, heart, onOpen }) {
   return (
     <figure className='relative overflow-hidden rounded-lg border bg-card has-[[data-image]:focus-visible]:ring-2 has-[[data-image]:focus-visible]:ring-ring'>
       <button
         type='button'
         data-image
         aria-label={`View ${name} full screen`}
-        onClick={(event) => onOpen({ src, name, credit }, event.currentTarget)}
+        onClick={(event) => onOpen({ src, name, credit, use }, event.currentTarget)}
         className='group relative block w-full cursor-zoom-in outline-none'
       >
         <Image
@@ -58,7 +86,7 @@ export default function BackgroundCard({ src, alt, name, credit, sizes, eager, c
         className={
           compact
             ? 'flex items-center justify-between gap-3 p-3 max-sm:min-h-12 max-sm:gap-2 max-sm:py-1 max-sm:pr-2 max-sm:pl-2.5'
-            : 'p-3 text-sm text-pretty'
+            : 'flex items-center justify-between gap-3 p-3 text-sm text-pretty max-sm:py-2'
         }
       >
         {compact ? (
@@ -70,6 +98,7 @@ export default function BackgroundCard({ src, alt, name, credit, sizes, eager, c
         ) : (
           name
         )}
+        {use && <UseButton href={use} name={name} className={compact ? 'max-sm:hidden' : ''} />}
         {heart}
       </figcaption>
     </figure>
