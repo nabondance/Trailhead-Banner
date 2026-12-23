@@ -73,6 +73,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 ### Shared
 
+- **Buttons that open another site** (sign-in, Connect): on click the logo becomes a spinner and the label "Opening Google…", and further clicks do nothing until the page changes
 - **Announcements**: three displays, chosen per announcement: a **bar** under the header (outages, anything that must be seen), a **chip** above the title (launches), a **card** above the title (longer text, its first line as the title). Stored in the nullable `display` column of the `announcement` table; when empty, chip for `info` and `success`, bar for `warning` and `error`
 - **Page header** (content pages): the Anta title alone. No eyebrow (the small purple line above a title) unless it says something the title and the menu don't: the year on Rewind ("Trailhead Rewind 2026"). No intro sentence when the title says enough: explanatory lines under titles read as filler. Keep a line only when it carries a fact ("Last updated …")
 - **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the logo purple that sweeps under it, then fades in about 2.5 s

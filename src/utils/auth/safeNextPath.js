@@ -27,7 +27,10 @@ export function loginErrorUrl(origin, next) {
   return url;
 }
 
-/** Back to the settings after trying to connect GitHub: `taken`, `cancelled` or `failed`. */
-export function linkResultUrl(origin, result) {
-  return new URL(`/account/settings?link=${result}`, origin);
+/** Back to the settings after trying to connect a provider: `taken`, `cancelled` or `failed`. */
+export function linkResultUrl(origin, provider, result) {
+  const url = new URL('/account/settings', origin);
+  url.searchParams.set('link', result);
+  url.searchParams.set('provider', provider);
+  return url;
 }

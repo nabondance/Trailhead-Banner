@@ -15,11 +15,12 @@ export async function GET(request) {
     console.error('[Auth] Code exchange failed:', error.message);
   }
 
-  if (searchParams.has('link')) {
+  const linked = searchParams.get('link');
+  if (linked) {
     const taken = searchParams.get('error_code') === 'identity_already_exists';
     const cancelled = searchParams.get('error') === 'access_denied';
-    if (!taken && !cancelled) console.error('[Auth] GitHub link failed:', searchParams.get('error_code'));
-    return NextResponse.redirect(linkResultUrl(origin, taken ? 'taken' : cancelled ? 'cancelled' : 'failed'));
+    if (!taken && !cancelled) console.error('[Auth] Link failed:', searchParams.get('error_code'));
+    return NextResponse.redirect(linkResultUrl(origin, linked, taken ? 'taken' : cancelled ? 'cancelled' : 'failed'));
   }
 
   // No code: the user cancelled at the provider, or the provider returned an error

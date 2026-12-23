@@ -5,6 +5,7 @@ import DeleteAccount from '@/components/app/account/DeleteAccount';
 import Panel from '@/components/app/account/Panel';
 import { Avatar, SignOutForm } from '@/components/app/AccountMenu';
 import { GitHubMark, GoogleMark } from '@/components/app/BrandMarks';
+import { ConnectButton } from '@/components/app/ProviderButtons';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
 
 const title = 'Account settings | Trailhead Banner';
@@ -33,17 +34,19 @@ const PROVIDERS = [
 ];
 
 const LINK_PROBLEMS = {
-  taken:
-    'This GitHub account already has its own Trailhead Banner account. To connect it here, sign in with it and delete that account first.',
-  cancelled: 'GitHub was not connected.',
-  failed: "GitHub couldn't be connected. Please try again.",
+  taken: (name) =>
+    `This ${name} account already has its own Trailhead Banner account. To connect it here, sign in with it and delete that account first.`,
+  cancelled: (name) => `${name} was not connected.`,
+  failed: (name) => `${name} couldn't be connected. Please try again.`,
 };
 
 export default async function SettingsPage({ searchParams }) {
   const user = await requireUser('/account/settings');
   const shown = displayUser(user);
   const isConnected = (provider) => Boolean(user.app_metadata?.providers?.includes(provider));
-  const problem = !isConnected('github') && LINK_PROBLEMS[(await searchParams).link];
+  const { link, provider: tried } = await searchParams;
+  const missing = PROVIDERS.find(([provider]) => provider === tried && !isConnected(provider));
+  const problem = missing && Object.hasOwn(LINK_PROBLEMS, link) && LINK_PROBLEMS[link](missing[1]);
   return (
     <>
       <AccountHeader title='Settings' />
@@ -62,37 +65,26 @@ export default async function SettingsPage({ searchParams }) {
         </section>
         <Panel title='Sign-in methods'>
           <ul className='divide-y border-y text-sm'>
-            {PROVIDERS.filter(([provider]) => isConnected(provider) || provider === 'github').map(
-              ([provider, label, Mark]) => {
-                const identity = user.identities?.find((entry) => entry.provider === provider)?.identity_data;
-                const account = provider === 'github' ? identity?.user_name : identity?.email;
-                return (
-                  <li key={provider} className='flex items-center gap-3 py-3'>
-                    <Mark className='size-5 shrink-0' />
-                    <span className='min-w-0 flex-1'>
-                      <span className='block font-medium'>{label}</span>
-                      {account && <span className='block text-xs break-words text-muted-foreground'>{account}</span>}
+            {PROVIDERS.map(([provider, label, Mark]) => {
+              const identity = user.identities?.find((entry) => entry.provider === provider)?.identity_data;
+              const account = provider === 'github' ? identity?.user_name : identity?.email;
+              return (
+                <li key={provider} className='flex items-center gap-3 py-3'>
+                  <Mark className='size-5 shrink-0' />
+                  <span className='min-w-0 flex-1'>
+                    <span className='block font-medium'>{label}</span>
+                    {account && <span className='block text-xs break-words text-muted-foreground'>{account}</span>}
+                  </span>
+                  {isConnected(provider) ? (
+                    <span className='flex items-center gap-1'>
+                      <Check className='size-4 text-success' /> Connected
                     </span>
-                    {isConnected(provider) ? (
-                      <span className='flex items-center gap-1'>
-                        <Check className='size-4 text-success' /> Connected
-                      </span>
-                    ) : (
-                      <form action='/auth/link' method='post'>
-                        <Button
-                          type='submit'
-                          variant='outline'
-                          aria-label='Connect GitHub'
-                          className='max-sm:h-11 max-sm:px-4'
-                        >
-                          Connect
-                        </Button>
-                      </form>
-                    )}
-                  </li>
-                );
-              }
-            )}
+                  ) : (
+                    <ConnectButton provider={provider} name={label} />
+                  )}
+                </li>
+              );
+            })}
           </ul>
           {problem && (
             <p role='alert' className='mt-3 text-sm text-destructive'>
