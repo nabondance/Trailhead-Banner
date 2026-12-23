@@ -186,67 +186,70 @@ export default function BannerWorkspace({
 
   return (
     <div ref={page} className='scroll-mt-16 space-y-4 text-left sm:scroll-mt-20'>
-      {banner && (
-        <>
-          <section
-            aria-label={title}
-            className={`${CARD} sticky top-16 z-20 max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 sm:top-20`}
-          >
-            {banner.src ? <Picture {...banner} size={size} title={title} /> : banner.placeholder}
-            {buttons('mt-4 max-sm:hidden')}
-          </section>
-          {buttons('sm:hidden')}
-        </>
-      )}
-      {showSteps && steps && (
-        <div
-          id={stepsId}
-          className='rounded-xl border bg-card p-4 text-sm [&_a]:underline [&_a]:decoration-primary [&_a]:underline-offset-4 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5'
-        >
-          {steps}
-        </div>
-      )}
-      <div className='space-y-3 empty:hidden'>{children}</div>
-      {foldable && (
-        <div className='text-center'>
-          <CustomizeToggle open={open} onOpenChange={onOpenChange} panelId={optionsId} />
-        </div>
-      )}
-      {open && (
-        <section ref={card} id={optionsId} aria-label='Options' className={CARD}>
-          <Tabs defaultValue={tabs[0].id} className='sm:grid sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-6'>
-            <TabsList className='h-auto! w-full max-sm:grid max-sm:grid-cols-3 max-sm:*:h-11 max-sm:*:px-1 max-[374px]:*:text-[13px] sm:flex-col sm:items-stretch sm:justify-start sm:gap-1 sm:self-start sm:bg-transparent sm:p-0 sm:*:h-9 sm:*:flex-none sm:*:justify-start sm:*:px-3 sm:*:data-active:bg-muted! sm:*:data-active:shadow-none!'>
-              {tabs.map(({ id, title: label }) => (
-                <TabsTrigger key={id} value={id}>
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-            <div>
-              {tabs.map(({ id, Body }) => (
-                <TabsContent
-                  key={id}
-                  value={id}
-                  keepMounted
-                  className={`max-sm:pt-4 ${id === 'background' ? '' : 'sm:max-w-xl'}`}
-                >
-                  <Body {...bodyProps} />
-                </TabsContent>
-              ))}
-            </div>
-          </Tabs>
-          <div className='mt-4 flex min-h-11 items-center justify-end gap-3 max-sm:justify-between sm:min-h-0'>
-            <button
-              type='button'
-              onClick={onReset}
-              className='flex items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11'
+      {/* The banner sticks within this block only, so it never slides over the notes */}
+      <div className='space-y-4'>
+        {banner && (
+          <>
+            <section
+              aria-label={title}
+              className={`${CARD} sticky top-16 z-20 max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 sm:top-20`}
             >
-              <RotateCcw className='size-3.5' /> Reset <span className='max-sm:hidden'>to defaults</span>
-            </button>
-            {!ready && generateButton('px-5 sm:hidden')}
+              {banner.src ? <Picture {...banner} size={size} title={title} /> : banner.placeholder}
+              {buttons('mt-4 max-sm:hidden')}
+            </section>
+            {buttons('sm:hidden')}
+          </>
+        )}
+        {showSteps && steps && (
+          <div
+            id={stepsId}
+            className='rounded-xl border bg-card p-4 text-sm [&_a]:underline [&_a]:decoration-primary [&_a]:underline-offset-4 [&_ol]:list-decimal [&_ol]:space-y-1.5 [&_ol]:pl-5'
+          >
+            {steps}
           </div>
-        </section>
-      )}
+        )}
+        <div className='space-y-3 empty:hidden'>{children}</div>
+        {foldable && (
+          <div className='text-center'>
+            <CustomizeToggle open={open} onOpenChange={onOpenChange} panelId={optionsId} />
+          </div>
+        )}
+        {open && (
+          <section ref={card} id={optionsId} aria-label='Options' className={CARD}>
+            <Tabs defaultValue={tabs[0].id} className='sm:grid sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-6'>
+              <TabsList className='h-auto! w-full max-sm:grid max-sm:grid-cols-3 max-sm:*:h-11 max-sm:*:px-1 max-[374px]:*:text-[13px] sm:flex-col sm:items-stretch sm:justify-start sm:gap-1 sm:self-start sm:bg-transparent sm:p-0 sm:*:h-9 sm:*:flex-none sm:*:justify-start sm:*:px-3 sm:*:data-active:bg-muted! sm:*:data-active:shadow-none!'>
+                {tabs.map(({ id, title: label }) => (
+                  <TabsTrigger key={id} value={id}>
+                    {label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              <div>
+                {tabs.map(({ id, Body }) => (
+                  <TabsContent
+                    key={id}
+                    value={id}
+                    keepMounted
+                    className={`max-sm:pt-4 ${id === 'background' ? '' : 'sm:max-w-xl'}`}
+                  >
+                    <Body {...bodyProps} />
+                  </TabsContent>
+                ))}
+              </div>
+            </Tabs>
+            <div className='mt-4 flex min-h-11 items-center justify-end gap-3 max-sm:justify-between sm:min-h-0'>
+              <button
+                type='button'
+                onClick={onReset}
+                className='flex items-center gap-1 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:min-h-11'
+              >
+                <RotateCcw className='size-3.5' /> Reset <span className='max-sm:hidden'>to defaults</span>
+              </button>
+              {!ready && generateButton('px-5 sm:hidden')}
+            </div>
+          </section>
+        )}
+      </div>
       <div className='space-y-3 empty:hidden'>{notes}</div>
     </div>
   );
