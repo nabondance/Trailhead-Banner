@@ -44,7 +44,7 @@ function Save({ src, fileName, onStatus }) {
 
 /**
  * The image kept from the last generation (`src`, null when there is none anymore). `request` makes the same banner
- * again with today's Trailhead data, as a new generation; null when it was made with an uploaded image, which is not kept.
+ * again with today's Trailhead data, as a new generation; null when it was made with an uploaded image that the account doesn't keep.
  */
 export default function LatestBanner({ username, src, made, request }) {
   const router = useRouter();

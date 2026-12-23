@@ -3,6 +3,7 @@ import { warmBannerData } from '@/banner/api/warmBannerData';
 import Announcements, { Bar } from '@/components/app/generator/Announcements';
 import BannerGenerator from '@/components/app/generator/BannerGenerator';
 import GeneratorPage from '@/components/app/generator/GeneratorPage';
+import { KeptBackgroundsProvider } from '@/components/app/generator/KeptBackgroundsContext';
 import SponsorsSection from '@/components/app/generator/SponsorsSection';
 import { getBannerCount, getGenerationCount, formatBannerCount } from '@/utils/bannerCountUtils';
 import { setupToRequest } from '@/utils/bannerSetup';
@@ -69,7 +70,9 @@ export default async function Home({ searchParams }) {
       }
       after={<SponsorsSection />}
     >
-      <BannerGenerator count={await getGenerationCount('banners')} start={start} />
+      <KeptBackgroundsProvider kept={start.kept}>
+        <BannerGenerator count={await getGenerationCount('banners')} start={start} />
+      </KeptBackgroundsProvider>
     </GeneratorPage>
   );
 }

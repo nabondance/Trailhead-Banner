@@ -6,7 +6,8 @@ import STAMP_CATEGORIES from '../data/stampCategories.json';
 /**
  * The options of a personal banner as plain data ("setup"): what an account keeps, what a gallery example or a past
  * banner is turned into. Field names are those of /api/banner/standard. The form holds the same options, with whole
- * counters and stamp categories instead of their ids, and the uploaded image, which is never part of a setup.
+ * counters and stamp categories instead of their ids, and the uploaded image. A setup never holds that image, only the
+ * id of one kept in the account (`keptBackgroundId`).
  */
 
 // Counters without allowedIn are standard-only (stamp variants); company-only ones are excluded
@@ -20,6 +21,7 @@ export const DEFAULT_SETUP = {
   backgroundKind: 'library',
   backgroundLibraryUrl: libraryBackgrounds[5].src,
   customBackgroundImageUrl: '',
+  keptBackgroundId: '',
   backgroundColor: '#5badd6',
   proceduralStyle: DEFAULT_PROCEDURAL_STYLE,
   counterOrder: defaultIds(STANDARD_COUNTERS),
@@ -73,10 +75,14 @@ const webAddress = (value) => {
   return /^https?:\/\//i.test(value.trim()) && URL.canParse(value.trim()) ? value.trim() : undefined;
 };
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+const uuid = (value) => (typeof value === 'string' && UUID.test(value) ? value : undefined);
+
 const READERS = {
-  backgroundKind: oneOf('library', 'customUrl', 'procedural', 'monochromatic'),
+  backgroundKind: oneOf('library', 'upload', 'customUrl', 'procedural', 'monochromatic'),
   backgroundLibraryUrl: libraryBackground,
   customBackgroundImageUrl: webAddress,
+  keptBackgroundId: uuid,
   backgroundColor: color,
   proceduralStyle: oneOf(...PROCEDURAL_STYLES.map(({ id }) => id)),
   counterOrder: idsOf(STANDARD_COUNTERS, MAX_COUNTERS),
@@ -97,7 +103,7 @@ const onOff = (value) => (typeof value === 'boolean' ? value : undefined);
 
 /**
  * A complete, valid setup from anything: each option that is missing, unknown or no longer offered takes its default.
- * An uploaded background is not kept, so it becomes the library one.
+ * An uploaded background that is not kept in the account becomes the library one.
  */
 export function readSetup(raw) {
   const source = raw && typeof raw === 'object' ? raw : {};
@@ -106,7 +112,19 @@ export function readSetup(raw) {
   );
   if (setup.backgroundKind !== 'customUrl') setup.customBackgroundImageUrl = '';
   else if (!setup.customBackgroundImageUrl) setup.backgroundKind = DEFAULT_SETUP.backgroundKind;
+  if (setup.backgroundKind !== 'upload') setup.keptBackgroundId = '';
+  else if (!setup.keptBackgroundId) setup.backgroundKind = DEFAULT_SETUP.backgroundKind;
   return setup;
+}
+
+/**
+ * The setup with the default background when its kept image was deleted since. `images`: those of the account, null when
+ * they can't be read (the setup is then left as it is).
+ */
+export function withKeptBackground(setup, images) {
+  if (setup.backgroundKind !== 'upload' || !images || images.some(({ id }) => id === setup.keptBackgroundId))
+    return setup;
+  return { ...setup, backgroundKind: DEFAULT_SETUP.backgroundKind, keptBackgroundId: '' };
 }
 
 export const sameSetup = (a, b) => JSON.stringify(readSetup(a)) === JSON.stringify(readSetup(b));
@@ -141,4 +159,14 @@ export function setupToRequest(setup, username) {
     lastXCertifications: number(setup.lastXCertifications),
     maxStampsToDisplay: number(setup.maxStampsToDisplay),
   };
+}
+
+/**
+ * The banner API options that make a past banner (a `banners` row) again. Null when it was made with an uploaded image
+ * that the account doesn't keep: `hasCustomBackgroundImage` stands for it in the saved options (see sanitizeThbOptions).
+ */
+export function repeatRequest(banner, username, images) {
+  const setup = withKeptBackground(readSetup(banner.thb_options), images);
+  if (banner.thb_options?.hasCustomBackgroundImage && setup.backgroundKind !== 'upload') return null;
+  return setupToRequest(setup, username);
 }

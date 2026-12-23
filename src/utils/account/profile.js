@@ -6,13 +6,14 @@ import { knownFavorites } from './favorites';
 
 /**
  * The signed-in user's `profiles` row, read with their session (RLS), once per request. Null when it can't be read.
- * @returns {Promise<{ username: string|null, thUserId: string|null, setup: Object|null, favorites: string[] }|null>}
+ * @returns {Promise<{ username: string|null, thUserId: string|null, setup: Object|null, favorites: string[],
+ *   githubUsername: string|null, hasStarred: boolean, starCheckedAt: string|null }|null>}
  */
 export const getProfile = cache(async (userId) => {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('profiles')
-    .select('trailhead_username, th_user_id, preferences, favorites')
+    .select('trailhead_username, th_user_id, preferences, favorites, github_username, has_starred, star_checked_at')
     .eq('id', userId)
     .maybeSingle();
   if (error || !data) {
@@ -24,6 +25,10 @@ export const getProfile = cache(async (userId) => {
     thUserId: data.th_user_id ?? null,
     setup: data.preferences?.setup ? readSetup(data.preferences.setup) : null,
     favorites: knownFavorites(data.favorites),
+    githubUsername: data.github_username ?? null,
+    // The star belongs to the linked GitHub account
+    hasStarred: Boolean(data.github_username && data.has_starred),
+    starCheckedAt: data.star_checked_at ?? null,
   };
 });
 

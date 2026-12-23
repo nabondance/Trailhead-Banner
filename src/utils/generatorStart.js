@@ -1,8 +1,9 @@
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
 import examples from '@/data/examples.json';
+import { getKeptBackgrounds } from '@/utils/account/keptBackgrounds';
 import { getProfile } from '@/utils/account/profile';
 import { getCurrentUser } from '@/utils/auth/currentUser';
-import { DEFAULT_SETUP, libraryBackground, readSetup } from '@/utils/bannerSetup';
+import { DEFAULT_SETUP, libraryBackground, readSetup, withKeptBackground } from '@/utils/bannerSetup';
 
 /** What a link to the generator asks for (see `generatorLink` in the gallery). Null for a plain visit or an unknown value. */
 function setupFromLink({ bg, procedural, preset }, base) {
@@ -17,12 +18,14 @@ function setupFromLink({ bg, procedural, preset }, base) {
 
 /**
  * How the personal generator opens: with the account's username and saved setup when signed in, and with what the link
- * asks for. `savedSetup` is null when the account has none, undefined when it could not be read.
+ * asks for. `savedSetup` is null when the account has none, undefined when it could not be read. `kept`: the account's own
+ * background images (see getKeptBackgrounds), null when signed out.
  */
 export async function getGeneratorStart(searchParams) {
   const user = await getCurrentUser();
   const profile = user && (await getProfile(user.id));
-  const base = profile?.setup ?? DEFAULT_SETUP;
+  const kept = profile && (await getKeptBackgrounds(user.id));
+  const base = withKeptBackground(profile?.setup ?? DEFAULT_SETUP, kept?.images);
   const asked = setupFromLink(searchParams, base);
   return {
     signedIn: Boolean(user),
@@ -30,6 +33,7 @@ export async function getGeneratorStart(searchParams) {
     canSaveUsername: Boolean(profile && !profile.username),
     savedSetup: profile?.setup,
     setup: asked ?? base,
+    kept,
     customizing: Boolean(asked),
   };
 }
