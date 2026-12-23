@@ -42,6 +42,7 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 | `/login?next=`                                  | The sign-in page (Google and GitHub buttons). A signed-in visitor goes straight on to `next`. The header of the redesigned pages links to it, and shows the account menu (Sign out) once signed in                             |
 | `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                                     |
 | `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                                              |
+| `POST /auth/link`                               | Adds GitHub as a sign-in method of the signed-in account ("Connect" in the settings), then goes through `/auth/callback?link=github` like a sign-in                                                                            |
 | `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                                 |
 | `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                           |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                 |
@@ -53,6 +54,18 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 The account pages (`/account`, `/account/banner`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
 
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
+
+## Two sign-in methods, one account
+
+Google and GitHub with the same email are linked by Supabase on sign-in. With different emails, signing in with the other one would create a second, empty account: "Connect" in `/account/settings` links GitHub to the current one instead (`linkIdentity()`). It needs **manual linking** turned on in the Supabase project (Authentication settings). The user comes back to `/account/settings`, with `?link=` when it did not work:
+
+- `taken`: this GitHub account already has a THB account. Nothing is merged
+- `cancelled`: refused at GitHub
+- `failed`: anything else, manual linking turned off included
+
+The trigger on `auth.identities` fills `github_username` as for a sign-in.
+
+A signed-in user without a Trailhead username is offered to save the one of the banner they just made, in one line below it (`KeepUsername`). Nothing shows once a username is saved.
 
 ## Tables
 

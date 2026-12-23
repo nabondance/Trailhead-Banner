@@ -34,6 +34,7 @@ import {
 } from './feedback';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
 import KeepSetup from './KeepSetup';
+import KeepUsername from './KeepUsername';
 import useLivePreview from './useLivePreview';
 import useOptions from './useOptions';
 
@@ -220,6 +221,7 @@ export default function BannerGenerator({ count, start }) {
   const [check, setCheck] = useState(null);
   const [options, set] = useOptions(() => toForm(start.setup));
   const [savedSetup, setSavedSetup] = useState(start.savedSetup);
+  const [savedUsername, setSavedUsername] = useState('');
   const [justSaved, setJustSaved] = useState(false);
   const [backFromSignIn, setBackFromSignIn] = useState(false);
   const [customizing, setCustomizing] = useState(start.customizing);
@@ -452,7 +454,19 @@ export default function BannerGenerator({ count, start }) {
               </>
             }
           >
-            {keepSetup}
+            <div className='flex flex-wrap items-center gap-x-6 gap-y-2'>
+              {keepSetup}
+              {(start.canSaveUsername || savedUsername === result.request.username) && (
+                <KeepUsername
+                  username={result.request.username}
+                  saved={savedUsername === result.request.username}
+                  onSaved={() => {
+                    setSavedUsername(result.request.username);
+                    router.refresh();
+                  }}
+                />
+              )}
+            </div>
             {result.warnings.length > 0 && (
               <Disclosure
                 tone='warning'

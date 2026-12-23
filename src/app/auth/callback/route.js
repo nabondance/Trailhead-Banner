@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServerClient } from '../../../utils/auth/serverClient';
-import { loginErrorUrl, safeNextPath } from '../../../utils/auth/safeNextPath';
+import { linkResultUrl, loginErrorUrl, safeNextPath } from '../../../utils/auth/safeNextPath';
 
 // Supabase Auth sends the user back here with a one-time code after the provider's consent screen
 export async function GET(request) {
@@ -13,6 +13,13 @@ export async function GET(request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(next, origin));
     console.error('[Auth] Code exchange failed:', error.message);
+  }
+
+  if (searchParams.has('link')) {
+    const taken = searchParams.get('error_code') === 'identity_already_exists';
+    const cancelled = searchParams.get('error') === 'access_denied';
+    if (!taken && !cancelled) console.error('[Auth] GitHub link failed:', searchParams.get('error_code'));
+    return NextResponse.redirect(linkResultUrl(origin, taken ? 'taken' : cancelled ? 'cancelled' : 'failed'));
   }
 
   // No code: the user cancelled at the provider, or the provider returned an error

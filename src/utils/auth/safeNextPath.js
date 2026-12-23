@@ -26,3 +26,8 @@ export function loginErrorUrl(origin, next) {
   if (next !== '/') url.searchParams.set('next', next);
   return url;
 }
+
+/** Back to the settings after trying to connect GitHub: `taken`, `cancelled` or `failed`. */
+export function linkResultUrl(origin, result) {
+  return new URL(`/account/settings?link=${result}`, origin);
+}

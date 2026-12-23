@@ -33,6 +33,7 @@ export async function getGeneratorStart(searchParams) {
   return {
     signedIn: Boolean(user),
     username: profile?.username ?? '',
+    canSaveUsername: Boolean(profile && !profile.username),
     savedSetup: profile?.setup,
     setup: asked ?? base,
     customizing: Boolean(asked),

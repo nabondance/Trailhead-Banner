@@ -32,10 +32,18 @@ const PROVIDERS = [
   ['github', 'GitHub', GitHubMark],
 ];
 
-export default async function SettingsPage() {
+const LINK_PROBLEMS = {
+  taken:
+    'This GitHub account already has its own Trailhead Banner account. To connect it here, sign in with it and delete that account first.',
+  cancelled: 'GitHub was not connected.',
+  failed: "GitHub couldn't be connected. Please try again.",
+};
+
+export default async function SettingsPage({ searchParams }) {
   const user = await requireUser('/account/settings');
   const shown = displayUser(user);
-  const connected = PROVIDERS.filter(([provider]) => user.app_metadata?.providers?.includes(provider));
+  const isConnected = (provider) => Boolean(user.app_metadata?.providers?.includes(provider));
+  const problem = !isConnected('github') && LINK_PROBLEMS[(await searchParams).link];
   return (
     <>
       <AccountHeader title='Settings' />
@@ -54,23 +62,43 @@ export default async function SettingsPage() {
         </section>
         <Panel title='Sign-in methods'>
           <ul className='divide-y border-y text-sm'>
-            {connected.map(([provider, label, Mark]) => {
-              const identity = user.identities?.find((entry) => entry.provider === provider)?.identity_data;
-              const account = provider === 'github' ? identity?.user_name : identity?.email;
-              return (
-                <li key={provider} className='flex items-center gap-3 py-3'>
-                  <Mark className='size-5 shrink-0' />
-                  <span className='min-w-0 flex-1'>
-                    <span className='block font-medium'>{label}</span>
-                    {account && <span className='block text-xs break-words text-muted-foreground'>{account}</span>}
-                  </span>
-                  <span className='flex items-center gap-1'>
-                    <Check className='size-4 text-success' /> Connected
-                  </span>
-                </li>
-              );
-            })}
+            {PROVIDERS.filter(([provider]) => isConnected(provider) || provider === 'github').map(
+              ([provider, label, Mark]) => {
+                const identity = user.identities?.find((entry) => entry.provider === provider)?.identity_data;
+                const account = provider === 'github' ? identity?.user_name : identity?.email;
+                return (
+                  <li key={provider} className='flex items-center gap-3 py-3'>
+                    <Mark className='size-5 shrink-0' />
+                    <span className='min-w-0 flex-1'>
+                      <span className='block font-medium'>{label}</span>
+                      {account && <span className='block text-xs break-words text-muted-foreground'>{account}</span>}
+                    </span>
+                    {isConnected(provider) ? (
+                      <span className='flex items-center gap-1'>
+                        <Check className='size-4 text-success' /> Connected
+                      </span>
+                    ) : (
+                      <form action='/auth/link' method='post'>
+                        <Button
+                          type='submit'
+                          variant='outline'
+                          aria-label='Connect GitHub'
+                          className='max-sm:h-11 max-sm:px-4'
+                        >
+                          Connect
+                        </Button>
+                      </form>
+                    )}
+                  </li>
+                );
+              }
+            )}
           </ul>
+          {problem && (
+            <p role='alert' className='mt-3 text-sm text-destructive'>
+              {problem}
+            </p>
+          )}
         </Panel>
         <Panel title='Delete account' className='border-destructive/30'>
           <DeleteAccount />
