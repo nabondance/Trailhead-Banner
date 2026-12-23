@@ -26,8 +26,10 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Could not load the profile' });
   }
 
+  const { data } = await supabase.auth.getSession();
   return res.status(200).json({
     user: { id: user.id, email: user.email, providers: user.app_metadata?.providers ?? [] },
     profile,
+    sessionExpiresAt: data.session?.expires_at ?? null,
   });
 }

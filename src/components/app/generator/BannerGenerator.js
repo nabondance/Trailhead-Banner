@@ -6,6 +6,7 @@ import { Check, CircleAlert, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { BANNER_SIZES } from '@/banner/bannerSizes';
 import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
+import { useLiveSession } from '@/components/app/renewSession';
 import { saveSetup, takeStashedSetup } from '@/components/app/savedSetup';
 import STAMP_CATEGORIES from '@/data/stampCategories.json';
 import { NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
@@ -215,6 +216,7 @@ export default function BannerGenerator({ count, start }) {
   const latest = useRef(start.username);
   const outcome = useRef(null);
   useScrollOnPhone(outcome, phase === 'drawing');
+  useLiveSession(start.signedIn);
   const preview = useLivePreview({
     drawn: phase === 'idle' ? result : null,
     options,

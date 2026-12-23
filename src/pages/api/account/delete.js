@@ -36,6 +36,11 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Could not delete the account. Please try again.' });
   }
 
+  // A banner that was being made meanwhile (see keepLatestBanner)
+  await deleteLatestBanners(user.id).catch((late) =>
+    console.error('[Account] Second banner image deletion failed:', late.message)
+  );
+
   // Clears the session cookies; the session itself went with the user
   await supabase.auth.signOut({ scope: 'local' });
   return res.status(200).json({ deleted: true });

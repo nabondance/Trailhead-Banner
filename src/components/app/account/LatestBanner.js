@@ -11,6 +11,7 @@ import { BANNER_SIZES } from '@/banner/bannerSizes';
 import BannerViewer from '@/components/app/BannerViewer';
 import { SaveButton, usePngFile } from '@/components/app/generator/BannerResult';
 import requestBanner from '@/components/app/generator/requestBanner';
+import { renewSession } from '@/components/app/renewSession';
 import Panel from './Panel';
 
 const { width, height } = BANNER_SIZES.standard;
@@ -58,6 +59,8 @@ export default function LatestBanner({ username, src, made, request }) {
     setUpdating(true);
     setStatus('');
     try {
+      const { ended } = await renewSession();
+      if (ended) throw new Error('Your session has ended. Sign in again.');
       const { imageUrl } = await requestBanner(request);
       setUpdated(imageUrl);
       setStatus("Updated with today's stats.");

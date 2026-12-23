@@ -33,7 +33,7 @@ The auth helpers live in `src/utils/auth/`. `getUser()` and `getApiUser()` retur
 
 An API route that needs the user reads and refreshes the session itself with `getApiUser(req, res)`.
 
-Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`.
+Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator is open, and before "Regenerate banner".
 
 ## Auth routes
 
@@ -44,7 +44,7 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 | `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                                                                                  |
 | `POST /auth/link`                               | Adds Google or GitHub (form field `provider`) as a sign-in method of the signed-in account ("Connect" in the settings), then goes through `/auth/callback?link=<provider>` like a sign-in                                                                          |
 | `POST /auth/signout`                            | Signs out and redirects to `/`                                                                                                                                                                                                                                     |
-| `GET /api/account/me`                           | The signed-in user and their `profiles` row, `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                                                               |
+| `GET /api/account/me`                           | The signed-in user, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                 |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                                                     |
 | `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles` row; its `banners` rows stay, with `user_id` set to null. Its latest banner image is deleted. Clears the session cookies. Rate limit `account` |
 | `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                                                       |
@@ -120,7 +120,9 @@ The Blob store is public, so the file name has a random part and the URL never l
 
 "Regenerate banner" makes the same banner again with today's Trailhead data, from the options in `banners.thb_options`. It goes through `/api/banner/standard`, so it counts as a generation and becomes the latest banner. A banner made with an uploaded image can't be regenerated: that image is not kept on its own.
 
-Deleting the account in the settings deletes its images first. A user deleted from the Supabase dashboard leaves theirs until it expires.
+The account pages wait at most 2 seconds for Blob, then show without the image.
+
+Deleting the account in the settings deletes its images first, and once more after, for a banner that was being made meanwhile. A user deleted from the Supabase dashboard leaves theirs until it expires.
 
 ## Profile photo
 
