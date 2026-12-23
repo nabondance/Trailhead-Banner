@@ -79,7 +79,8 @@ function parseUsernameInput(raw) {
 function downscaleLogo(dataUrl) {
   return new Promise((resolve) => {
     if (dataUrl.startsWith('data:image/svg')) return resolve(dataUrl);
-    const image = new Image();
+    // `Image` is the next/image component in this file
+    const image = new window.Image();
     image.onload = () => {
       const scale = Math.min(1, MAX_LOGO_UPLOAD_PX / Math.max(image.naturalWidth, image.naturalHeight));
       if (scale === 1) return resolve(dataUrl);
