@@ -114,7 +114,7 @@ A visitor who follows "Sign in to keep this setup" leaves with the setup in `ses
 
 ## Latest banner
 
-When a signed-in user generates a banner of the claimed profile (or has not claimed one yet), its image is kept after the response, in Vercel Blob (`src/utils/account/latestBannerImage.js`): `account-banners/<account>/<environment>/<th_user_id>-<random>.png`. Each new one deletes the previous, so there is one per account (and per environment). It expires after 90 days. Previews, company banners and banners of someone else's profile are not kept.
+When a signed-in user generates a banner of the claimed profile (or has not claimed one yet), its image is kept after the response, in Vercel Blob (`src/utils/account/latestBannerImage.js`): `account-banners/<account>-<environment>-<th_user_id>-<random>.png`. Each new one deletes the previous, so there is one per account (and per environment). It expires after 90 days. Previews, company banners and banners of someone else's profile are not kept.
 
 The Blob store is public, so the file name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/latest-banner`, which checks the session.
 

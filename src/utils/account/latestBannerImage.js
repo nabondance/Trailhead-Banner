@@ -3,11 +3,11 @@ import { del, list, put } from '@vercel/blob';
 import { SERVER_ENV } from '@/utils/envUtils';
 import { supabase as serviceClient } from '@/utils/supabaseUtils';
 
-// account-banners/<account>/<environment>/<Trailhead user ID>-<random>.png
+// account-banners/<account>-<environment>-<Trailhead user ID>-<random>.png
 const FOLDER = 'account-banners';
 const KEEP_DAYS = 90;
-const accountFolder = (userId) => `${FOLDER}/${userId}/`;
-const environmentFolder = (userId) => `${accountFolder(userId)}${SERVER_ENV}/`;
+const accountPrefix = (userId) => `${FOLDER}/${userId}-`;
+const environmentPrefix = (userId) => `${accountPrefix(userId)}${SERVER_ENV}-`;
 
 const isConfigured = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const newestFirst = (a, b) => b.uploadedAt - a.uploadedAt;
@@ -30,11 +30,11 @@ export async function keepLatestBanner({ userId, thUserId, imageUrl }) {
 
   // Blob URLs are public: the random part keeps them from being guessed, and they never leave the server
   await put(
-    `${environmentFolder(userId)}${thUserId}-${randomUUID()}.png`,
+    `${environmentPrefix(userId)}${thUserId}-${randomUUID()}.png`,
     Buffer.from(imageUrl.split(',')[1], 'base64'),
     { access: 'public', contentType: 'image/png', cacheControlMaxAge: 60, ttlDays: KEEP_DAYS }
   );
-  const { blobs } = await list({ prefix: environmentFolder(userId) });
+  const { blobs } = await list({ prefix: environmentPrefix(userId) });
   const previous = blobs.sort(newestFirst).slice(1);
   if (previous.length > 0) await del(previous.map(({ url }) => url));
 }
@@ -43,7 +43,7 @@ export async function keepLatestBanner({ userId, thUserId, imageUrl }) {
 export async function findLatestBanner(userId, thUserId) {
   if (!thUserId || !isConfigured()) return null;
   try {
-    const { blobs } = await list({ prefix: `${environmentFolder(userId)}${thUserId}-` });
+    const { blobs } = await list({ prefix: `${environmentPrefix(userId)}${thUserId}-` });
     return blobs.sort(newestFirst)[0] ?? null;
   } catch (error) {
     console.error('[Account] Latest banner lookup failed:', error.message);
@@ -54,6 +54,6 @@ export async function findLatestBanner(userId, thUserId) {
 /** Deletes every image kept for this account, in all environments (they share the accounts). */
 export async function deleteLatestBanners(userId) {
   if (!isConfigured()) return;
-  const { blobs } = await list({ prefix: accountFolder(userId) });
+  const { blobs } = await list({ prefix: accountPrefix(userId) });
   if (blobs.length > 0) await del(blobs.map(({ url }) => url));
 }
