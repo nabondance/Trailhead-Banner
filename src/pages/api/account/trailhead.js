@@ -6,6 +6,8 @@ import { supabase as serviceClient } from '../../../utils/supabaseUtils';
 
 const PROFILE_COLUMNS = 'trailhead_username, th_user_id, th_verified_at';
 
+export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
+
 // POST { username }: claim a Trailhead profile for the signed-in account
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

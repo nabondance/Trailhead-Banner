@@ -2,6 +2,8 @@ import { enforceRateLimit } from '../../../utils/rateLimit';
 import { getApiUser } from '../../../utils/auth/apiClient';
 import { isLibraryBackground, knownFavorites } from '../../../utils/account/favorites';
 
+export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
+
 // POST { background, favorite: true | false }: keep a library background in the signed-in account, or drop it
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

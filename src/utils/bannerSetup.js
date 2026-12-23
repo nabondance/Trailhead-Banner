@@ -55,8 +55,10 @@ const oneOf =
 const alignment = oneOf('left', 'center', 'right');
 const color = (value) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined);
 const limit = (value) => (/^[1-9]\d{0,3}$/.test(value) ? String(value) : undefined);
+// More than any list of options holds: a huge one from a crafted request is not worth reading
+const MAX_IDS = 100;
 const idsOf = (items, max) => (value) => {
-  if (!Array.isArray(value)) return undefined;
+  if (!Array.isArray(value) || value.length > MAX_IDS) return undefined;
   const known = value.filter((id, i) => items.some((item) => item.id === id) && value.indexOf(id) === i);
   // An empty choice is a choice; one made only of removed items is not
   return value.length > 0 && known.length === 0 ? undefined : known.slice(0, max);

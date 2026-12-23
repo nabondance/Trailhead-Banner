@@ -30,6 +30,8 @@ const LIMITS = {
   company: { tokens: 30, window: '10 m' },
   // account endpoints (signed-in users): reads and profile updates
   account: { tokens: 60, window: '1 m' },
+  // sign-ins and session refreshes: Supabase Auth limits them per IP, and all visitors reach it through Vercel's
+  auth: { tokens: 30, window: '1 m' },
 };
 
 const limiters = new Map();

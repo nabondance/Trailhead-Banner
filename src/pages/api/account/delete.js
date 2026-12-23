@@ -3,6 +3,8 @@ import { getApiUser } from '../../../utils/auth/apiClient';
 import { deleteLatestBanners } from '../../../utils/account/latestBannerImage';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
 
+export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
+
 // POST { confirm: 'delete' }: delete the signed-in account for good. The database removes its `profiles` row and
 // detaches its `banners` rows (see docs/accounts.md)
 export default async function handler(req, res) {

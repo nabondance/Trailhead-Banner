@@ -1,5 +1,5 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
-import { isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
+import { authCookieOptions, isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
 
 /**
  * Session-aware Supabase client for Pages Router API routes. A token refresh
@@ -9,6 +9,7 @@ import { isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
 export function createSupabaseApiClient(req, res) {
   if (!isAuthConfigured) return null;
   return createServerClient(supabaseUrl, supabaseAnonKey, {
+    cookieOptions: authCookieOptions,
     cookies: {
       getAll: () => parseCookieHeader(req.headers.cookie ?? ''),
       setAll(cookiesToSet, headers) {

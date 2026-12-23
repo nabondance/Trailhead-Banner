@@ -15,7 +15,6 @@ Reference guide for user accounts: Supabase Auth with Google and GitHub, cookie 
 | --------------------------------- | -------------------------------------------------------- | ------------ | -------------------------- |
 | Server Components, Route Handlers | `getUser()` / `createSupabaseServerClient()`             | anon         | the signed-in user (RLS)   |
 | Pages Router API routes           | `getApiUser(req, res)` / `createSupabaseApiClient()`     | anon         | the signed-in user (RLS)   |
-| Client Components (auth)          | `getSupabaseAuthBrowserClient()`                         | anon         | the signed-in user (RLS)   |
 | Client Components (public data)   | `supabaseBrowser` (`src/utils/supabaseBrowserClient.js`) | anon         | always anonymous           |
 | Server analytics writes           | `src/utils/supabaseUtils.js`                             | service role | bypasses RLS (server only) |
 
@@ -30,6 +29,9 @@ The auth helpers live in `src/utils/auth/`. `getUser()` and `getApiUser()` retur
 - Matcher: pages only. API routes, `_next` files and static assets are excluded.
 - Visitors without an `sb-<project-ref>-auth-token` cookie return straight away, with no Supabase call.
 - With a session, `getClaims()` refreshes it if needed. The project still uses the legacy symmetric JWT secret, so this is a call to Supabase Auth on each page request of a signed-in user. Moving the project to asymmetric JWT signing keys makes it a local check.
+- Refreshes share the `auth` rate limit (30/min/IP) with `/auth/callback`: Supabase Auth limits its token endpoint per IP, and every visitor reaches it through Vercel's. Over the limit, the page renders signed out and the browser keeps its cookies.
+
+The session cookies are `HttpOnly` (and `Secure` in production): the session is only read on the server.
 
 An API route that needs the user reads and refreshes the session itself with `getApiUser(req, res)`.
 

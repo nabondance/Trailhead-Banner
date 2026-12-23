@@ -2,6 +2,8 @@ import { enforceRateLimit } from '../../../utils/rateLimit';
 import { getApiUser } from '../../../utils/auth/apiClient';
 import { readSetup } from '../../../utils/bannerSetup';
 
+export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
+
 // POST { setup }: keep a banner setup in the signed-in account, in place of the previous one. `null` clears it
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
