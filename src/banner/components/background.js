@@ -48,9 +48,11 @@ function decodeUploadedImage(dataUrl) {
  * @param {string} options.proceduralStyle - Procedural style id (see src/banner/procedural/styles.js)
  * @param {Object} [data] - Trailhead data (rankData, badgesData, superbadgesData, certificationsData) for procedural backgrounds,
  *   or a ready-made `proceduralArt` (company banners)
+ * @param {Object} [output]
+ * @param {boolean} [output.preview] - Don't store the image of a custom URL that is only being tried out
  * @returns {Promise<Object>} Prepared background data
  */
-async function prepareBackground(options, data = {}) {
+async function prepareBackground(options, data = {}, { preview = false } = {}) {
   const timer = new Timer();
   timer.start('load');
   const warnings = [];
@@ -77,7 +79,9 @@ async function prepareBackground(options, data = {}) {
             bgImage = await loadImage(decodeUploadedImage(options.backgroundImageUrl));
           } else {
             // getImage fetches through the SSRF-safe client and validates the image
-            const bgImageResult = await getImage(String(options.backgroundImageUrl), 'background');
+            const bgImageResult = await getImage(String(options.backgroundImageUrl), 'background', {
+              store: !preview,
+            });
             bgImage = await loadImage(bgImageResult.buffer || bgImageResult);
           }
 

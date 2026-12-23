@@ -9,6 +9,10 @@
       "maxDuration": 20,
       "memory": 1024
     },
+    "src/pages/api/banner/preview.js": {
+      "maxDuration": 20,
+      "memory": 1024
+    },
     "src/pages/api/snowglobe/data.js": {
       "maxDuration": 30,
       "memory": 1024

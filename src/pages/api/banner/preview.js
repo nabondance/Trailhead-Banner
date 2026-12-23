@@ -1,4 +1,4 @@
-import { isUsernameKnown, validateContentLength } from '../../../banner/api/validators';
+import { isStandardDataCached, validateContentLength } from '../../../banner/api/validators';
 import { createTimingTracker, handleBannerError } from '../../../banner/api/shared';
 import { drawStandardBanner } from '../../../banner/api/standardBanner';
 import { enforceRateLimit } from '../../../utils/rateLimit';
@@ -17,10 +17,11 @@ export default async function handler(req, res) {
   if (!size.valid) return res.status(413).json({ error: size.error });
 
   const options = req.body || {};
-  if (!options.username) return res.status(400).json({ error: 'Username is required', validationError: true });
+  if (!options.username || typeof options.username !== 'string')
+    return res.status(400).json({ error: 'Username is required', validationError: true });
 
-  // A preview follows a banner of the same profile. A profile not read yet costs Trailhead as much as a banner does
-  if (!(await isUsernameKnown(options.username)) && !(await enforceRateLimit(req, res, 'standard'))) return;
+  // A preview follows a banner of the same profile. One that needs data not read yet costs Trailhead as much as a banner
+  if (!(await isStandardDataCached(options)) && !(await enforceRateLimit(req, res, 'standard'))) return;
 
   const timings = createTimingTracker();
   try {

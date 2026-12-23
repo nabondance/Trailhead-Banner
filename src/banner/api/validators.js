@@ -1,6 +1,6 @@
 import axios from 'axios';
 import RedisCacheUtils from '../../utils/redisCacheUtils.js';
-import { QUERY_MAP } from './queryBuilder.js';
+import { buildStandardQueries, QUERY_MAP } from './queryBuilder.js';
 import { isUnusableErrorBody } from '../../utils/graphqlUtils.js';
 
 const VALIDATION_CACHE_TTL = 3600; // 1 hour
@@ -9,9 +9,17 @@ const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
 
 const validationKey = (username) => `validation:v2:${username}`; // v2: valid results carry thUserId
 
-/** Whether this username was found valid in the last hour, so a banner of it asks Trailhead little or nothing. */
-export async function isUsernameKnown(username) {
-  return Boolean(await RedisCacheUtils.getCachedQuery(validationKey(username)));
+/**
+ * Whether the cache holds what a banner with these options needs, so that drawing it asks Trailhead nothing. Optional
+ * queries don't count: a failed one is never cached.
+ */
+export async function isStandardDataCached(options) {
+  const { username } = options;
+  const queries = buildStandardQueries(username, options).filter(({ optional }) => !optional);
+  return RedisCacheUtils.hasAll([
+    validationKey(username),
+    ...queries.map(({ query, variables }) => RedisCacheUtils.generateCacheKey(username, query, variables)),
+  ]);
 }
 
 /**
@@ -27,7 +35,7 @@ export async function isUsernameKnown(username) {
  *   `thUserId` (valid profiles only): the profile's stable Trailhead user ID
  */
 export async function validateUsername(username, { fresh = false } = {}) {
-  if (!username) {
+  if (!username || typeof username !== 'string') {
     return { valid: false, state: 'invalid', message: 'Username is required' };
   }
 

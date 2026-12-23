@@ -71,7 +71,7 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
 
   const [backgroundPrep, rankLogoPrep, agentblazerPrep, mvpRibbonPrep, watermarkPrep, stampsPrep, sfdxHardisPrep] =
     await Promise.all([
-      Background.prepareBackground(options, data),
+      Background.prepareBackground(options, data, { preview }),
       RankLogo.prepareRankLogo(data.rankData, options, CANVAS_HEIGHT),
       Agentblazer.prepareAgentblazer(data.agentblazerData, options),
       MvpRibbon.prepareMvpRibbon(data.mvpData),

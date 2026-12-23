@@ -24,7 +24,7 @@ export const getCertificationFileName = (imageUrl) => {
 const MAX_DOWNLOAD_BYTES = 15 * 1024 * 1024;
 
 export const getImage = async (imageUrl, folder = 'images', options = {}) => {
-  const { signal, timeoutMs = 10000, awaitCacheWrite = true } = options;
+  const { signal, timeoutMs = 10000, awaitCacheWrite = true, store = true } = options;
   let fileName = imageUrl.split('/').pop();
   if (folder === 'certifications' || folder === 'certifications_cropped') {
     fileName = getCertificationFileName(imageUrl);
@@ -78,6 +78,7 @@ export const getImage = async (imageUrl, folder = 'images', options = {}) => {
       invalid.invalidImage = true;
       throw invalid;
     }
+    if (!store) return { buffer: imageBuffer, cacheHit };
     // Caching is best-effort: a failed write must not discard the downloaded image
     const cacheWrite = uploadImage(imageBuffer, fileName, folder).catch((error) =>
       console.error(`Failed to cache image ${imageUrl}:`, error.message)
