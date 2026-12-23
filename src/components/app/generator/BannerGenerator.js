@@ -282,6 +282,9 @@ export default function BannerGenerator({ count }) {
       }
     }
 
+    // The username was edited during the checks: they were about the previous one
+    if (latest.current !== username) return;
+
     setPhase('drawing');
     let request;
     try {

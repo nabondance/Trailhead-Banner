@@ -45,14 +45,23 @@ export function Disclosure({ tone, title, children }) {
   );
 }
 
-// Issues are public and links are short: no uploaded image (megabytes of data URL), no signature or token in an
-// image address
+const publicUrl = (value) => {
+  try {
+    const { origin, pathname } = new URL(value);
+    return origin + pathname;
+  } catch {
+    return '(invalid URL)';
+  }
+};
+
+// Issues are public and links are short: no uploaded image (megabytes of data URL), no password, signature or token
+// in an image address
 const forIssue = (options) =>
   Object.fromEntries(
     Object.entries(options).map(([key, value]) => {
       if (typeof value !== 'string') return [key, value];
       if (value.startsWith('data:')) return [key, '(uploaded image)'];
-      return [key, /^https?:/i.test(value) ? value.replace(/[?#].*$/s, '') : value];
+      return [key, /^\s*https?:/i.test(value) ? publicUrl(value) : value];
     })
   );
 

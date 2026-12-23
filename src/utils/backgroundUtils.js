@@ -29,6 +29,7 @@ export const optionsForApi = async ({ crop, ...options }, size) => {
     ...options,
     backgroundLibraryUrl,
     backgroundImageUrl,
+    customBackgroundImageUrl: options.backgroundKind === 'customUrl' ? options.customBackgroundImageUrl : '',
     counterOrder: options.selectedCounters.map((c) => c.id),
     lastXCertifications: limit(options.lastXCertifications),
     lastXSuperbadges: limit(options.lastXSuperbadges),

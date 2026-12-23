@@ -13,6 +13,7 @@ const FIELD = {
   invalid: ['border-destructive', <CircleAlert key='invalid' className='text-destructive' />],
 };
 
+// `error`: no verdict on the username (Trailhead down, too many tries, signed out, no network)
 async function claim(username) {
   try {
     const response = await fetch('/api/account/trailhead', {
@@ -22,10 +23,19 @@ async function claim(username) {
     });
     const body = await response.json();
     if (response.ok) return { state: 'ok', username: body.profile.trailhead_username };
-    if (response.status === 401) return { state: 'invalid', message: 'Your session has ended. Sign in again.' };
+    if (response.status === 401) return { state: 'error', message: 'Your session has ended. Sign in again.' };
+    if (response.status === 429) return { state: 'error', message: body.message };
+    if (response.status >= 500) {
+      // The API answers "Internal server error" when Trailhead times out
+      const timedOut = body.error === 'Internal server error';
+      return {
+        state: 'error',
+        message: timedOut ? "Trailhead isn't answering right now. Please try again in a few minutes." : body.error,
+      };
+    }
     return { state: body.state === 'private' ? 'private' : 'invalid', message: body.error };
   } catch {
-    return { state: 'invalid', message: 'Could not save the username. Check your connection and try again.' };
+    return { state: 'error', message: 'Could not save the username. Check your connection and try again.' };
   }
 }
 
@@ -86,7 +96,7 @@ export default function UsernameForm({ username }) {
       </div>
       <p id='trailhead-username-status' role='status' className='mt-2 min-h-5 text-sm text-muted-foreground'>
         {result?.state === 'ok' && 'Saved.'}
-        {result?.state === 'invalid' && result.message}
+        {(result?.state === 'invalid' || result?.state === 'error') && result.message}
         {result?.state === 'private' && (
           <>
             This Trailhead profile is private, so its data can&apos;t be read.{' '}

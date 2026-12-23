@@ -93,9 +93,14 @@ function LogoTab({ options, set }) {
     const { valid, message } = validateImageFile(file);
     setError(valid ? '' : message);
     if (!valid) return;
-    const companyLogoUrl = await readLogo(file);
-    setFileName(file.name);
-    set({ companyLogoUrl });
+    try {
+      const companyLogoUrl = await readLogo(file);
+      setFileName(file.name);
+      set({ companyLogoUrl });
+    } catch (error) {
+      console.error('Error reading the logo:', error);
+      setError('This file could not be read. Please choose it again.');
+    }
   };
   return (
     <div className='space-y-4'>
