@@ -53,11 +53,11 @@ const oneOf =
   (value) =>
     allowed.includes(value) ? value : undefined;
 const alignment = oneOf('left', 'center', 'right');
-const color = (value) => (/^#[0-9a-f]{6}$/i.test(value) ? value : undefined);
+const color = (value) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined);
 const limit = (value) => (/^[1-9]\d{0,3}$/.test(value) ? String(value) : undefined);
 const idsOf = (items, max) => (value) => {
   if (!Array.isArray(value)) return undefined;
-  const known = value.filter((id, i) => value.indexOf(id) === i && items.some((item) => item.id === id));
+  const known = value.filter((id, i) => items.some((item) => item.id === id) && value.indexOf(id) === i);
   // An empty choice is a choice; one made only of removed items is not
   return value.length > 0 && known.length === 0 ? undefined : known.slice(0, max);
 };

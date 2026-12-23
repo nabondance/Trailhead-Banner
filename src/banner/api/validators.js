@@ -7,6 +7,13 @@ const VALIDATION_CACHE_TTL = 3600; // 1 hour
 const VALIDATION_TIMEOUT_MS = 15000; // same as the banner's required queries
 const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
 
+const validationKey = (username) => `validation:v2:${username}`; // v2: valid results carry thUserId
+
+/** Whether this username was found valid in the last hour, so a banner of it asks Trailhead little or nothing. */
+export async function isUsernameKnown(username) {
+  return Boolean(await RedisCacheUtils.getCachedQuery(validationKey(username)));
+}
+
 /**
  * Validate username against the Trailhead GraphQL API, with Redis caching.
  * Cache key: validation:{username}, TTL: 1h (only on valid results).
@@ -24,8 +31,7 @@ export async function validateUsername(username, { fresh = false } = {}) {
     return { valid: false, state: 'invalid', message: 'Username is required' };
   }
 
-  // v2: valid results carry thUserId
-  const cacheKey = `validation:v2:${username}`;
+  const cacheKey = validationKey(username);
   const cached = fresh ? null : await RedisCacheUtils.getCachedQuery(cacheKey);
   if (cached) {
     return cached;
