@@ -35,7 +35,8 @@ The session cookies are `HttpOnly` (and `Secure` in production): the session is 
 
 An API route that needs the user reads and refreshes the session itself with `requireApiUser(req, res)`.
 
-Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out. An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator or "My banner" is open, and before "Regenerate banner".
+Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out.
+An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator or "My banner" is open, and before "Regenerate banner".
 
 ## Auth routes
 
@@ -65,7 +66,8 @@ The account pages (`/account`, `/account/banner`, `/account/favorites`, `/accoun
 
 ## Two sign-in methods, one account
 
-Google and GitHub with the same email are linked by Supabase on sign-in. With different emails, signing in with the other one would create a second, empty account: "Connect" in `/account/settings` links the missing one to the current account instead (`linkIdentity()`). It needs **manual linking** turned on in the Supabase project (Authentication settings). The user comes back to `/account/settings`, with `?link=…&provider=…` when it did not work:
+Google and GitHub with the same email are linked by Supabase on sign-in. With different emails, signing in with the other one would create a second, empty account: "Connect" in `/account/settings` links the missing one to the current account instead (`linkIdentity()`).
+It needs **manual linking** turned on in the Supabase project (Authentication settings). The user comes back to `/account/settings`, with `?link=…&provider=…` when it did not work:
 
 - `taken`: this Google or GitHub account already has a THB account. Nothing is merged
 - `cancelled`: refused at the provider
@@ -98,7 +100,8 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 
 `favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
 
-`preferences.setup` is the saved banner setup: plain options with the field names of `/api/banner/standard`, never an uploaded image: a background kept in the account is saved as its id (`keptBackgroundId`). Users can write any JSON there, so read it through `readSetup()` (`src/utils/bannerSetup.js`): an option that is missing, unknown or no longer offered takes its default. `getProfile()` (`src/utils/account/profile.js`) reads the whole row once per request, already cleaned.
+`preferences.setup` is the saved banner setup: plain options with the field names of `/api/banner/standard`, never an uploaded image: a background kept in the account is saved as its id (`keptBackgroundId`).
+Users can write any JSON there, so read it through `readSetup()` (`src/utils/bannerSetup.js`): an option that is missing, unknown or no longer offered takes its default. `getProfile()` (`src/utils/account/profile.js`) reads the whole row once per request, already cleaned.
 
 `preferences.dismissedNotice` is the out of date notice the user closed: `{ banner, seen: { certifications, superbadges, badges, rank } }`. Read it through `readNews()` (`src/utils/account/bannerNews.js`).
 
@@ -130,7 +133,8 @@ One row per account, Trailhead profile and UTC day: the figures behind "Your pro
 | `badges`, `superbadges`, `certifications`, `points`, `trails` | integer  | `/api/banner/standard`; certifications not expired          |
 | `rank`, `agentblazer`                                         | text     | `/api/banner/standard`; the level's title                   |
 
-Written after the response with the service role (`src/utils/account/recordProgress.js`), only for the claimed profile, and only the figures that banner loaded: a missing one stays null, or as an earlier banner of the day left it. There is no history from before the feature. The table has no environment column, so banners made while signed in on a preview or local site write to the same rows as the live site.
+Written after the response with the service role (`src/utils/account/recordProgress.js`), only for the claimed profile, and only the figures that banner loaded: a missing one stays null, or as an earlier banner of the day left it.
+There is no history from before the feature. The table has no environment column, so banners made while signed in on a preview or local site write to the same rows as the live site.
 
 RLS, owner only: a user can read their own rows and write none. `anon` has no access.
 
@@ -173,7 +177,8 @@ The Rewind page opens with the claimed username in its field.
 
 ## My banner
 
-`/account/banner` (`SetupEditor`) shows the options with a live preview of the banner. "Save and generate" keeps them in `preferences.setup` and generates the banner; "Generate banner" leaves the saved setup alone. Both go through `/api/banner/standard`, so each counts as a generation and becomes the latest banner. It opens with the saved setup, or with the options of the latest banner (`?edit=latest`, the "Edit" button of the overview). An account without a Trailhead username gets the field to add it instead.
+`/account/banner` (`SetupEditor`) shows the options with a live preview of the banner. "Save and generate" keeps them in `preferences.setup` and generates the banner; "Generate banner" leaves the saved setup alone.
+Both go through `/api/banner/standard`, so each counts as a generation and becomes the latest banner. It opens with the saved setup, or with the options of the latest banner (`?edit=latest`, the "Edit" button of the overview). An account without a Trailhead username gets the field to add it instead.
 
 The home page has the same screen (`BannerWorkspace`, `useStandardBanner`) without the live preview: the banner only changes on "Generate banner". Signed in, it has "Save and generate" too.
 
@@ -181,7 +186,8 @@ The preview comes from `POST /api/banner/preview`, for signed-in users only: sam
 
 ## Latest banner
 
-When a signed-in user generates a banner of the claimed profile (or has not claimed one yet), its image is kept after the response, in Vercel Blob (`src/utils/account/latestBannerImage.js`): `account-banners/<account>-<environment>-<th_user_id>-<random>.png`. Each new one deletes the previous, so there is one per account (and per environment). It expires after 90 days. Previews, company banners and banners of someone else's profile are not kept.
+When a signed-in user generates a banner of the claimed profile (or has not claimed one yet), its image is kept after the response, in Vercel Blob (`src/utils/account/latestBannerImage.js`): `account-banners/<account>-<environment>-<th_user_id>-<random>.png`.
+Each new one deletes the previous, so there is one per account (and per environment). It expires after 90 days. Previews, company banners and banners of someone else's profile are not kept.
 
 The Blob store is public, so the file name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/latest-banner`, which checks the session.
 
