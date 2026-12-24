@@ -8,6 +8,7 @@ import VerifyProfile from '@/components/app/account/VerifyProfile';
 import { requireUser } from '@/utils/auth/currentUser';
 import { getProfile } from '@/utils/account/profile';
 import { readCode } from '@/utils/account/verification';
+import { within } from '@/utils/account/within';
 
 const title = 'Trailhead profile | Trailhead Banner';
 const description = 'The Trailhead username linked to your Trailhead Banner account.';
@@ -37,8 +38,10 @@ function Verified() {
   );
 }
 
+const CODE_MS = 1500;
+
 const readPendingCode = (userId, thUserId) =>
-  readCode(userId, thUserId).catch((error) => {
+  within(CODE_MS, () => readCode(userId, thUserId)).catch((error) => {
     console.error('[Account] Verification code read failed:', error.message);
     return null;
   });

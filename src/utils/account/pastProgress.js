@@ -1,4 +1,5 @@
 import { supabase as serviceClient } from '../supabaseUtils';
+import { rankFor } from './trailheadFigures';
 
 const PAGE = 1000;
 const CERTIFICATIONS_PAGE = 100;
@@ -52,7 +53,7 @@ async function countCertifications(profile, dates) {
     const some = dates.slice(from, from + CERTIFICATIONS_PAGE);
     for (const banners of bannersOf(profile, 'created_at, th_certif')) {
       for (const { created_at, th_certif } of await rows(banners().in('created_at', some))) {
-        counts.set(created_at, th_certif.filter(({ status }) => status !== 'Expired').length);
+        if (th_certif) counts.set(created_at, th_certif.filter(({ status }) => status !== 'Expired').length);
       }
     }
   }
@@ -84,6 +85,7 @@ export async function addPastProgress({ userId, thUserId, username }) {
       th_user_id: thUserId,
       taken_on: day,
       ...figures,
+      rank: figures.rank ?? rankFor(figures),
       certifications: certifications.get(certifiedAt.get(day)) ?? null,
     }))
     .filter(({ badges, superbadges, certifications: certified }) => badges || superbadges || certified);

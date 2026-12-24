@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -50,6 +50,12 @@ export default function VerifyProfile({ pendingCode, verified }) {
   const [done, setDone] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const message = useRef(null);
+
+  // The button that had the focus is gone
+  useEffect(() => {
+    if (done) message.current?.focus({ preventScroll: true });
+  }, [done]);
 
   const run = async (method) => {
     if (busy) return;
@@ -106,7 +112,12 @@ export default function VerifyProfile({ pendingCode, verified }) {
           </Button>
         </div>
       )}
-      <p role='status' className={`text-sm empty:hidden ${done ? '' : 'mt-3'}`}>
+      <p
+        ref={message}
+        tabIndex={done ? -1 : undefined}
+        role='status'
+        className={`text-sm outline-none empty:hidden ${done ? '' : 'mt-3'}`}
+      >
         {done ? 'Your profile is verified. You can remove the code from your company name.' : error}
       </p>
     </Panel>
