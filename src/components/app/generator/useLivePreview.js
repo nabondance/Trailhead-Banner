@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { loadImage, squeezeImage } from '@/utils/cropUtils';
+import { withKeptImage } from './keptBackgroundImage';
 
 const PAUSE_MS = 400;
 const FAILED = "The preview couldn't be drawn. Change an option to try again.";
@@ -9,9 +10,9 @@ export const sameOptions = (a, b) =>
   Object.keys(a).every((key) => Object.is(a[key], b[key]) || JSON.stringify(a[key]) === JSON.stringify(b[key]));
 
 /** What to say when there is no image to draw: nothing uploaded, or an address still being typed or no longer valid. */
-async function backgroundProblem({ backgroundKind, backgroundImageUrl, customBackgroundImageUrl }) {
+async function backgroundProblem({ backgroundKind, backgroundImageUrl, keptBackgroundId, customBackgroundImageUrl }) {
   if (!['upload', 'customUrl'].includes(backgroundKind)) return '';
-  if (!(backgroundKind === 'upload' ? backgroundImageUrl : customBackgroundImageUrl)) {
+  if (!(backgroundKind === 'upload' ? backgroundImageUrl || keptBackgroundId : customBackgroundImageUrl)) {
     return 'Add a background image to see the preview.';
   }
   if (backgroundKind === 'upload') return '';
@@ -41,7 +42,7 @@ export default function useLivePreview({ enabled, username, drawn, options, toRe
       const missing = await backgroundProblem(options);
       if (missing || signal.aborted) return update({ pending: false, problem: missing });
       update({ pending: true, problem: '' });
-      const request = await toRequest(username, options);
+      const request = await withKeptImage(await toRequest(username, options));
       if (request.backgroundKind === 'upload') {
         const half = { width: size.width / 2, height: size.height / 2 };
         request.backgroundImageUrl = await squeezeImage(request.backgroundImageUrl, half);

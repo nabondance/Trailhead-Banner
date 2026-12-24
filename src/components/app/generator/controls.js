@@ -132,9 +132,9 @@ export const dropTarget = (onFile) => ({
   },
 });
 
-/** A large zone to choose a file, then one line with its name and "Replace" once there is one (`chosen`). */
-export function UploadZone({ title, hint, chosen, fileName, onFile }) {
-  const input = (
+/** The hidden input of a label that chooses an image file. */
+export function FileInput({ onFile }) {
+  return (
     <input
       type='file'
       accept='image/*'
@@ -146,6 +146,10 @@ export function UploadZone({ title, hint, chosen, fileName, onFile }) {
       }}
     />
   );
+}
+
+/** A large zone to choose a file, then one line with its name and "Replace" once there is one (`chosen`). */
+export function UploadZone({ title, hint, chosen, fileName, onFile }) {
   if (chosen) {
     return (
       <label {...dropTarget(onFile)} className='group flex cursor-pointer items-center gap-2 text-sm'>
@@ -160,7 +164,7 @@ export function UploadZone({ title, hint, chosen, fileName, onFile }) {
         >
           <Upload /> Replace
         </span>
-        {input}
+        <FileInput onFile={onFile} />
       </label>
     );
   }
@@ -175,7 +179,7 @@ export function UploadZone({ title, hint, chosen, fileName, onFile }) {
         <span className='max-sm:hidden'> or drop it here</span>
       </span>
       <span className='text-xs'>{hint}</span>
-      {input}
+      <FileInput onFile={onFile} />
     </label>
   );
 }

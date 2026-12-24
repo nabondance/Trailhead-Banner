@@ -11,7 +11,10 @@ const backgroundSrc = (options) => {
   return null;
 };
 
-/** Crop of an uploaded background, before the user touches it (see BannerCropper). `upload` changes with each file, even the same one */
+/**
+ * Crop of an uploaded background, before the user touches it (see BannerCropper). `upload` changes with each file, even the
+ * same one. `replaces`: the id of the image kept in the account that the file was chosen to replace.
+ */
 export const NO_CROP = { upload: 0, area: null, skipped: false, position: { x: 0, y: 0 }, zoom: 1 };
 
 /** The form's options as the banner APIs expect them: absolute library URL, uploaded image cropped and resized. */

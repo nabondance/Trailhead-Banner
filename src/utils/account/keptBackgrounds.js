@@ -1,12 +1,7 @@
 import { cache } from 'react';
 import { createSupabaseServerClient } from '@/utils/auth/serverClient';
+import { keptBackgroundLimit } from './keptBackgroundLimit';
 import { getProfile } from './profile';
-
-const LIMIT = 2;
-const STARRED_LIMIT = 5;
-
-/** How many background images an account can keep: more for those who starred the repository on GitHub. */
-export const keptBackgroundLimit = (hasStarred) => (hasStarred ? STARRED_LIMIT : LIMIT);
 
 /**
  * The account's own background images, read with their session (RLS), once per request. `images` is null when they can't

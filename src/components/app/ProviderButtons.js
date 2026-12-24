@@ -70,7 +70,7 @@ export function SignInButtons({ next }) {
 }
 
 /** Adds this provider as a sign-in method of the signed-in account. */
-export function ConnectButton({ provider, name }) {
+export function ConnectButton({ provider, name, label = 'Connect' }) {
   const [opening, setOpening] = useOpening();
   const submit = (event) => {
     if (opening) event.preventDefault();
@@ -91,7 +91,7 @@ export function ConnectButton({ provider, name }) {
             <Spinner aria-hidden='true' role={undefined} aria-label={undefined} /> Opening {name}…
           </>
         ) : (
-          'Connect'
+          label
         )}
       </Button>
     </form>
