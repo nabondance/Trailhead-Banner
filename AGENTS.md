@@ -14,11 +14,11 @@ pnpm build   # Production build
 
 - **Framework**: Next.js 16 (App Router + Pages API hybrid)
 - **React**: v19
-- **Styling**: Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`
+- **Styling**: Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`; charts with the shadcn chart component (Recharts), loaded only on `/account`
 - **Canvas**: @napi-rs/canvas (for image generation)
 - **Deployment**: Vercel
 - **Caching**: Upstash Redis (15min TTL for GraphQL, reset on hit up to 30min)
-- **Asset Cache**: Vercel Blob (certification logo images cached server-side; also the latest banner of each account)
+- **Asset Cache**: Vercel Blob (certification logo images cached server-side; also the latest banner and the own background images of each account)
 - **Analytics DB**: Supabase (tracks banner/rewind generations and errors)
 
 ## Project Purpose
@@ -69,7 +69,7 @@ graph TB
 - All GraphQL queries cached for 15min to reduce Trailhead API load; each cache hit resets the TTL, but an entry never lives past 30min from its first write
 - Canvas rendering happens server-side using @napi-rs/canvas
 - API responses (`/api/banner/**`) return the generated banner as base64 for direct browser display
-- Vercel Blob is used internally as an asset cache for certification logo images (`src/utils/blobUtils.js`, `src/utils/cacheUtils.js`); the only generated banners in it are the latest one of each signed-in account (`account-banners/`, see `docs/accounts.md`)
+- Vercel Blob is used internally as an asset cache for certification logo images (`src/utils/blobUtils.js`, `src/utils/cacheUtils.js`); the only generated banners in it are the latest one of each signed-in account (`account-banners/`), next to the background images users keep (`account-backgrounds/`, see `docs/accounts.md`)
 
 ### GraphQL Queries
 
@@ -170,7 +170,8 @@ The banners on `/gallery` are generated, not hand-made screenshots:
 - **Trailhead GraphQL API**: Source of user data (cached)
 - **@napi-rs/canvas**: Server-side canvas rendering
 - **Upstash Redis**: Query result caching, and per-IP rate limits on the API routes (`src/utils/rateLimit.js`, fails open if Redis is down)
-- **Vercel Blob**: Server-side asset cache for certification logo images and the latest banner of each account (`account-banners/`)
+- **Vercel Blob**: Server-side asset cache for certification logo images the latest banner of each account (`account-banners/`) and the background images users keep (`account-backgrounds/`)
+- **GitHub API**: releases page, and the star check of accounts (`src/utils/account/githubStar.js`). `GITHUB_TOKEN` is server-only and optional: without it, the star check reads the user's public stars instead of the repository's stargazers
 - **Supabase**: Analytics database — tracks every banner/rewind generation (`banners`, `rewinds` tables) and errors (`errors` table); implemented in `src/utils/supabaseUtils.js`.
   The server writes with `SUPABASE_SERVICE_ROLE_KEY` (server-only, never `NEXT_PUBLIC_`);
   the browser uses `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the `announcement` table and the `generation_count` database function behind the generation counters (a 3-argument overload, `generation_count(p_table, p_env, p_year)`, counts one Rewind year).
@@ -222,7 +223,8 @@ EGM artifact directory: docs/egm
 
 ## Verifying Changes
 
-Before committing non-trivial changes, run `bash scripts/agent/verify.sh`. It stops any running dev server (a production build breaks it), runs `pnpm build`, starts a fresh dev server, generates a banner via `POST /api/banner/standard` for each username, stops the server, and prints `Verify: PASS` or `FAIL`. For a quick iteration loop, use `bash scripts/agent/dev-start.sh` followed by `bash scripts/agent/img-test.sh`.
+Before committing non-trivial changes, run `bash scripts/agent/verify.sh`. It stops any running dev server (a production build breaks it), runs `pnpm build`, starts a fresh dev server, generates a banner via `POST /api/banner/standard` for each username, stops the server, and prints `Verify: PASS` or `FAIL`.
+For a quick iteration loop, use `bash scripts/agent/dev-start.sh` followed by `bash scripts/agent/img-test.sh`.
 
 A pull request that changes UI files (`src/app/`, `src/components/`, `src/styles/`, `public/`, CSS) needs a `## Screenshots` section in its body: screenshots, the pages to check on the Vercel preview, or `n/a — <why>`. A hook refuses `gh pr create` without it.
 
@@ -234,7 +236,8 @@ THB 2.0 (accounts + redesign) is built on the long-lived `thb2.0` branch and rel
 - Fixes and non-UI work unrelated to 2.0: keep targeting `main`
 - Never rebase `thb2.0`: to bring in `main`, branch from `thb2.0`, merge `main` into it, open the PR into `thb2.0` and merge it with a merge commit (a PR with `main` itself as its head can't pass the branch protection)
 - The production Supabase database is shared: 2.0 schema changes are additive only (new tables, nullable columns)
-- New pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Pages with the site header and footer go in `src/app/(app)/(shell)/` and add `<SideDots content={…} />` with their content width; the header, footer, dots and menus live in `src/components/app/`. Content pages use `ContentPage` and `PageHeader` (frame, dots, title), long ones also `DocLayout` ("On this page" and the marker on the linked section). Unknown URLs render `src/app/global-not-found.js`
+- New pages go in `src/app/(app)/` and follow `DESIGN.md` (colors, type, layout, components). Pages with the site header and footer go in `src/app/(app)/(shell)/` and add `<SideDots content={…} />` with their content width; the header, footer, dots and menus live in `src/components/app/`.
+  Content pages use `ContentPage` and `PageHeader` (frame, dots, title), long ones also `DocLayout` ("On this page" and the marker on the linked section). Unknown URLs render `src/app/global-not-found.js`
 
 ## Token-Saving References
 
@@ -245,6 +248,7 @@ Instead of asking for details, read these directly:
 - API endpoint patterns → `src/pages/api/*.js`
 - Component structure → `src/components/app/generator/BannerGenerator.js`
 - Background configs → `src/data/banners.json`
+- Where LinkedIn draws the photo over a banner → `src/components/app/generator/linkedInPlacements.js` (update it when LinkedIn changes its layout)
 
 ## Working Docs
 

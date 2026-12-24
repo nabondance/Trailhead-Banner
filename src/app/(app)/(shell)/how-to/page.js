@@ -98,7 +98,7 @@ export default function HowToPage() {
               </li>
             </ol>
             <Image
-              src='/assets/how-to/how-to-username.png'
+              src='/assets/how-to/how-to-username.webp'
               alt='A Trailhead profile, with the username boxed at the end of its address'
               width={625}
               height={239}
@@ -175,18 +175,40 @@ export default function HowToPage() {
               </li>
               <li>Choose your image (1584 x 396 pixels works best), then generate.</li>
             </ol>
+            <p>
+              Signed in, click <strong>Keep in my account</strong> under your image to use it again later. You can keep
+              2 images, or 5 if you <a href='#your-account'>star the project on GitHub</a>.
+            </p>
           </section>
 
           <section id='modify-linkedin-banner'>
             <h2>Set it on LinkedIn</h2>
+            <p>
+              Turn on <strong>Show LinkedIn photo</strong> under your banner to see what your profile photo will cover,
+              on a computer and in the app. The photo is not in the banner you download.
+            </p>
             <div className='flex flex-col gap-8 sm:flex-col-reverse [&_h3]:mt-0'>
               <div>
                 <h3>In the LinkedIn app</h3>
                 <LinkedInAppSteps />
+                <Image
+                  src='/assets/how-to/how-to-linkedin-app.webp'
+                  alt='A LinkedIn profile in the phone app, with the pencil icon boxed at the right of the banner'
+                  width={402}
+                  height={158}
+                  className='mt-4 rounded-lg border'
+                />
               </div>
               <div>
                 <h3>On a computer</h3>
                 <LinkedInComputerSteps />
+                <Image
+                  src='/assets/how-to/how-to-linkedin-desktop.webp'
+                  alt='A LinkedIn profile on a computer, with the pencil icon boxed at the top right of the banner'
+                  width={794}
+                  height={280}
+                  className='mt-4 rounded-lg border'
+                />
               </div>
             </div>
           </section>
@@ -234,10 +256,24 @@ export default function HowToPage() {
                 In <a href='/account/banner'>My banner</a>, change the options and see your banner change with them.
                 Click <strong>Save and generate</strong> to keep them and get your banner.
               </li>
-              <li>Your username and your saved setup are filled in on the generator.</li>
+              <li>
+                Your username and your saved setup are filled in on the generator, and your username on Trailhead
+                Rewind.
+              </li>
               <li>
                 <a href='/account'>Your space</a> keeps your latest banner, to download again or regenerate with
-                today&apos;s stats, and shows what is new on your Trailhead since then.
+                today&apos;s stats. It tells you when that banner is out of date: a new rank, certifications,
+                superbadges or badges.
+              </li>
+              <li>
+                <strong>Your progress</strong> there shows how your badges, superbadges and certifications grow. It adds
+                a point on each day you make a banner of your own profile while signed in. To add the banners already
+                made for your profile, verify it in <a href='/account/trailhead'>Trailhead profile</a>: you put a code
+                in your Trailhead company name for a minute.
+              </li>
+              <li>
+                Keep your own background images: 2, or 5 if you star the project on GitHub. Connect GitHub in{' '}
+                <a href='/account/settings'>Settings</a>, then click <strong>Check again</strong> after you star it.
               </li>
               <li>
                 Tap the heart on a background in the <a href='/gallery'>Gallery</a> to keep it in your favorites.

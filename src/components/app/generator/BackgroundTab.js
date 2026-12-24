@@ -1,16 +1,25 @@
 'use client';
 
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Heart } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
 import banners from '@/data/banners.json';
 import { NO_CROP } from '@/utils/backgroundUtils';
+import { DEFAULT_SETUP } from '@/utils/bannerSetup';
+import { bannerSizedImage } from '@/utils/cropUtils';
 import { validateImageFile } from '@/utils/imageValidation';
 import BannerCropper from './BannerCropper';
 import { dropTarget, Pick, Row, Seg, UploadZone } from './controls';
 import { FavoritesContext } from './FavoritesContext';
+import { deleteKeptBackground, keptBackgroundSrc, saveKeptBackground } from './keptBackgroundImage';
+import { KeptBackgroundsContext } from './KeptBackgroundsContext';
+import KeptImages from './KeptImages';
+import SignInToKeep from './SignInToKeep';
+import { scrollBelowBanner } from './useSteadyScroll';
 
 const KINDS = [
   { value: 'library', label: 'Library' },
@@ -68,12 +77,24 @@ function Library({ options, set, shape, sample }) {
   );
 }
 
-function UploadedImage({ options, set, size }) {
+// The banner shows one image: a file chosen now (`backgroundImageUrl`) or one kept in the account (`keptBackgroundId`)
+const fromAccount = (id) => ({ keptBackgroundId: id, backgroundImageUrl: '', crop: NO_CROP });
+
+function UploadedImage({ options, set, size, shape, sample, onSignIn }) {
+  const kept = useContext(KeptBackgroundsContext);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [justKept, setJustKept] = useState(null);
+  const keptList = useRef(null);
   const setCrop = useCallback((patch) => set((previous) => ({ crop: { ...previous.crop, ...patch } })), [set]);
 
-  const read = (file) => {
+  // The cropper that filled the screen is gone, and the list is hidden behind the banner
+  useEffect(() => {
+    if (justKept) scrollBelowBanner(keptList.current);
+  }, [justKept]);
+
+  const read = (file, replaces) => {
     const { valid, message } = validateImageFile(file);
     setError(valid ? '' : message);
     if (!valid) return;
@@ -83,31 +104,109 @@ function UploadedImage({ options, set, size }) {
       set({
         backgroundImageUrl: reader.result,
         customBackgroundImageUrl: '',
-        crop: { ...NO_CROP, upload: Date.now() },
+        crop: { ...NO_CROP, upload: Date.now(), replaces },
+        ...(kept && { keptBackgroundId: '' }),
       });
     };
     reader.readAsDataURL(file);
   };
 
+  const file = options.backgroundImageUrl;
+  const used = !file && kept?.images?.find(({ id }) => id === options.keptBackgroundId);
+  const replaced = kept?.images?.find(({ id }) => id === options.crop.replaces);
+  const canKeep = Boolean(kept?.images) && (Boolean(replaced) || kept.images.length < kept.limit);
+
+  const keep = async () => {
+    if (saving) return;
+    setSaving(true);
+    setError('');
+    try {
+      const { image, problem } = await saveKeptBackground(
+        await bannerSizedImage(file, options.crop, size),
+        replaced?.id
+      );
+      setError(problem);
+      if (problem) return;
+      kept.setImages((images) =>
+        images.some(({ id }) => id === image.id)
+          ? images.map((one) => (one.id === image.id ? image : one))
+          : [...images, image]
+      );
+      // Another file or kept image may have been chosen in the meantime
+      set((current) => (current.backgroundImageUrl === file ? fromAccount(image.id) : {}));
+      setJustKept(image);
+    } catch (failure) {
+      console.error('Error preparing the background:', failure);
+      setError("This image couldn't be read. Please try another one.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const remove = async (id) => {
+    setError('');
+    const { problem } = await deleteKeptBackground(id);
+    setError(problem);
+    if (problem) return;
+    set((current) =>
+      current.keptBackgroundId === id ? { keptBackgroundId: '', backgroundKind: DEFAULT_SETUP.backgroundKind } : {}
+    );
+    kept.setImages((images) => images.filter((image) => image.id !== id));
+  };
+
   return (
     <>
+      {used && sample && (
+        <Image
+          src={keptBackgroundSrc(used)}
+          alt=''
+          width={size.width}
+          height={size.height}
+          unoptimized
+          className={shape.className}
+          style={shape.style}
+        />
+      )}
+      {kept && (
+        <KeptImages
+          ref={keptList}
+          kept={kept}
+          usedId={used?.id}
+          size={size}
+          onUse={(id) => set(fromAccount(id))}
+          onReplace={read}
+          onDelete={remove}
+        />
+      )}
       <UploadZone
         title='Choose an image'
         hint={`Recommended size: ${size.width} x ${size.height} pixels. You can crop it after.`}
-        chosen={Boolean(options.backgroundImageUrl)}
+        chosen={Boolean(file)}
         fileName={fileName}
-        onFile={read}
+        onFile={(next) => read(next, options.crop.replaces)}
       />
       {error && (
         <p role='alert' className='text-sm text-destructive'>
           {error}
         </p>
       )}
-      {options.backgroundImageUrl && (
-        <div {...dropTarget(read)}>
-          <BannerCropper src={options.backgroundImageUrl} size={size} crop={options.crop} onChange={setCrop} />
+      {file && (
+        <div {...dropTarget((next) => read(next, options.crop.replaces))}>
+          <BannerCropper src={file} size={size} crop={options.crop} onChange={setCrop} />
         </div>
       )}
+      {file && canKeep && (
+        <Button
+          variant='outline'
+          onClick={keep}
+          aria-disabled={saving || undefined}
+          className='aria-disabled:cursor-default aria-disabled:opacity-60 max-sm:h-11 max-sm:w-full'
+        >
+          {saving && <Spinner aria-hidden='true' role={undefined} aria-label={undefined} />}
+          {replaced ? `Replace image ${kept.images.indexOf(replaced) + 1}` : 'Keep in my account'}
+        </Button>
+      )}
+      {file && onSignIn && <SignInToKeep what='this image for your next banners' onLeave={onSignIn} />}
     </>
   );
 }
@@ -147,9 +246,9 @@ function ImageAddress({ options, set, size, shape, sample }) {
 
 /**
  * `size` is an entry of BANNER_SIZES; `owner` ends "Generated from your …" (procedural backgrounds). `sample`: show the
- * chosen background, not needed next to a live preview.
+ * chosen background, not needed next to a live preview. `onSignIn`: for signed-out visitors, where an account can keep the image.
  */
-export default function BackgroundTab({ options, set, size, owner, sample = true }) {
+export default function BackgroundTab({ options, set, size, owner, sample = true, onSignIn }) {
   const shape = {
     className: `w-full rounded-md border ${size.fit === 'cover' ? 'object-cover' : 'object-fill'}`,
     style: { aspectRatio: `${size.width} / ${size.height}` },
@@ -164,7 +263,9 @@ export default function BackgroundTab({ options, set, size, owner, sample = true
         wrap
       />
       {options.backgroundKind === 'library' && <Library options={options} set={set} shape={shape} sample={sample} />}
-      {options.backgroundKind === 'upload' && <UploadedImage options={options} set={set} size={size} />}
+      {options.backgroundKind === 'upload' && (
+        <UploadedImage options={options} set={set} size={size} shape={shape} sample={sample} onSignIn={onSignIn} />
+      )}
       {options.backgroundKind === 'customUrl' && (
         <ImageAddress options={options} set={set} size={size} shape={shape} sample={sample} />
       )}

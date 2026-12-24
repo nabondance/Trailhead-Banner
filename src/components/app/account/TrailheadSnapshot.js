@@ -1,7 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
-import { ExternalLink, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ExternalLink } from 'lucide-react';
 import { getTrailheadSnapshot } from '@/utils/account/accountData';
 import Panel from './Panel';
 
@@ -43,7 +41,7 @@ function ProfileLink({ username }) {
 }
 
 function Figures({ snapshot }) {
-  const { rank, agentblazer, badges, superbadges, certifications, newCertifications } = snapshot;
+  const { rank, agentblazer, badges, superbadges, certifications } = snapshot;
   return (
     <>
       <div className='flex items-center gap-3'>
@@ -67,27 +65,6 @@ function Figures({ snapshot }) {
           </div>
         ))}
       </dl>
-      {newCertifications.length > 0 && (
-        <div className='mt-4 rounded-lg border border-primary/40 bg-primary/5 p-3 text-sm'>
-          <p className='flex items-center gap-1.5 font-medium'>
-            <Sparkles className='size-4 text-primary' /> New since your last banner
-          </p>
-          <ul className='mt-1 text-muted-foreground'>
-            {newCertifications.map((title) => (
-              <li key={title} className='text-pretty'>
-                {title}
-              </li>
-            ))}
-          </ul>
-          <Button
-            nativeButton={false}
-            render={<Link href='/' />}
-            className='mt-3 font-semibold max-sm:h-11 max-sm:px-4 sm:border-border sm:bg-card sm:text-foreground sm:hover:bg-muted'
-          >
-            Make a new banner
-          </Button>
-        </div>
-      )}
     </>
   );
 }
@@ -115,8 +92,8 @@ export function ProfileUnavailable() {
   );
 }
 
-export default async function TrailheadSnapshot({ userId, profile }) {
-  const snapshot = await getTrailheadSnapshot({ userId, ...profile });
+export default async function TrailheadSnapshot({ profile }) {
+  const snapshot = await getTrailheadSnapshot(profile.username);
   return (
     <Panel title='Your Trailhead' action={<ProfileLink username={profile.username} />}>
       {snapshot.state === 'ok' ? (

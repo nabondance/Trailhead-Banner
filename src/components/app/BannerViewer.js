@@ -8,7 +8,7 @@ import { BANNER_SIZES } from '@/banner/bannerSizes';
 
 /**
  * A banner at a readable size: full screen on phones, 250px high and swiped sideways; a centered dialog from `sm`.
- * `children` sits below the banner.
+ * `children` sits below the banner, `overlay` on it.
  *
  * Open it from the image's wrapper, never from a layer above the image, so a long press still offers
  * "Save to Photos". `returnFocus` is a ref to that wrapper: Safari doesn't focus a button that is tapped, so the
@@ -22,6 +22,7 @@ export default function BannerViewer({
   unoptimized,
   title,
   returnFocus,
+  overlay,
   children,
 }) {
   return (
@@ -40,16 +41,19 @@ export default function BannerViewer({
           aria-label='Banner'
           className='overflow-x-auto overscroll-x-contain outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:self-center sm:rounded-md'
         >
-          <Image
-            src={src}
-            alt={title}
-            width={size.width}
-            height={size.height}
-            unoptimized={unoptimized}
-            sizes='(max-width: 639px) 1000px, min(1584px, 95vw)'
-            loading='eager'
-            className='w-full rounded-md max-sm:h-[min(250px,55svh)] max-sm:w-auto max-sm:max-w-none max-sm:rounded-none'
-          />
+          <div className='relative max-sm:w-max'>
+            <Image
+              src={src}
+              alt={title}
+              width={size.width}
+              height={size.height}
+              unoptimized={unoptimized}
+              sizes='(max-width: 639px) 1000px, min(1584px, 95vw)'
+              loading='eager'
+              className='w-full rounded-md max-sm:h-[min(250px,55svh)] max-sm:w-auto max-sm:max-w-none max-sm:rounded-none'
+            />
+            {overlay}
+          </div>
         </div>
         <div className='flex min-h-11 items-center gap-3 px-2 text-sm empty:hidden max-sm:justify-center max-sm:pb-6 sm:-mb-2'>
           {children}

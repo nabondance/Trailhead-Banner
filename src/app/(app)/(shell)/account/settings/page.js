@@ -1,11 +1,16 @@
-import { Check, LogOut } from 'lucide-react';
+import { after } from 'next/server';
+import { Check, LogOut, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AccountHeader from '@/components/app/account/AccountHeader';
 import DeleteAccount from '@/components/app/account/DeleteAccount';
 import Panel from '@/components/app/account/Panel';
+import StarCheck from '@/components/app/account/StarCheck';
 import { Avatar, SignOutForm } from '@/components/app/AccountMenu';
 import { GitHubMark, GoogleMark } from '@/components/app/BrandMarks';
 import { ConnectButton } from '@/components/app/ProviderButtons';
+import { checkStar, isStarOutdated } from '@/utils/account/githubStar';
+import { getProfile } from '@/utils/account/profile';
+import { REPO, REPO_URL } from '@/utils/account/repo';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
 
 const title = 'Account settings | Trailhead Banner';
@@ -40,10 +45,19 @@ const LINK_PROBLEMS = {
   failed: (name) => `${name} couldn't be connected. Please try again.`,
 };
 
+function starStatus({ githubUsername, hasStarred, starCheckedAt }) {
+  if (hasStarred) return 'Starred. Some features give you more.';
+  if (!githubUsername) return 'Connect GitHub and star the project to get more from some features.';
+  return `${starCheckedAt ? 'Not starred. ' : ''}Star the project to get more from some features.`;
+}
+
 export default async function SettingsPage({ searchParams }) {
   const user = await requireUser('/account/settings');
   const shown = displayUser(user);
   const isConnected = (provider) => Boolean(user.app_metadata?.providers?.includes(provider));
+  const profile = await getProfile(user.id);
+  // Shown as stored: the page doesn't wait for GitHub
+  if (profile?.githubUsername && isStarOutdated(profile.starCheckedAt)) after(() => checkStar(user));
   const { link, provider: tried } = await searchParams;
   const missing = PROVIDERS.find(([provider]) => provider === tried && !isConnected(provider));
   const problem = missing && Object.hasOwn(LINK_PROBLEMS, link) && LINK_PROBLEMS[link](missing[1]);
@@ -92,6 +106,29 @@ export default async function SettingsPage({ searchParams }) {
             </p>
           )}
         </Panel>
+        {profile && (
+          <Panel title='GitHub star'>
+            <div className='flex flex-wrap items-center gap-3 text-sm'>
+              <Star className={`size-5 shrink-0 ${profile.hasStarred ? 'fill-highlight text-highlight' : ''}`} />
+              <p className='min-w-0 flex-1 max-sm:basis-[calc(100%-2rem)]'>
+                <a
+                  href={REPO_URL}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className='relative inline-block font-medium break-words underline decoration-primary underline-offset-4 max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-3'
+                >
+                  {REPO}
+                </a>
+                <span className='block text-xs text-muted-foreground'>{starStatus(profile)}</span>
+              </p>
+              {profile.githubUsername ? (
+                <StarCheck starred={profile.hasStarred} />
+              ) : (
+                <ConnectButton provider='github' name='GitHub' label='Connect GitHub' />
+              )}
+            </div>
+          </Panel>
+        )}
         <Panel title='Delete account' className='border-destructive/30'>
           <DeleteAccount />
         </Panel>

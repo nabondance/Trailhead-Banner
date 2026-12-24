@@ -1,6 +1,7 @@
 import RewindClosed from '@/components/app/rewind/RewindClosed';
 import SnowGlobePage from '@/components/app/rewind/SnowGlobePage';
 import JsonLd from '@/components/JsonLd';
+import { getCurrentProfile } from '@/utils/account/profile';
 import { getGenerationCount } from '@/utils/bannerCountUtils';
 import { REWIND_YEAR, isRewindOpen } from '@/utils/rewindPeriod';
 import { breadcrumbJsonLd } from '@/utils/seoUtils';
@@ -42,7 +43,10 @@ export default async function Rewind() {
     <>
       <JsonLd data={breadcrumbJsonLd('Trailhead Rewind', '/rewind')} />
       {isRewindOpen() ? (
-        <SnowGlobePage count={await getGenerationCount('rewinds', REWIND_YEAR)} />
+        <SnowGlobePage
+          count={await getGenerationCount('rewinds', REWIND_YEAR)}
+          username={(await getCurrentProfile())?.username ?? ''}
+        />
       ) : (
         // closed from February to November: the next edition is this year's
         <RewindClosed nextYear={new Date().getUTCFullYear()} />

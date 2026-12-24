@@ -3,7 +3,9 @@ import { warmBannerData } from '@/banner/api/warmBannerData';
 import Announcements, { Bar } from '@/components/app/generator/Announcements';
 import BannerGenerator from '@/components/app/generator/BannerGenerator';
 import GeneratorPage from '@/components/app/generator/GeneratorPage';
+import { KeptBackgroundsProvider } from '@/components/app/generator/KeptBackgroundsContext';
 import SponsorsSection from '@/components/app/generator/SponsorsSection';
+import { getHomeNotice } from '@/utils/account/outdatedBanner';
 import { getBannerCount, getGenerationCount, formatBannerCount } from '@/utils/bannerCountUtils';
 import { setupToRequest } from '@/utils/bannerSetup';
 import { APP_ENV } from '@/utils/envUtils';
@@ -56,7 +58,9 @@ const PreviewBar = () => (
 
 export default async function Home({ searchParams }) {
   const start = await getGeneratorStart(await searchParams);
-  if (start.username) after(() => warmBannerData(setupToRequest(start.setup, start.username)));
+  // Not awaited: the page is sent first
+  const warmed = start.username ? warmBannerData(setupToRequest(start.setup, start.username)) : null;
+  if (warmed) after(() => warmed);
   return (
     <GeneratorPage
       title='Generate your LinkedIn banner'
@@ -69,7 +73,13 @@ export default async function Home({ searchParams }) {
       }
       after={<SponsorsSection />}
     >
-      <BannerGenerator count={await getGenerationCount('banners')} start={start} />
+      <KeptBackgroundsProvider kept={start.kept}>
+        <BannerGenerator
+          count={await getGenerationCount('banners')}
+          start={start}
+          outdated={warmed && getHomeNotice(warmed)}
+        />
+      </KeptBackgroundsProvider>
     </GeneratorPage>
   );
 }

@@ -11,6 +11,17 @@ export function scrollBackToBanner(page) {
 }
 
 /**
+ * Shows `element` at the bottom of the screen, clear of the banner that sticks at the top. Two frames later: when the card
+ * just got shorter, useSteadyScroll first puts the page back where it was, which would cancel this.
+ */
+export const scrollBelowBanner = (element) =>
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      element.scrollIntoView({ behavior: reducedMotion() ? 'instant' : 'smooth', block: 'end' })
+    )
+  );
+
+/**
  * Brings the banner to the top of the screen when a generation starts: always on phones, elsewhere when the page is
  * scrolled past it, since the options that fold under it make the page shorter.
  */

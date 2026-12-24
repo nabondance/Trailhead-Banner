@@ -1,12 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, CircleAlert, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import OutdatedNotice, { KEPT_AFTER_MS } from '@/components/app/account/OutdatedNotice';
 import { useLiveSession } from '@/components/app/renewSession';
 import { stashSetup, takeStashedSetup } from '@/components/app/savedSetup';
-import { formToSetup } from '@/utils/bannerSetup';
+import { NO_CROP } from '@/utils/backgroundUtils';
+import { formToSetup, readSetup } from '@/utils/bannerSetup';
+import { bannerSizedImage } from '@/utils/cropUtils';
 import {
   extractUsernameFromUrl,
   pastedProfileText,
@@ -18,7 +21,8 @@ import CustomizeToggle from './CustomizeToggle';
 import { LINK } from './controls';
 import { BusyLabel } from './feedback';
 import KeepUsername from './KeepUsername';
-import { toForm } from './standardOptions';
+import SignInToKeep from './SignInToKeep';
+import { SIZE, toForm } from './standardOptions';
 import StandardWorkspace from './StandardWorkspace';
 import useOptions from './useOptions';
 import useStandardBanner from './useStandardBanner';
@@ -49,8 +53,11 @@ const checkMessage = ({ state, message, unavailable }, username) => {
     : `No Trailhead profile found for "${username}". Check the spelling, or paste your profile URL.`;
 };
 
-/** `start` says how the form opens (see getGeneratorStart). */
-export default function BannerGenerator({ count, start }) {
+/**
+ * `start` says how the form opens (see getGeneratorStart), `outdated` what changed since the account's last banner (a
+ * promise, see getHomeNotice), null when signed out.
+ */
+export default function BannerGenerator({ count, start, outdated }) {
   const router = useRouter();
   const [username, setUsername] = useState(start.username);
   const [check, setCheck] = useState(null);
@@ -58,6 +65,7 @@ export default function BannerGenerator({ count, start }) {
   const [savedUsername, setSavedUsername] = useState('');
   // 'closed' | 'open' | 'folded' (under a banner that stays on screen)
   const [optionsView, setOptionsView] = useState(start.customizing ? 'open' : 'closed');
+  const [repeat, setRepeat] = useState(null);
   const field = useRef(null);
   const latest = useRef(start.username);
   useLiveSession(start.signedIn);
@@ -102,13 +110,56 @@ export default function BannerGenerator({ count, start }) {
     generate();
   };
 
-  // Back from the sign-in that "Sign in to keep this setup" started
+  // The last banner again, in the generator: once the form holds its options
+  const regenerate = ({ request }) => {
+    latest.current = request.username;
+    setUsername(request.username);
+    setCheck(null);
+    set(toForm(readSetup(request)));
+    setRepeat({});
+  };
+  useEffect(() => {
+    if (repeat) generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per click
+  }, [repeat]);
+
+  // The pages already loaded in this tab still hold the previous banner
+  useEffect(() => {
+    if (start.signedIn && result?.request.username === start.username) {
+      setTimeout(() => router.refresh(), KEPT_AFTER_MS);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per banner
+  }, [result]);
+
+  const leaveToSignIn = async (event, { save } = {}) => {
+    const { href } = event.currentTarget;
+    const stash = { username, setup: formToSetup(options), save };
+    if (options.backgroundKind !== 'upload' || !options.backgroundImageUrl) return stashSetup(stash);
+    event.preventDefault();
+    try {
+      stash.image = await bannerSizedImage(options.backgroundImageUrl, options.crop, SIZE);
+    } catch (error) {
+      console.error('Image not kept during the sign-in:', error);
+    }
+    stashSetup(stash);
+    window.location.assign(href);
+  };
+
+  // Back from a sign-in started by one of the "Sign in to keep…" links
   useEffect(() => {
     if (!start.signedIn) return;
     const stashed = takeStashedSetup();
     // A link from the gallery asks for its own look
     if (!stashed || start.customizing) return;
-    set(toForm(stashed.setup));
+    set({
+      ...toForm(stashed.setup),
+      ...(stashed.image && {
+        backgroundKind: 'upload',
+        keptBackgroundId: '',
+        backgroundImageUrl: stashed.image,
+        crop: { ...NO_CROP, upload: Date.now() },
+      }),
+    });
     if (!start.username) {
       latest.current = stashed.username;
       // eslint-disable-next-line react-hooks/set-state-in-effect -- in sessionStorage, which the server render can't read
@@ -116,7 +167,7 @@ export default function BannerGenerator({ count, start }) {
     }
     setOptionsView('open');
     // A setup saved earlier is only replaced when they ask
-    if (start.savedSetup === null) keep(stashed.setup);
+    if (stashed.save && start.savedSetup === null) keep(stashed.setup);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
   }, []);
 
@@ -199,6 +250,18 @@ export default function BannerGenerator({ count, start }) {
         <CustomizeToggle open={open} onOpenChange={(next) => setOptionsView(next ? 'open' : 'closed')} />
       )}
 
+      {outdated && optionsView === 'closed' && (
+        <Suspense fallback={null}>
+          <OutdatedNotice
+            outdated={outdated}
+            canRegenerate={({ request }) => Boolean(request)}
+            busy={busy}
+            onRegenerate={regenerate}
+            className='mx-auto mt-4 max-w-xl'
+          />
+        </Suspense>
+      )}
+
       <p role='status' className='sr-only'>
         {phase === 'drawing' ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
       </p>
@@ -212,18 +275,10 @@ export default function BannerGenerator({ count, start }) {
             open={open}
             onOpenChange={(next) => setOptionsView(next ? 'open' : 'folded')}
             signedIn={start.signedIn}
+            onSignIn={start.signedIn ? undefined : leaveToSignIn}
           >
             {result && !start.signedIn && (
-              <p className='text-sm text-muted-foreground'>
-                <a
-                  href='/login?next=/'
-                  onClick={() => stashSetup(username, formToSetup(options))}
-                  className={`max-sm:py-3 ${LINK}`}
-                >
-                  Sign in
-                </a>{' '}
-                to keep this setup
-              </p>
+              <SignInToKeep what='this setup' onLeave={(event) => leaveToSignIn(event, { save: true })} />
             )}
             {result && (start.canSaveUsername || savedUsername === result.request.username) && (
               <KeepUsername
