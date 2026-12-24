@@ -13,6 +13,7 @@ import {
   SfdxHardisBadge,
 } from '../components/index.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
+import { encodePng } from '../../utils/pngUtils.js';
 
 /**
  * Standard Banner Renderer
@@ -69,6 +70,17 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
 
   const topLogoHeight = CANVAS_HEIGHT * TOP_PART_RATIO * 0.9;
 
+  // Prepare certifications (needs layout constraints)
+  const certLayout = {
+    availableWidth: CANVAS_WIDTH,
+    availableHeight: CANVAS_HEIGHT * BOTTOM_PART_RATIO * 0.95,
+    spacing: 5,
+  };
+  // Awaited with the superbadges below: their logos are downloaded while the other components load
+  const certificationsPromise = Certifications.prepareCertifications(data.certificationsData, options, certLayout);
+  // If another component fails first, a later failure here must not be an unhandled rejection
+  certificationsPromise.catch(() => {});
+
   const [backgroundPrep, rankLogoPrep, agentblazerPrep, mvpRibbonPrep, watermarkPrep, stampsPrep, sfdxHardisPrep] =
     await Promise.all([
       Background.prepareBackground(options, data, { preview }),
@@ -93,18 +105,6 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   // Prepare counters (needs rank logo dimensions)
   const countersPrep = await Counters.prepareCounters(data, options);
   timings.counters_prepare_ms = countersPrep.timings?.prepare_ms;
-
-  // Prepare certifications (needs layout constraints)
-  const certLayout = {
-    availableWidth: CANVAS_WIDTH,
-    availableHeight: CANVAS_HEIGHT * BOTTOM_PART_RATIO * 0.95,
-    spacing: 5,
-  };
-  const certificationsPrep = await Certifications.prepareCertifications(data.certificationsData, options, certLayout);
-  timings.certifications_download_ms = certificationsPrep.timings?.download_ms;
-  timings.certifications_prep_ms = certificationsPrep.timings?.prep_ms;
-  timings.certifications_count = certificationsPrep.counts.displayed;
-  timings.certifications_detailed = certificationsPrep.timings?.detailed;
 
   // Allocate top-band width between stamps and superbadges.
   // The midpoint is a cap, not a wall: each side is guaranteed min(natural, half)
@@ -141,7 +141,14 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
     availableWidth: superbadgeAvailableWidth,
     logoHeight: topLogoHeight,
   };
-  const superbadgesPrep = await Superbadges.prepareSuperbadges(data.superbadgesData, options, superbadgeLayout);
+  const [certificationsPrep, superbadgesPrep] = await Promise.all([
+    certificationsPromise,
+    Superbadges.prepareSuperbadges(data.superbadgesData, options, superbadgeLayout),
+  ]);
+  timings.certifications_download_ms = certificationsPrep.timings?.download_ms;
+  timings.certifications_prep_ms = certificationsPrep.timings?.prep_ms;
+  timings.certifications_count = certificationsPrep.counts.displayed;
+  timings.certifications_detailed = certificationsPrep.timings?.detailed;
   timings.superbadges_download_ms = superbadgesPrep.timings?.download_ms;
   timings.superbadges_count = Superbadges.getSuperbadgesCounts(superbadgesPrep).displayed;
 
@@ -231,7 +238,7 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
 
   // Convert canvas to banner
   const encodeStart = Date.now();
-  const buffer = preview ? toPreview(canvas) : canvas.toBuffer('image/png');
+  const buffer = preview ? toPreview(canvas) : await encodePng(canvas);
   const bannerUrl = `data:image/${preview ? 'webp' : 'png'};base64,${buffer.toString('base64')}`;
   timings.canvas_encoding_ms = Date.now() - encodeStart;
 
