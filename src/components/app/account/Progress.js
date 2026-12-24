@@ -21,28 +21,18 @@ function Figure({ label, points, range, formatDay }) {
   const change = last.value - first.value;
   return (
     <div>
-      <h3 className='text-xs text-muted-foreground'>{label}</h3>
-      <p className='flex flex-wrap items-baseline gap-x-2'>
-        <span className='text-xl font-semibold'>{number(last.value)}</span>
-        {change !== 0 && (
-          <span className='text-xs text-muted-foreground'>
-            {signed.format(change)} since {formatDay(first.day)}
-          </span>
-        )}
-      </p>
+      <ProgressChart
+        label={label}
+        change={change !== 0 && `${signed.format(change)} since ${formatDay(first.day)}`}
+        summary={`${label}: ${number(first.value)} on ${formatDay(first.day)}, ${number(last.value)} on ${formatDay(last.day)}`}
+        points={points.map(({ day, value }) => ({ time: Date.parse(day), value, date: formatDay(day) }))}
+        range={range.map((day) => Date.parse(day))}
+      />
       {points.length > 1 && (
-        <>
-          <ProgressChart
-            label={label}
-            summary={`${label}: ${number(first.value)} on ${formatDay(first.day)}, ${number(last.value)} on ${formatDay(last.day)}`}
-            points={points.map(({ day, value }) => ({ time: Date.parse(day), value, date: formatDay(day) }))}
-            range={range.map((day) => Date.parse(day))}
-          />
-          <p aria-hidden='true' className='flex justify-between pl-9 text-xs text-muted-foreground'>
-            <span>{formatDay(range[0])}</span>
-            <span>{formatDay(range[1])}</span>
-          </p>
-        </>
+        <p aria-hidden='true' className='flex justify-between pl-9 text-xs text-muted-foreground'>
+          <span>{formatDay(range[0])}</span>
+          <span>{formatDay(range[1])}</span>
+        </p>
       )}
     </div>
   );

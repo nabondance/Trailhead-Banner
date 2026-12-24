@@ -1,11 +1,19 @@
+import { useEffect } from 'react';
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts';
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from '@/components/ui/chart';
+import { ChartContainer, ChartTooltip } from '@/components/ui/chart';
 
 const COLOR = 'var(--chart-1)';
 // Beyond this, dots hide the line: only the last one stays
 const MAX_DOTS = 12;
 
-export default function ProgressPlot({ label, points, range, className }) {
+/** In place of the tooltip's bubble: tells which day is pointed at, by mouse or by touch. */
+function Pointed({ active, payload, onPoint }) {
+  const point = (active && payload?.[0]?.payload) || null;
+  useEffect(() => onPoint(point), [point, onPoint]);
+  return null;
+}
+
+export default function ProgressPlot({ points, range, onPoint, className }) {
   const values = points.map(({ value }) => value);
   const low = Math.min(...values);
   const high = Math.max(...values);
@@ -17,7 +25,7 @@ export default function ProgressPlot({ label, points, range, className }) {
       <g key={index} />
     );
   return (
-    <ChartContainer config={{ value: { label } }} className={`aspect-auto w-full ${className}`}>
+    <ChartContainer config={{}} className={`aspect-auto w-full [&_[tabindex='-1']]:outline-none ${className}`}>
       <LineChart data={points} accessibilityLayer={false} margin={{ top: 6, right: 6, bottom: 6, left: 0 }}>
         <CartesianGrid vertical={false} syncWithTicks />
         <XAxis dataKey='time' type='number' domain={range} hide />
@@ -29,9 +37,7 @@ export default function ProgressPlot({ label, points, range, className }) {
           axisLine={false}
           tickLine={false}
         />
-        <ChartTooltip
-          content={<ChartTooltipContent hideIndicator labelFormatter={(_, [item]) => item.payload.date} />}
-        />
+        <ChartTooltip content={<Pointed onPoint={onPoint} />} />
         <Line
           dataKey='value'
           stroke={COLOR}
