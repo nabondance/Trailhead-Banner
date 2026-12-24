@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { getRankMetals } from '@/components/snowglobe/rankMetals';
 import { getSnowfall, getSnowStyle } from '@/components/snowglobe/snowStyles';
-import { constellationFamilies, isQuietYear } from '@/components/snowglobe/constants';
+import { constellationFamilies, isQuietYear } from '@/components/snowglobe/globeData';
 
 /* "What's in your globe": every personal detail of the globe and the data it
    comes from, in plain words, so the user can read their own globe. */

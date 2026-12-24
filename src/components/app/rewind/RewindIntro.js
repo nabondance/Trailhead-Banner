@@ -19,7 +19,8 @@ export default function RewindIntro({ eyebrow, title, text, caption, tilted = fa
           alt='A snow globe with certifications, stamps and a rank badge in the snow, a username engraved on its wooden base'
           width={560}
           height={700}
-          priority
+          preload
+          fetchPriority='high'
           className='w-full rounded-2xl shadow-2xl shadow-black/40'
         />
         <figcaption className='absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-card px-3 py-1 text-xs whitespace-nowrap text-muted-foreground shadow'>

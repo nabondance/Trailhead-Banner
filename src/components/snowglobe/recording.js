@@ -1,5 +1,3 @@
-import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
-
 /**
  * Client-side video capture of the globe canvas, two paths:
  *
@@ -27,6 +25,10 @@ const TARGET_WIDTH = 1080;
 
 // frames waiting in the encoder before the next one is skipped
 const MAX_ENCODE_QUEUE = 3;
+
+// Only a video needs it: loaded with the globe, not with the page
+const loadMuxer = () => import('mp4-muxer');
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /* Fixed-size mirror of the source canvas: even dimensions (H.264) */
@@ -53,6 +55,7 @@ function videoSupport() {
 
 /* Path 1: exact-timestamp frames through VideoEncoder into a progressive MP4 */
 async function recordWebCodecs(source) {
+  const { Muxer, ArrayBufferTarget } = await loadMuxer();
   const { mirror, tick } = makeMirror(source);
   let codec = null;
   for (const candidate of AVC_CODECS) {
@@ -207,4 +210,4 @@ async function recordWithBestPath(source) {
   throw new Error('Video recording is not supported in this browser');
 }
 
-export { RECORD_SECONDS, videoSupport, recordGlobeVideo };
+export { RECORD_SECONDS, loadMuxer, videoSupport, recordGlobeVideo };

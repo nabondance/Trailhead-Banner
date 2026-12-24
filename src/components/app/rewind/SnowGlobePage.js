@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { CircleAlert, Smartphone, Snowflake } from 'lucide-react';
 import CountLine from '@/components/app/generator/CountLine';
-import { recordGlobeVideo, RECORD_SECONDS } from '@/components/snowglobe/recording';
+import { loadMuxer, recordGlobeVideo, RECORD_SECONDS } from '@/components/snowglobe/recording';
 import { Button } from '@/components/ui/button';
 import { downloadBlob } from '@/utils/downloadUtils';
 import { REWIND_YEAR as YEAR } from '@/utils/rewindPeriod';
@@ -19,7 +19,10 @@ import RewindFrame from './RewindFrame';
 import RewindIntro from './RewindIntro';
 import WebGLHelp from './WebGLHelp';
 
-const SnowGlobeScene = dynamic(() => import('@/components/SnowGlobeScene'), { ssr: false });
+const loadScene = () => import('@/components/SnowGlobeScene');
+const SnowGlobeScene = dynamic(loadScene, { ssr: false });
+// Ahead of the globe, so it doesn't wait for three.js. A failed download is tried again when the globe renders
+const warmScene = () => loadScene().catch(() => {});
 
 // Image export: a detailed globe is about 6 MB as PNG, over LinkedIn's 5 MB
 // image limit, and about 1 MB as a 95% JPEG with no visible difference
@@ -36,6 +39,10 @@ function detectWebGL(attempt = 0) {
     return false;
   }
 }
+
+// The same check while the HTML is read: the help panel is taller than the form, and swapping them later moves the page
+const CHECK_WEBGL =
+  "{let gl;try{gl=document.createElement('canvas').getContext('webgl2')}catch{}if(!gl)document.currentScript.parentElement.dataset.noWebgl=''}";
 
 function errorMessageFor(status, json) {
   switch (status) {
@@ -177,6 +184,7 @@ export default function SnowGlobePage({
   // stable, so the scene's capture setup isn't redone on every render
   const onGlobeReady = useCallback((gl) => {
     glRef.current = gl;
+    loadMuxer().catch(() => {});
   }, []);
   const makeAnother = () => {
     // back to the empty form: the previous globe and its link go away, so
@@ -194,6 +202,7 @@ export default function SnowGlobePage({
   const buildGlobe = async (username) => {
     setLoading(true);
     setError(null);
+    warmScene();
     try {
       const res = await fetch('/api/snowglobe/data', {
         method: 'POST',
@@ -391,18 +400,25 @@ export default function SnowGlobePage({
               words='globes shaken this year, and counting'
               tint='text-rewind'
             />
-            {webglOk === false ? (
-              <WebGLHelp onRetry={() => setWebglRetry((n) => n + 1)} />
-            ) : (
-              <RewindForm
-                inputRef={inputRef}
-                value={input}
-                onChange={handleInputChange}
-                onSubmit={loadGlobe}
-                error={error}
-                loading={loading}
-              />
-            )}
+            <div className='group' suppressHydrationWarning>
+              {webglOk === null && <script dangerouslySetInnerHTML={{ __html: CHECK_WEBGL }} />}
+              <div className={webglOk === null ? 'group-data-no-webgl:hidden' : webglOk ? '' : 'hidden'}>
+                <RewindForm
+                  inputRef={inputRef}
+                  value={input}
+                  onChange={handleInputChange}
+                  onFocus={warmScene}
+                  onSubmit={loadGlobe}
+                  error={error}
+                  loading={loading}
+                />
+              </div>
+              {!webglOk && (
+                <div className={webglOk === null ? 'hidden group-data-no-webgl:block' : ''}>
+                  <WebGLHelp onRetry={() => setWebglRetry((n) => n + 1)} />
+                </div>
+              )}
+            </div>
           </div>
         </RewindIntro>
       </RewindFrame>
