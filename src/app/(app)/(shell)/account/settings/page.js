@@ -9,7 +9,6 @@ import { Avatar, SignOutForm } from '@/components/app/AccountMenu';
 import { GitHubMark, GoogleMark } from '@/components/app/BrandMarks';
 import { ConnectButton } from '@/components/app/ProviderButtons';
 import { checkStar, isStarOutdated } from '@/utils/account/githubStar';
-import { BASE_LIMIT, STARRED_LIMIT } from '@/utils/account/keptBackgroundLimit';
 import { getProfile } from '@/utils/account/profile';
 import { REPO, REPO_URL } from '@/utils/account/repo';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
@@ -47,10 +46,9 @@ const LINK_PROBLEMS = {
 };
 
 function starStatus({ githubUsername, hasStarred, starCheckedAt }) {
-  if (hasStarred) return `Starred. You can keep ${STARRED_LIMIT} background images.`;
-  const perk = `to keep ${STARRED_LIMIT} background images instead of ${BASE_LIMIT}.`;
-  if (!githubUsername) return `Connect GitHub and star the project ${perk}`;
-  return `${starCheckedAt ? 'Not starred. ' : ''}Star the project ${perk}`;
+  if (hasStarred) return 'Starred. Some features give you more.';
+  if (!githubUsername) return 'Connect GitHub and star the project to get more from some features.';
+  return `${starCheckedAt ? 'Not starred. ' : ''}Star the project to get more from some features.`;
 }
 
 export default async function SettingsPage({ searchParams }) {
