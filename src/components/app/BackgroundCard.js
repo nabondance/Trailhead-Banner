@@ -1,9 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import FadingBlurImage from './FadingBlurImage';
 
 export const heartClass =
   'relative flex size-8 shrink-0 items-center justify-center rounded-full bg-background/85 shadow-sm backdrop-blur transition outline-none after:absolute after:-inset-1.5 hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:absolute sm:top-2 sm:right-2';
@@ -58,7 +58,7 @@ export function UseButton({ href, name, className = '' }) {
 /**
  * `use` is a `generatorLink`. `compact`: half the screen wide on phones, where only the name and the heart fit; "Use" is in
  * the full-screen view. `hold`: on phones, the image doesn't load yet (browsers load lazy images from far below the screen).
- * `preview`: a tiny copy, blurred while the image loads.
+ * `preview`: a tiny copy, blurred while the image loads, that fades away.
  */
 export default function BackgroundCard({
   src,
@@ -83,13 +83,13 @@ export default function BackgroundCard({
         onClick={(event) => onOpen({ src, name, credit, use }, event.currentTarget)}
         className='group relative block aspect-[4/1] w-full cursor-zoom-in outline-none'
       >
-        <Image
+        <FadingBlurImage
           src={src}
           alt={alt}
           width={1584}
           height={396}
           sizes={sizes}
-          {...(preview && { placeholder: 'blur', blurDataURL: preview })}
+          preview={preview}
           {...(preload && { preload, fetchPriority: 'high' })}
           className={`aspect-[4/1] w-full object-cover ${hold ? 'max-md:hidden' : ''}`}
         />
