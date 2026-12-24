@@ -3,7 +3,7 @@ import { fetchUserData } from '@/banner/api/shared';
 import { QUERY_MAP } from '@/banner/api/queryBuilder';
 import { SERVER_ENV } from '@/utils/envUtils';
 import { supabase as serviceClient } from '@/utils/supabaseUtils';
-import { countCertifications, currentAgentblazer } from './trailheadFigures';
+import { countCertifications, countSuperbadges, currentAgentblazer } from './trailheadFigures';
 
 /**
  * Banners made while signed in: how many, and when (the latest 1,000, newest first).
@@ -82,7 +82,7 @@ export async function getTrailheadSnapshot(username) {
     rank: { title: profile.trailheadStats.rank?.title ?? null, imageUrl: rank?.imageUrl ?? null },
     agentblazer: agentblazer ? `Agentblazer ${agentblazer}` : null,
     badges: profile.trailheadStats.earnedBadgesCount ?? 0,
-    superbadges: profile.earnedAwards?.edges?.length ?? 0,
+    superbadges: countSuperbadges(profile.earnedAwards?.edges) ?? 0,
     certifications: countCertifications(profile.credential?.certifications ?? []),
   };
 }

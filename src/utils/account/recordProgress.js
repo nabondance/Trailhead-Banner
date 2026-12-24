@@ -1,11 +1,11 @@
 import { supabase as serviceClient } from '../supabaseUtils';
-import { countCertifications, currentAgentblazer } from './trailheadFigures';
+import { countCertifications, countSuperbadges, currentAgentblazer } from './trailheadFigures';
 
 /** The figures of the Trailhead data a banner loaded. One its options did not need is left out, never 0. */
 function figuresOf({ rankData, certificationsData, superbadgesData, agentblazerData }) {
   const figures = {
     badges: rankData.earnedBadgesCount,
-    superbadges: superbadgesData.earnedAwards?.edges?.length,
+    superbadges: countSuperbadges(superbadgesData.earnedAwards?.edges),
     certifications: certificationsData.certifications && countCertifications(certificationsData.certifications),
     points: rankData.earnedPointsSum,
     trails: rankData.completedTrailCount,

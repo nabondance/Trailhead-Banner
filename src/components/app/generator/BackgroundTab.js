@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Heart } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,6 +18,7 @@ import { FavoritesContext } from './FavoritesContext';
 import { deleteKeptBackground, keptBackgroundSrc, saveKeptBackground } from './keptBackgroundImage';
 import { KeptBackgroundsContext } from './KeptBackgroundsContext';
 import KeptImages from './KeptImages';
+import { scrollBelowBanner } from './useSteadyScroll';
 
 const KINDS = [
   { value: 'library', label: 'Library' },
@@ -83,7 +84,14 @@ function UploadedImage({ options, set, size, shape, sample }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [fileName, setFileName] = useState('');
+  const [justKept, setJustKept] = useState(null);
+  const keptList = useRef(null);
   const setCrop = useCallback((patch) => set((previous) => ({ crop: { ...previous.crop, ...patch } })), [set]);
+
+  // The cropper that filled the screen is gone, and the list is hidden behind the banner
+  useEffect(() => {
+    if (justKept) scrollBelowBanner(keptList.current);
+  }, [justKept]);
 
   const read = (file, replaces) => {
     const { valid, message } = validateImageFile(file);
@@ -125,6 +133,7 @@ function UploadedImage({ options, set, size, shape, sample }) {
       );
       // Another file or kept image may have been chosen in the meantime
       set((current) => (current.backgroundImageUrl === file ? fromAccount(image.id) : {}));
+      setJustKept(image);
     } catch (failure) {
       console.error('Error preparing the background:', failure);
       setError("This image couldn't be read. Please try another one.");
@@ -159,6 +168,7 @@ function UploadedImage({ options, set, size, shape, sample }) {
       )}
       {kept && (
         <KeptImages
+          ref={keptList}
           kept={kept}
           usedId={used?.id}
           size={size}

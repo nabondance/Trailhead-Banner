@@ -88,11 +88,11 @@ function MoreRoom({ githubLinked }) {
 }
 
 /** The background images kept in the account. `kept` comes from KeptBackgroundsContext, `usedId` is the one on the banner. */
-export default function KeptImages({ kept, usedId, size, onUse, onReplace, onDelete }) {
+export default function KeptImages({ ref, kept, usedId, size, onUse, onReplace, onDelete }) {
   const { images, limit, githubLinked } = kept;
   if (!images) return <p className='text-sm text-muted-foreground'>Your images couldn&apos;t be loaded.</p>;
   return (
-    <section aria-label='Your images' className='space-y-3'>
+    <section ref={ref} aria-label='Your images' className='scroll-mb-40 space-y-3'>
       <div className='flex items-baseline justify-between gap-3 text-sm'>
         <h3 className='font-medium'>Your images</h3>
         <span className='text-xs text-muted-foreground tabular-nums'>

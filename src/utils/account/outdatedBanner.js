@@ -7,6 +7,7 @@ import { getLastOwnBanner, getTrailheadAnswers } from './accountData';
 import { hasNews, newsSince, readNews } from './bannerNews';
 import { getKeptBackgrounds } from './keptBackgrounds';
 import { getProfile } from './profile';
+import { countSuperbadges } from './trailheadFigures';
 
 // A slow Trailhead must not keep the home page loading
 const HOME_NOTICE_MS = 5000;
@@ -32,7 +33,7 @@ function readFigures(answers) {
   const stats = rank?.trailheadStats;
   return {
     certifications: certifications?.credential?.certifications,
-    superbadges: superbadges?.earnedAwards?.edges?.length,
+    superbadges: countSuperbadges(superbadges?.earnedAwards?.edges),
     stats: stats && { rank: stats.rank?.title, points: stats.earnedPointsSum, badges: stats.earnedBadgesCount },
   };
 }
