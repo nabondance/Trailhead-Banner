@@ -48,52 +48,6 @@ function Figure({ label, points, range, formatDay }) {
   );
 }
 
-function Table({ days, formatDay }) {
-  const cell = 'py-1.5 pl-4 text-right';
-  return (
-    <details className='mt-5 text-sm'>
-      <summary className='w-fit cursor-pointer rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring max-sm:py-3'>
-        Show as a table
-      </summary>
-      <div
-        role='region'
-        aria-label='Your progress by day'
-        tabIndex={0}
-        className='mt-2 max-h-72 overflow-auto rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring'
-      >
-        <table className='w-full whitespace-nowrap tabular-nums'>
-          <thead className='sticky top-0 bg-card text-xs text-muted-foreground'>
-            <tr>
-              <th className='py-1.5 text-left font-medium'>Date</th>
-              {FIGURES.map(([key, label]) => (
-                <th key={key} className={`${cell} font-medium`}>
-                  {label}
-                </th>
-              ))}
-              <th className={`${cell} font-medium`}>Rank</th>
-            </tr>
-          </thead>
-          <tbody>
-            {days.toReversed().map((day) => (
-              <tr key={day.taken_on} className='border-t'>
-                <th scope='row' className='py-1.5 text-left font-normal'>
-                  {formatDay(day.taken_on)}
-                </th>
-                {FIGURES.map(([key]) => (
-                  <td key={key} className={cell}>
-                    {day[key] == null ? '' : number(day[key])}
-                  </td>
-                ))}
-                <td className={cell}>{day.rank}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </details>
-  );
-}
-
 function Charts({ days }) {
   const year = new Date().toISOString().slice(0, 4);
   const formatDay = (day) => (day.startsWith(year) ? thisYear : otherYear).format(new Date(day));
@@ -126,7 +80,6 @@ function Charts({ days }) {
           </ol>
         </div>
       )}
-      <Table days={days} formatDay={formatDay} />
     </>
   );
 }
