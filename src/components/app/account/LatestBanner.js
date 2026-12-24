@@ -1,9 +1,10 @@
 'use client';
 
 import { Suspense, useRef, useState } from 'react';
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { cn } from 'cn';
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -21,7 +22,12 @@ const TITLE = 'Your latest banner';
 const SIZES = '(max-width: 1023px) calc(100vw - 74px), (max-width: 1279px) calc(100vw - 326px), 611px';
 const lighter = ({ src, width: shownWidth }) => `${src}&w=${shownWidth}`;
 
-function Banner({ src, preview, onLoad, onError }) {
+// next/image removes its own placeholder at once: this copy of it stays above the image, to fade away
+const blurOf = (preview) =>
+  getImageProps({ src: preview, alt: '', width, height, unoptimized: true, placeholder: 'blur', blurDataURL: preview })
+    .props.style;
+
+function Banner({ src, preview, loaded, onLoad, onError }) {
   const [viewing, setViewing] = useState(false);
   const image = useRef(null);
   const kept = !src.startsWith('data:');
@@ -32,7 +38,7 @@ function Banner({ src, preview, onLoad, onError }) {
         type='button'
         aria-label='Open the banner full screen'
         onClick={() => setViewing(true)}
-        className='mb-4 block w-full cursor-zoom-in overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        className='relative mb-4 block w-full cursor-zoom-in overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring'
       >
         <Image
           src={src}
@@ -40,13 +46,22 @@ function Banner({ src, preview, onLoad, onError }) {
           width={width}
           height={height}
           {...(kept ? { loader: lighter, sizes: SIZES } : { unoptimized: true })}
-          {...(kept && preview && { placeholder: 'blur', blurDataURL: preview })}
           loading='eager'
           fetchPriority='high'
           onLoad={onLoad}
           onError={onError}
           className='w-full'
         />
+        {kept && preview && (
+          <span
+            aria-hidden='true'
+            style={blurOf(preview)}
+            className={cn(
+              'absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none',
+              loaded && 'opacity-0'
+            )}
+          />
+        )}
       </button>
       <BannerViewer open={viewing} onOpenChange={setViewing} src={src} unoptimized title={TITLE} returnFocus={image} />
     </>
@@ -102,7 +117,13 @@ export default function LatestBanner({ username, src, preview, made, request, ou
         action={<span className='text-xs text-muted-foreground'>Made {updated ? 'today' : made}</span>}
       >
         {shown ? (
-          <Banner src={shown} preview={preview} onLoad={() => setLoaded(true)} onError={() => setBroken(true)} />
+          <Banner
+            src={shown}
+            preview={preview}
+            loaded={loaded}
+            onLoad={() => setLoaded(true)}
+            onError={() => setBroken(true)}
+          />
         ) : (
           <p className='mb-4 text-sm text-muted-foreground'>
             There is no image for this banner.{' '}
