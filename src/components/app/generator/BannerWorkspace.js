@@ -11,12 +11,13 @@ import BannerViewer from '@/components/app/BannerViewer';
 import { LINK } from './controls';
 import CustomizeToggle from './CustomizeToggle';
 import { BusyLabel } from './feedback';
+import { LinkedInPhoto, LinkedInPhotoToggle } from './LinkedInPhoto';
 import { SaveButton, usePngFile } from './SaveButton';
 import { scrollBackToBanner, useCovering, useScrollToBanner, useSteadyScroll } from './useSteadyScroll';
 
 const CARD = 'rounded-xl border bg-card p-4 sm:p-5';
 
-function Picture({ src, generated, size, title, tag, pending }) {
+function Picture({ src, generated, size, title, tag, pending, place, logo }) {
   const [viewing, setViewing] = useState(false);
   const viewButton = useRef(null);
   const image = (
@@ -34,8 +35,19 @@ function Picture({ src, generated, size, title, tag, pending }) {
       {/* The click is on the wrapper, not on a layer over the image, so a long press still offers "Save to Photos" */}
       <div className='group relative cursor-zoom-in' onClick={() => setViewing(true)}>
         {generated ? <BannerReveal key={src}>{image}</BannerReveal> : image}
+        {place && (
+          // From `sm` the photo hangs over the free side of the switch's row, and fades out before the buttons
+          <LinkedInPhoto
+            place={place}
+            size={size}
+            logo={logo}
+            className='sm:-bottom-17 sm:mask-b-from-[calc(100%-1rem)]'
+          />
+        )}
         {tag && (
-          <span className='pointer-events-none absolute bottom-1.5 left-1.5 flex h-7 items-center gap-1.5 rounded-md bg-background/85 px-2 text-xs font-medium max-sm:h-6'>
+          <span
+            className={`pointer-events-none absolute left-1.5 ${place ? 'top-1.5' : 'bottom-1.5'} flex h-7 items-center gap-1.5 rounded-md bg-background/85 px-2 text-xs font-medium max-sm:h-6`}
+          >
             {pending && <Spinner aria-hidden='true' role={undefined} aria-label={undefined} />}
             {tag}
           </span>
@@ -57,6 +69,7 @@ function Picture({ src, generated, size, title, tag, pending }) {
         unoptimized
         title={title}
         returnFocus={viewButton}
+        overlay={place && <LinkedInPhoto place={place} size={size} logo={logo} />}
       />
     </>
   );
@@ -74,6 +87,8 @@ function Picture({ src, generated, size, title, tag, pending }) {
  * `setup` ({ saved, saving, onSave }) adds the button that keeps the options in the account, `actions` more buttons once
  * the banner is generated, `steps` the content of "How to set it on LinkedIn". The options show when `open`, and
  * `foldable` adds the button that folds them. `children` go between the banner and the options, `notes` last.
+ * `logo` is for the company page only, where LinkedIn shows a square logo instead of the profile photo: its address, or
+ * '' for a neutral one.
  */
 export default function BannerWorkspace({
   banner,
@@ -89,6 +104,7 @@ export default function BannerWorkspace({
   message,
   tabs,
   bodyProps,
+  logo,
   onReset,
   open,
   onOpenChange,
@@ -99,6 +115,7 @@ export default function BannerWorkspace({
   const [showSteps, setShowSteps] = useState(false);
   const [copied, setCopied] = useState(false);
   const [status, setStatus] = useState('');
+  const [place, setPlace] = useState(null); // Of the LinkedIn photo over the banner: null | 'desktop' | 'phone'
   const stepsId = useId();
   const optionsId = useId();
   const page = useRef(null);
@@ -121,6 +138,10 @@ export default function BannerWorkspace({
       setStatus("The banner couldn't be copied. Download it instead.");
     }
   };
+
+  const photoToggle = (className) => (
+    <LinkedInPhotoToggle value={place} onChange={setPlace} company={logo !== undefined} className={className} />
+  );
 
   const generateButton = (className) => (
     <Button
@@ -203,7 +224,12 @@ export default function BannerWorkspace({
               aria-label={title}
               className={`group/banner ${CARD} max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 ${open ? 'sticky top-16 z-20 sm:top-20' : ''}`}
             >
-              {banner.src ? <Picture {...banner} size={size} title={title} /> : banner.placeholder}
+              {banner.src ? (
+                <Picture {...banner} size={size} title={title} place={place} logo={logo} />
+              ) : (
+                banner.placeholder
+              )}
+              {photoToggle('mt-4 max-sm:hidden')}
               {buttons('mt-4 max-sm:hidden')}
               {/* The options as they slide under the banner: blurred below it, faded out between it and the header */}
               <div
@@ -215,6 +241,7 @@ export default function BannerWorkspace({
                 className='pointer-events-none absolute inset-x-0 top-full h-8 bg-linear-to-b from-card/70 to-transparent mask-b-from-30% opacity-0 backdrop-blur-[3px] transition-opacity group-data-covering/banner:opacity-100 motion-reduce:transition-none'
               />
             </section>
+            {photoToggle('sm:hidden')}
             {buttons('sm:hidden')}
           </>
         )}
