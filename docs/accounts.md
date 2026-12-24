@@ -49,6 +49,7 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `POST /auth/signout`                            | Signs out and redirects to `/`. The browser's session cookies always go, even when Supabase can't be asked                                                                                                                                                                                                                                         |
 | `GET /api/account/me`                           | The signed-in user, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                                                                                                 |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                                                                                                                                     |
+| `/api/account/verification`                     | `POST`: a code to add to the claimed Trailhead profile, `{ code }`. `PUT`: looks for it there, `{ verified }`. `410` code expired, `422` not found or private profile, `429` checked too often, `503` Trailhead unavailable. Rate limit `account`                                                                                                  |
 | `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles`, `progress_snapshots` and `account_backgrounds` rows; its `banners` rows stay, with `user_id` set to null. Its latest banner and its background images are deleted from Blob. Clears the session cookies. Rate limit `account` |
 | `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                                                                                                                                       |
 | `POST /api/account/setup`                       | Keeps a banner setup in place of the previous one (JSON `{ setup }`), `null` clears it. The other `preferences` stay. Returns the setup as saved. Rate limit `account`                                                                                                                                                                             |
@@ -88,7 +89,7 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 | `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                |
 | `trailhead_username`  | text        | `POST /api/account/trailhead`                               |
 | `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below) |
-| `th_verified_at`      | timestamptz | server, after the ownership check                           |
+| `th_verified_at`      | timestamptz | `PUT /api/account/verification` (see below)                 |
 | `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink) |
 | `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                         |
 | `favorites`           | text[]      | the user (16 KB max)                                        |
@@ -134,7 +135,8 @@ One row per account, Trailhead profile and UTC day: the figures behind "Your pro
 | `rank`, `agentblazer`                                         | text     | `/api/banner/standard`; the level's title                   |
 
 Written after the response with the service role (`src/utils/account/recordProgress.js`), only for the claimed profile, and only the figures that banner loaded: a missing one stays null, or as an earlier banner of the day left it.
-There is no history from before the feature. The table has no environment column, so banners made while signed in on a preview or local site write to the same rows as the live site.
+Once the account verifies its profile, the banners made for it before, by anyone, are added too (`src/utils/account/pastProgress.js`): live site only, one row per day, and a day that already has a row stays as it is.
+`banners` saves a figure that was not loaded as 0, so a 0 is left out. Its rows from before `th_user_id` was stored are matched on the username: they miss the banners made under an earlier username, and include those of someone who had this username before. The table has no environment column, so banners made while signed in on a preview or local site write to the same rows as the live site.
 
 RLS, owner only: a user can read their own rows and write none. `anon` has no access.
 
@@ -152,6 +154,15 @@ One row per background image a user keeps.
 | `updated_at` | timestamptz | `/api/account/backgrounds`; the image's version in the browser        |
 
 RLS, owner only: a user can read their own rows except `url` (column grants), and write none. `anon` has no access.
+
+## Profile verification
+
+Anyone can claim any username. On `/account/trailhead`, a user can prove the profile is theirs: Trailhead has no login for other sites, so they add a code to the company name of their profile, one of the few fields it shows publicly (`VerifyProfile`, `src/utils/account/verification.js`).
+
+- `POST /api/account/verification` gives the code. It is kept in Redis for 15 minutes, tied to the account and to `th_user_id`; asking again gives the same one. Without Redis, profiles can't be verified
+- `PUT` reads the profile from Trailhead, never from the cache, and checks that its `id` is still `th_user_id` and that the company name contains the code. An edit shows there within seconds. One check at a time per account, 3 seconds apart, on top of the `account` limit
+- Then the past banners are added to the progress, `th_verified_at` is set, and the code is deleted. A failure on the way leaves the code valid, to check again
+- One verified owner per Trailhead profile: a new proof takes it from the previous account, which keeps the progress it has
 
 ## Generator when signed in
 

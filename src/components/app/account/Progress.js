@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getProgress } from '@/utils/account/progress';
 import Panel from './Panel';
 import ProgressChart from './ProgressChart';
@@ -130,8 +131,8 @@ function Charts({ days }) {
   );
 }
 
-/** How the claimed profile grew, from the days a banner was made while signed in. */
-export default async function Progress({ userId, thUserId, className }) {
+/** How the claimed profile grew: the days a banner was made while signed in and, once verified, those before. */
+export default async function Progress({ userId, thUserId, verified, className }) {
   if (!thUserId) return null;
   const days = await getProgress(userId, thUserId);
   return (
@@ -143,6 +144,17 @@ export default async function Progress({ userId, thUserId, className }) {
           {days
             ? 'Your progress starts today. Make a banner again later to see it grow.'
             : "Your progress can't be read right now. Try again later."}
+        </p>
+      )}
+      {!verified && (
+        <p className='mt-4 text-sm text-muted-foreground'>
+          <Link
+            href='/account/trailhead'
+            className='font-medium text-foreground underline decoration-primary underline-offset-4'
+          >
+            Verify your profile
+          </Link>{' '}
+          to add the banners already made for it.
         </p>
       )}
     </Panel>

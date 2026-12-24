@@ -62,7 +62,12 @@ export default async function AccountPage() {
             </Panel>
           )}
         </div>
-        <Progress userId={user.id} thUserId={profile?.thUserId} className='xl:col-start-1' />
+        <Progress
+          userId={user.id}
+          thUserId={profile?.thUserId}
+          verified={profile?.verified}
+          className='xl:col-start-1'
+        />
         <BannersMade userId={user.id} className='xl:col-start-1' />
       </div>
     </>

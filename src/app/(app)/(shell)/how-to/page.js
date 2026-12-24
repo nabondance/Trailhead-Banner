@@ -267,7 +267,9 @@ export default function HowToPage() {
               </li>
               <li>
                 <strong>Your progress</strong> there shows how your badges, superbadges and certifications grow. It adds
-                a point on each day you make a banner of your own profile while signed in.
+                a point on each day you make a banner of your own profile while signed in. To add the banners already
+                made for your profile, verify it in <a href='/account/trailhead'>Trailhead profile</a>: you put a code
+                in your Trailhead company name for a minute.
               </li>
               <li>
                 Keep your own background images: 2, or 5 if you star the project on GitHub. Connect GitHub in{' '}

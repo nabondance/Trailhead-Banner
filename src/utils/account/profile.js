@@ -6,14 +6,16 @@ import { knownFavorites } from './favorites';
 
 /**
  * The signed-in user's `profiles` row, read with their session (RLS), once per request. Null when it can't be read.
- * @returns {Promise<{ username: string|null, thUserId: string|null, setup: Object|null, favorites: string[],
+ * @returns {Promise<{ username: string|null, thUserId: string|null, verified: boolean, setup: Object|null, favorites: string[],
  *   githubUsername: string|null, hasStarred: boolean, starCheckedAt: string|null }|null>}
  */
 export const getProfile = cache(async (userId) => {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from('profiles')
-    .select('trailhead_username, th_user_id, preferences, favorites, github_username, has_starred, star_checked_at')
+    .select(
+      'trailhead_username, th_user_id, th_verified_at, preferences, favorites, github_username, has_starred, star_checked_at'
+    )
     .eq('id', userId)
     .maybeSingle();
   if (error || !data) {
@@ -23,6 +25,7 @@ export const getProfile = cache(async (userId) => {
   return {
     username: data.trailhead_username ?? null,
     thUserId: data.th_user_id ?? null,
+    verified: Boolean(data.th_verified_at),
     setup: data.preferences?.setup ? readSetup(data.preferences.setup) : null,
     favorites: knownFavorites(data.favorites),
     githubUsername: data.github_username ?? null,

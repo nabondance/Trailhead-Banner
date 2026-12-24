@@ -172,8 +172,10 @@ export default function LegalPage() {
           <li>the background images you choose to keep (up to 5), until you delete them;</li>
           <li>
             your Trailhead figures (badges, superbadges, certifications, points, trails, rank and Agentblazer level) on
-            each day you make a banner of your own profile, to show your progress;
+            each day you make a banner of your own profile, and from the banners made for it before once you verify it,
+            to show your progress;
           </li>
+          <li>whether you verified that the Trailhead profile is yours, and when;</li>
           <li>whether your GitHub account starred the project, and when we last checked;</li>
           <li>the last &quot;out of date&quot; notice you dismissed;</li>
           <li>which banners you made while signed in.</li>
@@ -182,6 +184,10 @@ export default function LegalPage() {
         <p>
           To check the star, we may send your GitHub username to GitHub. We ask for no extra permission on your GitHub
           account.
+        </p>
+        <p>
+          To verify your Trailhead profile, we look for a code in the company name it shows publicly. The code is
+          deleted after 15 minutes at most.
         </p>
         <p>
           <strong>Show LinkedIn photo</strong> uses your Google or GitHub photo, in your browser only. It is never part

@@ -117,7 +117,7 @@ Signing in with Google or GitHub is free and never required to make or download 
 
 - Fills in the username (also on Trailhead Rewind) and the saved setup
 - Keeps the latest banner, says when it is out of date (new rank, certifications, superbadges or badges on Trailhead) and regenerates it in one click
-- Shows progress over time (badges, superbadges, certifications, rank): one point per day with a banner of the user's own profile made while signed in, charts from two days on
+- Shows progress over time (badges, superbadges, certifications, rank): one point per day with a banner of the user's own profile made while signed in, charts from two days on. Users who verify that the Trailhead profile is theirs (a temporary code in its company name) also get the days of the banners made for it before
 - Keeps 2 own background images for the personal banner, or 5 when the user connects GitHub and stars the project
 - Can be deleted at any time in Settings, with everything saved in it
 
