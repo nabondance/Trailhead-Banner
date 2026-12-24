@@ -122,7 +122,7 @@ export default async function SettingsPage({ searchParams }) {
                 <span className='block text-xs text-muted-foreground'>{starStatus(profile)}</span>
               </p>
               {profile.githubUsername ? (
-                <StarCheck />
+                <StarCheck starred={profile.hasStarred} />
               ) : (
                 <ConnectButton provider='github' name='GitHub' label='Connect GitHub' />
               )}

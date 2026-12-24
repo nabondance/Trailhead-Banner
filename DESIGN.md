@@ -90,7 +90,7 @@ The generator without its form: the account's profile, open on the saved setup w
 
 - **Out of date notice**: one line in a light blue box (thin `primary` border, `Sparkles` icon) under "Your Trailhead" in the right column of the overview, first on smaller screens: what changed, a text link action and a dismiss cross. On the home page it sits under "Customize your banner" and hides once the options or the banner show
 - **Charts**: one figure per chart, each on its own scale, never two y-axes. A 2px `chart-1` line, only the lowest and highest values on the axis, the first and last dates below, and dots up to 12 points then only the last one. No bubble on hover: the day pointed at shows above the chart, in place of the latest figure
-- **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub". The line only says that a star gives more; what exactly is said where it applies (the image limit next to "Your images")
+- **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub" (neither once starred). The line only says that a star gives more; what exactly is said where it applies (the image limit next to "Your images")
 
 ### Shared
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -20,20 +20,38 @@ async function checkStar() {
   }
 }
 
-/** Asks GitHub again whether the account starred the repository. The page then shows the answer. */
-export default function StarCheck() {
+/** Asks GitHub again whether the account starred the repository. The page then shows the answer. Nothing to ask once `starred`. */
+export default function StarCheck({ starred = false }) {
   const router = useRouter();
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState('');
+  const [asked, setAsked] = useState(false);
+  const found = useRef(null);
+
+  // The button that had the focus is gone
+  useEffect(() => {
+    if (starred && asked) found.current?.focus({ preventScroll: true });
+  }, [starred, asked]);
 
   const check = async () => {
     if (checking) return;
     setChecking(true);
+    setAsked(true);
     setStatus('');
     setStatus(await checkStar());
     setChecking(false);
     router.refresh();
   };
+
+  if (starred) {
+    return (
+      asked && (
+        <p ref={found} tabIndex={-1} className='sr-only'>
+          Star found
+        </p>
+      )
+    );
+  }
 
   return (
     <>

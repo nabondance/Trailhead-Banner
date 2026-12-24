@@ -214,7 +214,7 @@ Deleting the account in the settings deletes its images first, and once more aft
 An account whose linked GitHub user starred the repository can keep 5 background images instead of 2 (`src/utils/account/githubStar.js`). Nobody is asked for a GitHub permission.
 
 - Source: the repository's stargazers, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives that list to people who work on the repository. Without it: the user's public list of stars
-- Checked after a sign-in, when GitHub is linked, and with "Check again" (without the cached list). Otherwise the stored answer is good for 24 hours, then checked again after the settings page is sent, or when an upload needs it
+- Checked after a sign-in, when GitHub is linked, and with "Check again" (without the cached list), offered until a star is found. Otherwise the stored answer is good for 24 hours, then checked again after the settings page is sent, or when an upload needs it
 - Without an answer from GitHub, the last known one stays. Unlinking GitHub, or linking another account, drops it
 - The server enforces the limit on each upload. When a star is removed, the images stay, but none can be added past 2
 
