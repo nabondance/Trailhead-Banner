@@ -70,6 +70,8 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Team input** (company): chips. Each username becomes a tag checked as soon as it is added (found, private, not found), with a summary line that says how many will be left out; a pasted list splits into tags. Past the limit of checks per minute, the rest is checked when the banner is generated
 - **Loading**: a placeholder the size of the banner, with one status line centered inside it ("Reading your Trailhead profile…", "Drawing your banner…"); the company page shows real progress ("5 of 8"). When the banner is ready the line fades out and the reveal effect plays in the same box. No fake checklists
 - **Result**: the banner, then Download (key button), Copy (outline), "How to set it on LinkedIn" link (the steps open below). Signed out, one quiet line on the home page: "Sign in to keep this setup"
+- **LinkedIn photo**: one switch row under the banner, "Show LinkedIn photo", aligned right from `sm`, between the banner and the buttons on phones. While it is on, a Desktop / Phone choice shows next to it, and a tag on the banner moves to the top left. From `sm` the photo hangs over the free left side of that row and fades before the buttons; on phones and full screen it is cut at the banner's edge. It never takes the pointer and is never in the image. On the company page: "Show page logo", a square with the banner's own logo or a neutral building icon, never a personal photo
+- **Own images** (Background tab, Upload, signed in): "Your images" with a count ("1 of 2"), thumbnails in two columns on phones and three from `sm`, each with "Replace" and a delete button that confirms in a popover, then the usual upload zone. Under the cropper, "Keep in my account" or "Replace image N"
 - **After a change**: "Generate banner" takes the place of "Download". Without a live preview, the banner stays as generated with a small "Before your changes" tag
 - **Live preview**: on My banner only, so the account is where the most features are. Each change redraws the banner in place, without the reveal, with a small "Preview" tag on it, and the background tab has no sample of its own.
 - **Warnings and errors**: warnings closed by default as one summary line, details on click. A failed generation is a red card with "Report an issue on GitHub"; certification maintenance is a blue info card
@@ -79,6 +81,12 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 The generator without its form: the account's profile, open on the saved setup with the live preview.
 
 - **Save**: "Save and generate" does both in one click ("Save setup" when the banner is already generated), then turns into "Setup saved" while the options are the saved ones. Also on the home page when signed in
+
+### Account overview
+
+- **Out of date notice**: one line in a light blue box (thin `primary` border, `Sparkles` icon) above the latest banner: what changed, a text link action and a dismiss cross. On the home page it sits under "Customize your banner" and hides once the options or the banner show
+- **Charts**: one figure per chart, each on its own scale, never two y-axes. A 2px `chart-1` line, only the lowest and highest values on the axis, the first and last dates below, dots up to 12 points then only the last one, and every value in a table under the charts
+- **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub"
 
 ### Shared
 

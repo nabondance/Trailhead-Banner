@@ -39,19 +39,25 @@ Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithout
 
 ## Auth routes
 
-| Route                                           | What it does                                                                                                                                                                                                                                                       |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `/login?next=`                                  | The sign-in page (Google and GitHub buttons). A signed-in visitor goes straight on to `next`. The header of the redesigned pages links to it, and shows the account menu (Sign out) once signed in                                                                 |
-| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                                                                         |
-| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                                                                                  |
-| `POST /auth/link`                               | Adds Google or GitHub (form field `provider`) as a sign-in method of the signed-in account ("Connect" in the settings), then goes through `/auth/callback?link=<provider>` like a sign-in                                                                          |
-| `POST /auth/signout`                            | Signs out and redirects to `/`. The browser's session cookies always go, even when Supabase can't be asked                                                                                                                                                         |
-| `GET /api/account/me`                           | The signed-in user, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                 |
-| `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                                                     |
-| `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles` row; its `banners` rows stay, with `user_id` set to null. Its latest banner image is deleted. Clears the session cookies. Rate limit `account` |
-| `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                                                       |
-| `POST /api/account/setup`                       | Keeps a banner setup in place of the previous one (JSON `{ setup }`), `null` clears it. Returns the setup as saved. Rate limit `account`                                                                                                                           |
-| `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept. Rate limit `account`                                                                                                                                                      |
+| Route                                           | What it does                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/login?next=`                                  | The sign-in page (Google and GitHub buttons). A signed-in visitor goes straight on to `next`. The header of the redesigned pages links to it, and shows the account menu (Sign out) once signed in                                                                                                                                                 |
+| `GET /auth/login?provider=google\|github&next=` | Starts the OAuth flow (PKCE) and redirects to the provider                                                                                                                                                                                                                                                                                         |
+| `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                                                                                                                                                                  |
+| `POST /auth/link`                               | Adds Google or GitHub (form field `provider`) as a sign-in method of the signed-in account ("Connect" in the settings), then goes through `/auth/callback?link=<provider>` like a sign-in                                                                                                                                                          |
+| `POST /auth/signout`                            | Signs out and redirects to `/`. The browser's session cookies always go, even when Supabase can't be asked                                                                                                                                                                                                                                         |
+| `GET /api/account/me`                           | The signed-in user, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                                                                                                 |
+| `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                                                                                                                                     |
+| `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles`, `progress_snapshots` and `account_backgrounds` rows; its `banners` rows stay, with `user_id` set to null. Its latest banner and its background images are deleted from Blob. Clears the session cookies. Rate limit `account` |
+| `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                                                                                                                                       |
+| `POST /api/account/setup`                       | Keeps a banner setup in place of the previous one (JSON `{ setup }`), `null` clears it. The other `preferences` stay. Returns the setup as saved. Rate limit `account`                                                                                                                                                                             |
+| `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept. Rate limit `account`                                                                                                                                                                                                                                      |
+| `POST /api/account/notice`                      | Hides the out of date notice (JSON `{ banner, seen }`: the date of the last banner and the changes shown) until there is more to say. `400` invalid. Rate limit `account`                                                                                                                                                                          |
+| `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
+| `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
+| `/api/account/backgrounds/<id>`                 | One kept image. `GET`: the JPEG, cached by the browser for 30 days when `?v=` is its current version. `PUT` `{ image }`: another image under the same id. `DELETE`. `404` when gone. Rate limit `account`                                                                                                                                          |
+
+The account routes that take a body accept 16 KB at most, except the backgrounds ones: 2 MB, for the image.
 
 The account pages (`/account`, `/account/banner`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
 
@@ -85,12 +91,18 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 | `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                         |
 | `favorites`           | text[]      | the user (16 KB max)                                        |
 | `email_notifications` | boolean     | the user                                                    |
+| `has_starred`         | boolean     | server, after the star check (null: never checked)          |
+| `star_checked_at`     | timestamptz | server, after the star check                                |
 | `created_at`          | timestamptz | default                                                     |
 | `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                           |
 
 `favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
 
-`preferences.setup` is the saved banner setup: plain options with the field names of `/api/banner/standard`, never an uploaded image. Users can write any JSON there, so read it through `readSetup()` (`src/utils/bannerSetup.js`): an option that is missing, unknown or no longer offered takes its default. `getProfile()` (`src/utils/account/profile.js`) reads the whole row once per request, already cleaned.
+`preferences.setup` is the saved banner setup: plain options with the field names of `/api/banner/standard`, never an uploaded image: a background kept in the account is saved as its id (`keptBackgroundId`). Users can write any JSON there, so read it through `readSetup()` (`src/utils/bannerSetup.js`): an option that is missing, unknown or no longer offered takes its default. `getProfile()` (`src/utils/account/profile.js`) reads the whole row once per request, already cleaned.
+
+`preferences.dismissedNotice` is the out of date notice the user closed: `{ banner, seen: { certifications, superbadges, badges, rank } }`. Read it through `readNews()` (`src/utils/account/bannerNews.js`).
+
+Write to `preferences` with `updatePreferences()` (`src/utils/account/preferences.js`), which keeps the other keys.
 
 RLS, owner only: a user can read their own row and update only `preferences`, `favorites` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
 
@@ -104,15 +116,60 @@ Usernames are never updated automatically: the Trailhead API only looks profiles
 
 Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) is the THB account that generated the banner: filled by `/api/banner/standard` when the request carries a valid, unexpired session, null otherwise.
 
-The account overview reads this table with the service role (`src/utils/account/accountData.js`), always filtered on the session's user ID: the total, the days with banners, and the last banner of the claimed profile. Only banners made while signed in are counted. "New since your last banner" lists the certifications dated on or after that banner's day that it did not show; banners of other profiles (a colleague's) are ignored.
+The account overview reads this table with the service role (`src/utils/account/accountData.js`), always filtered on the session's user ID: the total, the days with banners, and the last banner of the claimed profile. Only banners made while signed in are counted. Banners of other profiles (a colleague's) are ignored.
+
+### `progress_snapshots`
+
+One row per account, Trailhead profile and UTC day: the figures behind "Your progress".
+
+| Column                                                        | Type     | Written by                                                  |
+| ------------------------------------------------------------- | -------- | ----------------------------------------------------------- |
+| `user_id`                                                     | uuid, PK | `/api/banner/standard` (FK `auth.users`, cascade on delete) |
+| `th_user_id`                                                  | text, PK | `/api/banner/standard`                                      |
+| `taken_on`                                                    | date, PK | `/api/banner/standard`, the UTC day                         |
+| `badges`, `superbadges`, `certifications`, `points`, `trails` | integer  | `/api/banner/standard`; certifications not expired          |
+| `rank`, `agentblazer`                                         | text     | `/api/banner/standard`; the level's title                   |
+
+Written after the response with the service role (`src/utils/account/recordProgress.js`), only for the claimed profile, and only the figures that banner loaded: a missing one stays null, or as an earlier banner of the day left it. There is no history from before the feature. The table has no environment column, so banners made while signed in on a preview or local site write to the same rows as the live site.
+
+RLS, owner only: a user can read their own rows and write none. `anon` has no access.
+
+### `account_backgrounds`
+
+One row per background image a user keeps.
+
+| Column       | Type        | Written by                                                            |
+| ------------ | ----------- | --------------------------------------------------------------------- |
+| `id`         | uuid, PK    | `/api/account/backgrounds`; stays the same when the image is replaced |
+| `user_id`    | uuid        | `/api/account/backgrounds` (FK `auth.users`, cascade on delete)       |
+| `slot`       | smallint    | `/api/account/backgrounds`: 1 to 5, unique per user                   |
+| `url`        | text        | `/api/account/backgrounds`: the file in Blob                          |
+| `created_at` | timestamptz | default                                                               |
+| `updated_at` | timestamptz | `/api/account/backgrounds`; the image's version in the browser        |
+
+RLS, owner only: a user can read their own rows except `url` (column grants), and write none. `anon` has no access.
 
 ## Generator when signed in
 
 `getGeneratorStart()` (`src/utils/generatorStart.js`) decides how the home page opens: the claimed username and the saved setup, then what the link asks for (`?bg=`, `?procedural=`, `?preset=` from the gallery; unknown values are ignored). A background replaces only the background of the saved setup.
 
-After the page is sent, `warmBannerData()` puts the Trailhead data of that username in the Redis cache, so the first banner is faster. It runs on each visit rather than at sign-in: a session lasts for weeks, the cache 15 to 30 minutes.
+While the page renders, and without delaying it, `warmBannerData()` puts the Trailhead data of that username in the Redis cache, so the first banner is faster. It runs on each visit rather than at sign-in: a session lasts for weeks, the cache 15 to 30 minutes.
 
 A visitor who follows "Sign in to keep this setup" leaves with the setup in `sessionStorage`. Back on the generator, it fills the form and is saved if the account has no setup yet.
+
+The Rewind page opens with the claimed username in its field.
+
+## Out of date notice
+
+`/account` and the home page say what changed on the claimed profile since its last banner: a new rank, certifications, superbadges, other badges (`bannerNews.js` and `outdatedBanner.js` in `src/utils/account/`).
+
+- Only what that banner shows is compared. Lower counts and expired certifications are not news
+- A certification counts when the banner did not have it and it is dated at most 7 days before the banner: it can reach Trailhead late
+- No extra Trailhead call. The home page uses the answers of `warmBannerData()` and the cache, so it shows no notice without Redis. `/account` uses the data its overview reads
+- What a new banner would read from the cache comes first, so regenerating always clears the notice. It can then appear up to 30 minutes after the change
+- Dismissed, it stays hidden until there is more to say, or a newer banner
+
+"Regenerate banner" makes the last banner again. One made with an uploaded image that is not in the account can't be: the link goes to My banner instead.
 
 ## My banner
 
@@ -128,11 +185,34 @@ When a signed-in user generates a banner of the claimed profile (or has not clai
 
 The Blob store is public, so the file name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/latest-banner`, which checks the session.
 
-"Regenerate banner" makes the same banner again with today's Trailhead data, from the options in `banners.thb_options`. It goes through `/api/banner/standard`, so it counts as a generation and becomes the latest banner. A banner made with an uploaded image can't be regenerated: that image is not kept on its own.
+"Regenerate banner" makes the same banner again with today's Trailhead data, from the options in `banners.thb_options`. It goes through `/api/banner/standard`, so it counts as a generation and becomes the latest banner. A banner made with an uploaded image can't be regenerated, unless that image is kept in the account.
 
 The account pages wait at most 2 seconds for Blob, then show without the image.
 
 Deleting the account in the settings deletes its images first, and once more after, for a banner that was being made meanwhile. A user deleted from the Supabase dashboard leaves theirs until it expires.
+
+## GitHub star
+
+An account whose linked GitHub user starred the repository can keep 5 background images instead of 2 (`src/utils/account/githubStar.js`). Nobody is asked for a GitHub permission.
+
+- Source: the repository's stargazers, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives that list to people who work on the repository. Without it: the user's public list of stars
+- Checked after a sign-in, when GitHub is linked, and with "Check again" (without the cached list). Otherwise the stored answer is good for 24 hours, then checked again after the settings page is sent, or when an upload needs it
+- Without an answer from GitHub, the last known one stays. Unlinking GitHub, or linking another account, drops it
+- The server enforces the limit on each upload. When a star is removed, the images stay, but none can be added past 2
+
+## Own background images
+
+"Keep in my account" (Background tab, Upload) saves the image as the cropper shows it. The browser crops it and sends only the result; the server draws it again as a JPEG of 1584 x 396, so nothing else the file holds is stored. For the personal banner only.
+
+The files are in Vercel Blob, like the latest banner: `account-backgrounds/<account>-<random>.jpg`, without expiry. The store is public, so the name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/backgrounds/<id>`, which checks the session.
+
+A setup refers to the image by its id. The browser loads it and sends it to `/api/banner/standard` like any upload, so making a banner never waits for the session. When the image was deleted, the default background takes its place.
+
+After each change, files of the account without a row and older than 10 minutes are deleted. Deleting the account deletes its files and rows before the user, and once more after. A user deleted from the Supabase dashboard leaves the files in Blob, where they never expire: delete `account-backgrounds/<account>-*` by hand.
+
+## LinkedIn photo
+
+"Show LinkedIn photo" draws the provider's photo over the banner, in the browser only. The shell layout gives it as a promise (`LinkedInPhotoContext`), so no page waits for it. The positions are in `src/components/app/generator/linkedInPlacements.js`.
 
 ## Profile photo
 

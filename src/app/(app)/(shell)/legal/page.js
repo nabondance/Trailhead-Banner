@@ -55,7 +55,7 @@ const SUMMARY = [
   ['No ads, no tracking', 'Your data is not sold or shared with advertisers.'],
   [
     'An account is optional',
-    'It remembers your username, your setup, your favorites and your latest banner. You can delete it yourself in Settings.',
+    'It remembers your username, your setup, your images, your progress and your latest banner. You can delete it yourself in Settings.',
   ],
   [
     'Deletion on request',
@@ -77,7 +77,7 @@ export default function LegalPage() {
     <ContentPage>
       <JsonLd data={breadcrumbJsonLd('Terms & Privacy', '/legal')} />
       <PageHeader title='Terms and privacy'>
-        <p className='mt-4 text-lg text-muted-foreground'>Last updated December 23, 2026.</p>
+        <p className='mt-4 text-lg text-muted-foreground'>Last updated December 24, 2026.</p>
       </PageHeader>
       <dl className='mt-8 max-w-3xl divide-y border-y text-sm'>
         {SUMMARY.map(([title, text]) => (
@@ -143,7 +143,7 @@ export default function LegalPage() {
 
         <h2 id='privacy'>Privacy Policy</h2>
         <p>
-          <strong>Last Updated:</strong> December 23, 2026
+          <strong>Last Updated:</strong> December 24, 2026
         </p>
 
         <p>
@@ -154,8 +154,8 @@ export default function LegalPage() {
         <p>
           When you make a banner or a Rewind, we store the <strong>publicly-available Trailhead profile data</strong> it
           uses (profile details, badges and certifications) and the options you chose. We only keep the banner image if
-          you are signed in, and never an image you upload on its own. If you use an image from a web address, we keep a
-          copy of it to make your banners faster.
+          you are signed in, and an image you upload only if you choose to keep it in your account. If you use an image
+          from a web address, we keep a copy of it to make your banners faster.
         </p>
         <p>For a company banner, we store the team&apos;s totals and the usernames that could not be read.</p>
         <p>
@@ -169,9 +169,24 @@ export default function LegalPage() {
           <li>your basic Google or GitHub profile (email, name, photo, account ID and GitHub username);</li>
           <li>your Trailhead username, your saved setup and your favorite backgrounds;</li>
           <li>the image of your latest banner, for 90 days or until you make a new one;</li>
+          <li>the background images you choose to keep (up to 5), until you delete them;</li>
+          <li>
+            your Trailhead figures (badges, superbadges, certifications, points, trails, rank and Agentblazer level) on
+            each day you make a banner of your own profile, to show your progress;
+          </li>
+          <li>whether your GitHub account starred the project, and when we last checked;</li>
+          <li>the last &quot;out of date&quot; notice you dismissed;</li>
           <li>which banners you made while signed in.</li>
         </ul>
         <p>We never see your password.</p>
+        <p>
+          To check the star, we may send your GitHub username to GitHub. We ask for no extra permission on your GitHub
+          account.
+        </p>
+        <p>
+          <strong>Show LinkedIn photo</strong> uses your Google or GitHub photo, in your browser only. It is never part
+          of your banner, and we read nothing from LinkedIn.
+        </p>
         <p>
           You can delete your account at any time in <a href='/account/settings'>Settings</a>, with everything listed
           above. The statistics of your banners stay, with the Trailhead username, but are no longer linked to an
@@ -195,7 +210,8 @@ export default function LegalPage() {
         <h3 id='how'>4. How We Use Data</h3>
         <ul>
           <li>
-            <strong>Your account:</strong> to sign you in and fill in your username and setup.
+            <strong>Your account:</strong> to sign you in, fill in your username and setup, and show what changed on
+            your Trailhead.
           </li>
           <li>
             <strong>Analytics:</strong> to count banners and improve the tool.

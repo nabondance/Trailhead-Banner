@@ -44,6 +44,8 @@ ${usageLine}- Free and open-source (GitHub: nabondance/trailhead-banner)
 - Data fetched live from Salesforce Trailhead GraphQL API, with optional verified sfdx-hardis training badges from Cloudity
 - Banner generated server-side as a PNG, returned as base64
 - No account required; only public Trailhead profile data is used (stored to count banners and improve the tool, deletion on request)
+- An optional free account (Google or GitHub) keeps the setup, the latest banner and own background images, says when the banner is out of date, and shows Trailhead progress over time
+- The result can show where LinkedIn places the profile photo over the banner, on desktop and in the phone app
 - Not an official Salesforce product — an independent community project
 - Built with Next.js, deployed on Vercel
 - Author: nabondance (https://nabondance.me)
@@ -105,13 +107,27 @@ A generated banner (1584×396px) includes the following elements:
 - The Trailhead profile must be public
 - Certifications must be set to public in Trailhead settings
 
+### LinkedIn Photo Preview
+
+Under the banner, "Show LinkedIn photo" draws the profile photo where LinkedIn places it, with a Desktop and a Phone position ("Show page logo" on the company banner). It works without an account, with a neutral silhouette. It is a preview in the browser: the downloaded PNG does not include it, and the positions are approximate.
+
+## Optional Account
+
+Signing in with Google or GitHub is free and never required to make or download a banner. An account:
+
+- Fills in the username (also on Trailhead Rewind) and the saved setup
+- Keeps the latest banner, says when it is out of date (new rank, certifications, superbadges or badges on Trailhead) and regenerates it in one click
+- Shows progress over time (badges, superbadges, certifications, rank): one point per day with a banner of the user's own profile made while signed in, charts from two days on
+- Keeps 2 own background images for the personal banner, or 5 when the user connects GitHub and stars the project
+- Can be deleted at any time in Settings, with everything saved in it
+
 ## Background Library
 
 ${backgroundCount} backgrounds are available, themed around Salesforce events, locations, and Trailblazer.me imagery.
 Examples: Australia, Japan, France, Highland Waterfalls, Tropical Beach, and more.
 Full list visible at https://thb.nabondance.me/gallery#backgrounds.
 
-Users can also provide a custom background via URL or image upload.
+Users can also provide a custom background via URL or image upload (1584×396px works best). Signed-in users can keep their own images in their account.
 
 ## Technical Details
 
