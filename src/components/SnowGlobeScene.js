@@ -3,7 +3,8 @@
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import { CENTER, DISPLAY_SCALE, constellationFamilies, isQuietYear, makeSnowFloor } from './snowglobe/constants';
+import { CENTER, DISPLAY_SCALE, makeSnowFloor } from './snowglobe/constants';
+import { constellationFamilies, isQuietYear } from './snowglobe/globeData';
 import { getSnowStyle, getSparkles, getSnowfall } from './snowglobe/snowStyles';
 import { makeBigFlakeTexture, makeFlakeTexture, makePowderTexture } from './snowglobe/textures';
 import { SceneBackdrop } from './snowglobe/SceneBackdrop';

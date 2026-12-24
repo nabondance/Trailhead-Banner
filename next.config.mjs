@@ -12,6 +12,7 @@ const nextConfig = {
     globalNotFound: true,
   },
   images: {
+    formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       // Trailhead rank logos
       new URL('https://res.cloudinary.com/trailhead/image/upload/public-trailhead/assets/images/ranks/**'),

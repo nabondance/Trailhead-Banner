@@ -1,9 +1,9 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { Heart, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import FadingBlurImage from './FadingBlurImage';
 
 export const heartClass =
   'relative flex size-8 shrink-0 items-center justify-center rounded-full bg-background/85 shadow-sm backdrop-blur transition outline-none after:absolute after:-inset-1.5 hover:scale-110 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none sm:absolute sm:top-2 sm:right-2';
@@ -57,9 +57,23 @@ export function UseButton({ href, name, className = '' }) {
 
 /**
  * `use` is a `generatorLink`. `compact`: half the screen wide on phones, where only the name and the heart fit; "Use" is in
- * the full-screen view.
+ * the full-screen view. `hold`: on phones, the image doesn't load yet (browsers load lazy images from far below the screen).
+ * `preview`: a tiny copy, blurred while the image loads, that fades away.
  */
-export default function BackgroundCard({ src, alt, name, credit, use, sizes, eager, preload, compact, heart, onOpen }) {
+export default function BackgroundCard({
+  src,
+  alt,
+  name,
+  credit,
+  use,
+  sizes,
+  preload,
+  preview,
+  hold,
+  compact,
+  heart,
+  onOpen,
+}) {
   return (
     <figure className='relative overflow-hidden rounded-lg border bg-card has-[[data-image]:focus-visible]:ring-2 has-[[data-image]:focus-visible]:ring-ring'>
       <button
@@ -67,16 +81,17 @@ export default function BackgroundCard({ src, alt, name, credit, use, sizes, eag
         data-image
         aria-label={`View ${name} full screen`}
         onClick={(event) => onOpen({ src, name, credit, use }, event.currentTarget)}
-        className='group relative block w-full cursor-zoom-in outline-none'
+        className='group relative block aspect-[4/1] w-full cursor-zoom-in outline-none'
       >
-        <Image
+        <FadingBlurImage
           src={src}
           alt={alt}
           width={1584}
           height={396}
           sizes={sizes}
-          {...(preload ? { preload, fetchPriority: 'high' } : { loading: eager ? 'eager' : 'lazy' })}
-          className='aspect-[4/1] w-full object-cover'
+          preview={preview}
+          {...(preload && { preload, fetchPriority: 'high' })}
+          className={`aspect-[4/1] w-full object-cover ${hold ? 'max-md:hidden' : ''}`}
         />
         <span className='pointer-events-none absolute bottom-2 left-2 flex size-7 items-center justify-center rounded-md bg-background/85 opacity-0 transition group-hover:opacity-100 max-sm:hidden'>
           <Maximize2 className='size-3.5' />

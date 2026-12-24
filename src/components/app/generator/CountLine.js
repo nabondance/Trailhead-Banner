@@ -1,9 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { afterPageLoad } from '@/utils/afterPageLoad';
 import { APP_ENV } from '@/utils/envUtils';
 import { fetchGenerationCount } from '@/utils/generationCountUtils';
-import { supabaseBrowser as supabase } from '@/utils/supabaseBrowserClient';
 
 const RETRY_DELAYS_MS = [1000, 3000];
 
@@ -18,6 +18,19 @@ const rounded = (n) => (n < 1000 ? format(n) : `${format(Math.floor(n / 1000) * 
 function useLiveCount({ table, year, initial, refresh }) {
   const [state, setState] = useState({ count: initial, live: true });
   const fetchRef = useRef(null);
+  const [supabase, setSupabase] = useState(null);
+
+  // The server's count is already on screen: the page's images go first
+  useEffect(
+    () =>
+      afterPageLoad(() =>
+        import('@/utils/supabaseBrowserClient').then(
+          ({ supabaseBrowser }) => setSupabase(supabaseBrowser),
+          () => setState((previous) => ({ ...previous, live: false }))
+        )
+      ),
+    []
+  );
 
   useEffect(() => {
     if (!supabase) return;
@@ -67,7 +80,7 @@ function useLiveCount({ table, year, initial, refresh }) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('online', onOnline);
     };
-  }, [table, year]);
+  }, [supabase, table, year]);
 
   useEffect(() => {
     if (refresh) fetchRef.current?.();

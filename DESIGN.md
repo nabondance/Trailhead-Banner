@@ -124,7 +124,7 @@ The only decoration is the **dots**, in the logo purple, on a 26px grid:
 - **Footer U**: the side bands run down and join along the bottom edge of the page, under the footer, in one grid with the page dots. The footer text sits low enough that the faint top of the band reaches the copyright line, never on a word
 - Any page height: the dots are a background that repeats vertically, anchored to the bottom so they always join the footer
 - Stronger in light than in dark. No dots on phones (they start at `sm`)
-- Seeded random, so the server and the browser draw the same dots
+- Seeded random, so they never change. The side dots are two SVG files (`/dots/left.svg`, `/dots/right.svg`), not inline: phones show none and must not download them
 - Exceptions: the account space has none; the 404 twinkles them over the whole page
 
 ## 7. Phones

@@ -12,7 +12,7 @@ const FIELD = {
 };
 
 /** Username or profile URL, and the button that builds the globe. `onChange` gets the field's raw text. */
-export default function RewindForm({ inputRef, value, onChange, onSubmit, error, loading }) {
+export default function RewindForm({ inputRef, value, onChange, onFocus, onSubmit, error, loading }) {
   const [border = '', icon] = FIELD[error?.state] ?? [];
 
   // A profile shared from the Trailhead app on a phone (same as the banner form)
@@ -33,6 +33,7 @@ export default function RewindForm({ inputRef, value, onChange, onSubmit, error,
             placeholder='Trailhead username or profile URL'
             value={value}
             onChange={(event) => onChange(event.target.value)}
+            onFocus={onFocus}
             onPaste={handlePaste}
             autoCapitalize='none'
             autoComplete='off'
