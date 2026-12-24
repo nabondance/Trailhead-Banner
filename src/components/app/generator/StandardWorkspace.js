@@ -15,7 +15,10 @@ const STEPS = (
   </>
 );
 
-/** The workspace of a personal banner. `maker` comes from useStandardBanner, `children` go under the banner. */
+/**
+ * The workspace of a personal banner. `maker` comes from useStandardBanner, `children` go under the banner. `onSignIn` is
+ * called before a signed-out visitor leaves to sign in to keep their image.
+ */
 export default function StandardWorkspace({
   maker,
   username,
@@ -25,6 +28,7 @@ export default function StandardWorkspace({
   onOpenChange,
   live,
   signedIn,
+  onSignIn,
   children,
 }) {
   const { banner, busy, phase, message, setup, result, failure, generate } = maker;
@@ -42,14 +46,14 @@ export default function StandardWorkspace({
       steps={result && STEPS}
       message={message}
       tabs={TABS}
-      bodyProps={{ options, set, sample: !live }}
+      bodyProps={{ options, set, sample: !live, onSignIn }}
       onReset={() => set(DEFAULTS)}
       open={open}
       onOpenChange={onOpenChange}
       foldable={Boolean(result) || drawing || !open}
       notes={
         <>
-          {signedIn && open && options.backgroundKind === 'upload' && (
+          {signedIn && open && options.backgroundKind === 'upload' && options.backgroundImageUrl && (
             <p className='text-sm text-muted-foreground'>An uploaded image is not saved with your setup.</p>
           )}
           {result && <ResultNotes result={result} />}

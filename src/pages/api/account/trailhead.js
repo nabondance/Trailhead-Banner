@@ -42,7 +42,7 @@ export default async function handler(req, res) {
 
   const { data: current, error: readError } = await supabase
     .from('profiles')
-    .select('th_user_id, th_verified_at')
+    .select('th_user_id')
     .eq('id', user.id)
     .maybeSingle();
   if (readError || !current) {
@@ -53,14 +53,16 @@ export default async function handler(req, res) {
   // Same th_user_id = same Trailhead profile (renamed or re-typed): a verification still holds
   const sameProfile = current.th_user_id === profile.thUserId;
   // Service role: these columns are not writable with the user's session (see docs/accounts.md)
-  const { data: saved, error: writeError } = await serviceClient
+  const claim = serviceClient
     .from('profiles')
     .update({
       trailhead_username: username,
       th_user_id: profile.thUserId,
-      th_verified_at: sameProfile ? current.th_verified_at : null,
+      ...(!sameProfile && { th_verified_at: null }),
     })
-    .eq('id', user.id)
+    .eq('id', user.id);
+  // Kept only if the account still has that profile: another claim could have been saved meanwhile
+  const { data: saved, error: writeError } = await (sameProfile ? claim.eq('th_user_id', profile.thUserId) : claim)
     .select(PROFILE_COLUMNS)
     .single();
   if (writeError) {

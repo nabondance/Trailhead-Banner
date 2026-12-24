@@ -1,5 +1,6 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { requireApiUser } from '../../../utils/auth/apiClient';
+import { updatePreferences } from '../../../utils/account/preferences';
 import { readSetup } from '../../../utils/bannerSetup';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
@@ -23,17 +24,11 @@ export default async function handler(req, res) {
   if (!user) return;
 
   // Rebuilt field by field, so nothing else (an uploaded image, unknown keys) reaches the database
-  const preferences = setup ? { setup: readSetup(setup) } : {};
-  // The user's own session: RLS limits the update to their row
-  const { data: saved, error } = await supabase
-    .from('profiles')
-    .update({ preferences })
-    .eq('id', user.id)
-    .select('id')
-    .maybeSingle();
-  if (error || !saved) {
-    console.error('[Account] Setup write failed:', error?.message ?? 'no row updated');
+  const kept = setup ? readSetup(setup) : undefined;
+  const problem = await updatePreferences(supabase, user.id, { setup: kept });
+  if (problem) {
+    console.error('[Account] Setup write failed:', problem);
     return res.status(500).json({ error: 'Could not save your setup. Please try again.' });
   }
-  return res.status(200).json({ setup: preferences.setup ?? null });
+  return res.status(200).json({ setup: kept ?? null });
 }

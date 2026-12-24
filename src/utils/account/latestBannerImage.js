@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import { del, list, put } from '@vercel/blob';
 import { SERVER_ENV } from '@/utils/envUtils';
 import { supabase as serviceClient } from '@/utils/supabaseUtils';
+import { within } from './within';
 
 // account-banners/<account>-<environment>-<Trailhead user ID>-<random>.png
 const FOLDER = 'account-banners';
@@ -12,24 +13,8 @@ const environmentPrefix = (userId) => `${accountPrefix(userId)}${SERVER_ENV}-`;
 const isConfigured = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const newestFirst = (a, b) => b.uploadedAt - a.uploadedAt;
 
-// The Blob client tries again for minutes when the service is down
 const LOOKUP_MS = 2000;
 const DELETION_MS = 8000;
-async function within(ms, run) {
-  const controller = new AbortController();
-  let timer;
-  const late = new Promise((_, reject) => {
-    timer = setTimeout(() => {
-      reject(new Error(`No answer from Blob in ${ms} ms`));
-      controller.abort();
-    }, ms);
-  });
-  try {
-    return await Promise.race([run(controller.signal), late]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 async function readProfile(userId) {
   const { data, error } = await serviceClient.from('profiles').select('th_user_id').eq('id', userId).maybeSingle();

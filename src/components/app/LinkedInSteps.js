@@ -6,7 +6,7 @@ export const LinkedInAppSteps = () => (
       Tap your profile photo, then <strong>View profile</strong>.
     </li>
     <li>
-      Tap your banner, then <strong>Change</strong>. No banner yet? Tap the camera icon in its place.
+      Tap the pencil icon on your banner, then <strong>Change</strong>. No banner yet? Tap the camera icon in its place.
     </li>
     <li>
       Pick your new banner from your photos, then tap <strong>Save</strong>.

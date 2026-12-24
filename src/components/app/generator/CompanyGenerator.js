@@ -487,6 +487,7 @@ export default function CompanyGenerator({ count }) {
             }
             tabs={TABS}
             bodyProps={{ options, set }}
+            logo={result?.options.companyLogoUrl ?? ''}
             onReset={() => set(DEFAULTS)}
             open={open}
             onOpenChange={setOpen}

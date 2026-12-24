@@ -1,9 +1,9 @@
 import { cache } from 'react';
 import { fetchUserData } from '@/banner/api/shared';
 import { QUERY_MAP } from '@/banner/api/queryBuilder';
-import { getHighestAgentblazerRankPerYear } from '@/utils/dataUtils';
 import { SERVER_ENV } from '@/utils/envUtils';
 import { supabase as serviceClient } from '@/utils/supabaseUtils';
+import { countCertifications, countSuperbadges, currentAgentblazer } from './trailheadFigures';
 
 /**
  * Banners made while signed in: how many, and when (the latest 1,000, newest first).
@@ -31,7 +31,7 @@ export const getLastOwnBanner = cache(async (userId, thUserId) => {
   if (!serviceClient || !thUserId) return null;
   const { data, error } = await serviceClient
     .from('banners')
-    .select('created_at, th_certif, thb_options')
+    .select('created_at, th_certif, th_nb_sb, th_nb_badge, th_nb_points, th_rank, thb_options')
     .eq('user_id', userId)
     .eq('th_user_id', thUserId)
     .eq('source_env', SERVER_ENV)
@@ -42,40 +42,33 @@ export const getLastOwnBanner = cache(async (userId, thUserId) => {
   return data ?? null;
 });
 
-/** Certifications earned since a banner was made. Trailhead dates have no time, so its own day counts too. */
-export function certificationsSince(certifications, banner) {
-  if (!banner) return [];
-  const day = banner.created_at.slice(0, 10);
-  const shown = new Set((banner.th_certif ?? []).map(({ title }) => title));
-  return certifications.filter(
-    ({ title, dateCompleted, status }) => dateCompleted?.slice(0, 10) >= day && !status?.expired && !shown.has(title)
-  );
-}
-
 const toQuery = (name, username) => {
   const { query, url, buildVariables } = QUERY_MAP[name];
   return { name, query, url, variables: buildVariables(username, {}) };
 };
 
 /**
- * What the account shows of a Trailhead profile, through the banner's Redis cache.
+ * The Trailhead answers behind the account overview, through the banner's Redis cache and once per request. The company
+ * query has everything in one request, except the rank logo.
+ */
+export const getTrailheadAnswers = cache(async (username) => {
+  const queries = [toQuery('GET_COMPANY_PROFILE', username), toQuery('GET_TRAILBLAZER_RANK', username)];
+  return (await fetchUserData(queries, username)).responseMap;
+});
+
+/**
+ * What the account shows of a Trailhead profile.
  * @returns {Promise<{ state: 'ok' | 'private' | 'missing' | 'unavailable' }>} with the figures when `ok`
  */
-export async function getTrailheadSnapshot({ userId, username, thUserId }) {
+export async function getTrailheadSnapshot(username) {
   let profile;
   let rank;
-  let banner;
   try {
-    // The company query has everything in one request, except the rank logo
-    const [{ responseMap }, lastBanner] = await Promise.all([
-      fetchUserData([toQuery('GET_COMPANY_PROFILE', username), toQuery('GET_TRAILBLAZER_RANK', username)], username),
-      getLastOwnBanner(userId, thUserId),
-    ]);
-    const body = responseMap.GET_COMPANY_PROFILE?.data;
+    const answers = await getTrailheadAnswers(username);
+    const body = answers.GET_COMPANY_PROFILE?.data;
     if (body?.errors?.some((e) => e?.extensions?.code === 'NOT_FOUND')) return { state: 'missing' };
     profile = body?.data?.profile;
-    rank = responseMap.GET_TRAILBLAZER_RANK?.data?.data?.profile?.trailheadStats?.rank;
-    banner = lastBanner;
+    rank = answers.GET_TRAILBLAZER_RANK?.data?.data?.profile?.trailheadStats?.rank;
   } catch (error) {
     console.error('[Account] Trailhead profile failed:', error.message);
     return { state: 'unavailable' };
@@ -83,16 +76,13 @@ export async function getTrailheadSnapshot({ userId, username, thUserId }) {
   if (profile?.__typename === 'PrivateProfile') return { state: 'private' };
   if (!profile?.trailheadStats) return { state: 'unavailable' };
 
-  const certifications = profile.credential?.certifications ?? [];
-  const agentblazerRanks = getHighestAgentblazerRankPerYear(profile.trailheadStats.learnerStatusLevels ?? []);
-  const agentblazer = agentblazerRanks.find((level) => level.active) ?? agentblazerRanks[0];
+  const agentblazer = currentAgentblazer(profile.trailheadStats.learnerStatusLevels);
   return {
     state: 'ok',
     rank: { title: profile.trailheadStats.rank?.title ?? null, imageUrl: rank?.imageUrl ?? null },
-    agentblazer: agentblazer ? `Agentblazer ${agentblazer.title}` : null,
+    agentblazer: agentblazer ? `Agentblazer ${agentblazer}` : null,
     badges: profile.trailheadStats.earnedBadgesCount ?? 0,
-    superbadges: profile.earnedAwards?.edges?.length ?? 0,
-    certifications: certifications.filter(({ status }) => !status?.expired).length,
-    newCertifications: certificationsSince(certifications, banner).map(({ title }) => title),
+    superbadges: countSuperbadges(profile.earnedAwards?.edges) ?? 0,
+    certifications: countCertifications(profile.credential?.certifications ?? []),
   };
 }

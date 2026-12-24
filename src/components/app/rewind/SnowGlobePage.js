@@ -89,11 +89,12 @@ const personalUrl = (username) => `${window.location.origin}${personalPath(usern
 const anotherGlobe =
   'mx-auto mt-6 flex h-11 w-fit items-center rounded-md px-3 text-sm underline decoration-primary underline-offset-4 outline-none focus-visible:ring-2 focus-visible:ring-ring max-sm:mt-2';
 
-/* Two uses: the /rewind form, and the personal link /rewind/2026/<username>
+/* Two uses: the /rewind form (opened with `username`, the account's), and the personal link /rewind/2026/<username>
    (linkUsername set), which shows that user's saved globe, builds it once if
    there is none yet during the Rewind period, and has no form. */
 export default function SnowGlobePage({
   count = null,
+  username: accountUsername = '',
   linkUsername = null,
   savedGlobe = null,
   loadFailed = false,
@@ -109,7 +110,7 @@ export default function SnowGlobePage({
   );
   // the visitor view of someone else's globe: no decoded block, no sharing
   const isVisitor = isLink && !isOwner;
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(accountUsername);
   const [data, setData] = useState(savedGlobe);
   // the globe stays hidden behind a spinner until its items and lettering load
   const [globeReady, setGlobeReady] = useState(false);
