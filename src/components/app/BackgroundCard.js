@@ -58,8 +58,22 @@ export function UseButton({ href, name, className = '' }) {
 /**
  * `use` is a `generatorLink`. `compact`: half the screen wide on phones, where only the name and the heart fit; "Use" is in
  * the full-screen view. `hold`: on phones, the image doesn't load yet (browsers load lazy images from far below the screen).
+ * `preview`: a tiny copy, blurred while the image loads.
  */
-export default function BackgroundCard({ src, alt, name, credit, use, sizes, preload, hold, compact, heart, onOpen }) {
+export default function BackgroundCard({
+  src,
+  alt,
+  name,
+  credit,
+  use,
+  sizes,
+  preload,
+  preview,
+  hold,
+  compact,
+  heart,
+  onOpen,
+}) {
   return (
     <figure className='relative overflow-hidden rounded-lg border bg-card has-[[data-image]:focus-visible]:ring-2 has-[[data-image]:focus-visible]:ring-ring'>
       <button
@@ -75,6 +89,7 @@ export default function BackgroundCard({ src, alt, name, credit, use, sizes, pre
           width={1584}
           height={396}
           sizes={sizes}
+          {...(preview && { placeholder: 'blur', blurDataURL: preview })}
           {...(preload && { preload, fetchPriority: 'high' })}
           className={`aspect-[4/1] w-full object-cover ${hold ? 'max-md:hidden' : ''}`}
         />

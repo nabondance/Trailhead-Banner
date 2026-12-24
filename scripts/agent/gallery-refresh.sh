@@ -13,3 +13,4 @@ if ! curl -s http://localhost:3000 > /dev/null 2>&1; then
 fi
 
 node scripts/agent/gallery-refresh.mjs "$@"
+node scripts/agent/gallery-previews.mjs

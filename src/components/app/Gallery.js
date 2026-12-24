@@ -106,7 +106,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
 
         <Tabs.Panel {...panel('examples')}>
           <div className='grid gap-4 md:grid-cols-2'>
-            {examples.map(({ id, description }, index) => (
+            {examples.map(({ id, description, preview }, index) => (
               <BackgroundCard
                 key={id}
                 src={`/assets/examples/${id}.webp`}
@@ -115,6 +115,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                 use={generatorLink.example(id)}
                 sizes={EXAMPLE_SIZES}
                 preload={index === 0}
+                preview={preview}
                 hold={index >= FIRST_SCREEN && !pageLoaded}
                 onOpen={view}
               />
