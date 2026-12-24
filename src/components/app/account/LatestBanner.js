@@ -1,7 +1,6 @@
 'use client';
 
 import { Suspense, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { RefreshCw, SlidersHorizontal } from 'lucide-react';
@@ -9,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { BANNER_SIZES } from '@/banner/bannerSizes';
 import BannerViewer from '@/components/app/BannerViewer';
-import { SaveButton, usePngFile } from '@/components/app/generator/SaveButton';
+import FadingBlurImage from '@/components/app/FadingBlurImage';
+import { SaveButton, useIos, usePngFile } from '@/components/app/generator/SaveButton';
 import requestBanner from '@/components/app/generator/requestBanner';
 import { renewSession } from '@/components/app/renewSession';
 import OutdatedNotice, { KEPT_AFTER_MS } from './OutdatedNotice';
@@ -18,10 +18,13 @@ import SideColumn from './SideColumn';
 
 const { width, height } = BANNER_SIZES.standard;
 const TITLE = 'Your latest banner';
+const SIZES = '(max-width: 1023px) calc(100vw - 74px), (max-width: 1279px) calc(100vw - 326px), 611px';
+const lighter = ({ src, width: shownWidth }) => `${src}&w=${shownWidth}`;
 
-function Banner({ src, onError }) {
+function Banner({ src, preview, onLoad, onError }) {
   const [viewing, setViewing] = useState(false);
   const image = useRef(null);
+  const kept = !src.startsWith('data:');
   return (
     <>
       <button
@@ -29,29 +32,46 @@ function Banner({ src, onError }) {
         type='button'
         aria-label='Open the banner full screen'
         onClick={() => setViewing(true)}
-        className='mb-4 block w-full cursor-zoom-in overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring'
+        className='relative mb-4 block w-full cursor-zoom-in overflow-hidden rounded-md bg-muted outline-none focus-visible:ring-2 focus-visible:ring-ring'
       >
-        <Image src={src} alt={TITLE} width={width} height={height} unoptimized onError={onError} className='w-full' />
+        <FadingBlurImage
+          src={src}
+          alt={TITLE}
+          width={width}
+          height={height}
+          {...(kept ? { loader: lighter, sizes: SIZES } : { unoptimized: true })}
+          preview={kept ? preview : undefined}
+          loading='eager'
+          fetchPriority='high'
+          onLoad={onLoad}
+          onError={onError}
+          className='w-full'
+        />
       </button>
       <BannerViewer open={viewing} onOpenChange={setViewing} src={src} unoptimized title={TITLE} returnFocus={image} />
     </>
   );
 }
 
-function Save({ src, fileName, onStatus }) {
-  return <SaveButton src={src} file={usePngFile(src, fileName)} fileName={fileName} onStatus={onStatus} />;
+function Save({ src, ready, fileName, onStatus }) {
+  // On iPhone the button only saves to Photos once it has the file
+  const ios = useIos();
+  const file = usePngFile(ready || ios ? src : null, fileName);
+  return <SaveButton src={src} file={file} fileName={fileName} onStatus={onStatus} />;
 }
 
 /**
- * The image kept from the last generation (`src`, null when there is none anymore). `request` makes the same banner
- * again with today's Trailhead data, as a new generation; null when it was made with an uploaded image that the account
- * doesn't keep. `outdated`: promise of what changed since (see getAccountNotice). `children`: the side
- * column, which ends with the notice.
+ * The image kept from the last generation (`src`, null when there is none anymore), blurred (`preview`) while it loads.
+ * `request` makes the same banner again with today's Trailhead data, as a new generation; null when it was made with an
+ * uploaded image that the account doesn't keep. `outdated`: promise of what changed since (see getAccountNotice).
+ * `children`: the side column, which ends with the notice.
  */
-export default function LatestBanner({ username, src, made, request, outdated, children }) {
+export default function LatestBanner({ username, src, preview, made, request, outdated, children }) {
   const router = useRouter();
   const [updated, setUpdated] = useState(null);
   const [broken, setBroken] = useState(false);
+  // The full PNG, for the save button, waits for the image on screen
+  const [loaded, setLoaded] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [status, setStatus] = useState('');
   const shown = updated ?? (broken ? null : src);
@@ -82,7 +102,7 @@ export default function LatestBanner({ username, src, made, request, outdated, c
         action={<span className='text-xs text-muted-foreground'>Made {updated ? 'today' : made}</span>}
       >
         {shown ? (
-          <Banner src={shown} onError={() => setBroken(true)} />
+          <Banner src={shown} preview={preview} onLoad={() => setLoaded(true)} onError={() => setBroken(true)} />
         ) : (
           <p className='mb-4 text-sm text-muted-foreground'>
             There is no image for this banner.{' '}
@@ -90,7 +110,9 @@ export default function LatestBanner({ username, src, made, request, outdated, c
           </p>
         )}
         <div className='flex flex-wrap gap-3 max-sm:gap-2'>
-          {shown && <Save src={shown} fileName={`trailhead-banner-${username}.png`} onStatus={setStatus} />}
+          {shown && (
+            <Save src={shown} ready={loaded} fileName={`trailhead-banner-${username}.png`} onStatus={setStatus} />
+          )}
           {request && (
             <Button
               variant='outline'

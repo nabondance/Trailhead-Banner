@@ -6,6 +6,7 @@ import { createTimingTracker, handleBannerError } from '../../../banner/api/shar
 import { drawStandardBanner } from '../../../banner/api/standardBanner';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { keepLatestBanner } from '../../../utils/account/latestBannerImage';
+import { tinyPreview } from '../../../utils/tinyPreview';
 import { recordProgress } from '../../../utils/account/recordProgress';
 import { getRequestUserIdWithoutRefresh } from '../../../utils/auth/requestUserId';
 
@@ -84,9 +85,11 @@ export default async function handler(req, res) {
         .then((userId) =>
           Promise.all([
             SupabaseUtils.updateBannerCounter({ ...thb_data, userId }),
-            keepLatestBanner({ userId, thUserId: profileData.id, imageUrl }).catch((error) => {
-              console.error('[Account] Latest banner not kept:', error.message);
-            }),
+            keepLatestBanner({ userId, thUserId: profileData.id, imageUrl, makePreview: tinyPreview }).catch(
+              (error) => {
+                console.error('[Account] Latest banner not kept:', error.message);
+              }
+            ),
             recordProgress({ userId, thUserId: profileData.id, data }).catch((error) => {
               console.error('[Account] Progress not recorded:', error.message);
             }),

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 // iPads report a Mac user agent
 const isIos = () =>
   /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const useIos = () =>
+export const useIos = () =>
   useSyncExternalStore(
     () => () => {},
     isIos,
@@ -21,7 +21,10 @@ export function usePngFile(src, fileName) {
     if (!src) return;
     let stale = false;
     fetch(src)
-      .then((response) => response.blob())
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.blob();
+      })
       .then((blob) => {
         if (!stale) setReady({ src, file: new File([blob], fileName, { type: 'image/png' }) });
       })
