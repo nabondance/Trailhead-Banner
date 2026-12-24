@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { saveSetup } from '@/components/app/savedSetup';
-import { formToSetup, sameSetup } from '@/utils/bannerSetup';
+import { formToSetup, sameSetup, withKeptBackground } from '@/utils/bannerSetup';
 import { BannerPlaceholder, TimedLines } from './feedback';
+import { KeptBackgroundsContext } from './KeptBackgroundsContext';
 import requestBanner from './requestBanner';
 import { checkedRequest, SIZE, standardRequest } from './standardOptions';
 import useLivePreview from './useLivePreview';
@@ -15,7 +16,7 @@ const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner
  */
 export default function useStandardBanner({
   username,
-  options,
+  options: form,
   live,
   savedAtFirst,
   onSaved,
@@ -23,6 +24,10 @@ export default function useStandardBanner({
   onDrawing,
   onFailure,
 }) {
+  const kept = useContext(KeptBackgroundsContext);
+  const keptVersion = kept?.images?.find(({ id }) => id === form.keptBackgroundId)?.version;
+  // A replaced image keeps its id: its version tells that the banner has to be drawn again
+  const options = useMemo(() => ({ ...form, keptVersion }), [form, keptVersion]);
   const [saved, setSaved] = useState(savedAtFirst);
   const [saving, setSaving] = useState(false);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'checking' | 'drawing'
@@ -74,6 +79,8 @@ export default function useStandardBanner({
   };
 
   const current = formToSetup(options);
+  // As it opens next time: with the default background once its image is deleted
+  const opensAs = saved && withKeptBackground(saved, kept?.images);
   // A setup can't hold an incomplete address: it would replace the background already saved by the default one
   const badAddress = options.backgroundKind === 'customUrl' && current.backgroundKind !== 'customUrl';
   const tag = preview.problem ? 'Preview unavailable' : live ? 'Preview' : 'Before your changes';
@@ -86,7 +93,7 @@ export default function useStandardBanner({
     keep,
     message: saveProblem || (src && preview.problem),
     setup: {
-      saved: Boolean(saved) && !badAddress && sameSetup(saved, current),
+      saved: Boolean(saved) && !badAddress && sameSetup(opensAs, current),
       saving,
       onSave: () => {
         if (!generated) generate();

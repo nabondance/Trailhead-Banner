@@ -1,9 +1,16 @@
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { requireApiUser } from '../../../utils/auth/apiClient';
+import { deleteKeptBackgrounds } from '../../../utils/account/keptBackgroundFiles';
 import { deleteLatestBanners } from '../../../utils/account/latestBannerImage';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
+
+async function deleteImages(userId) {
+  const results = await Promise.allSettled([deleteLatestBanners(userId), deleteKeptBackgrounds(userId)]);
+  const failed = results.find(({ status }) => status === 'rejected');
+  if (failed) throw failed.reason;
+}
 
 // POST { confirm: 'delete' }: delete the signed-in account for good. The database removes its `profiles` row and
 // detaches its `banners` rows (see docs/accounts.md)
@@ -24,11 +31,11 @@ export default async function handler(req, res) {
   if (!user) return;
   if (!serviceClient) return res.status(503).json({ error: 'Accounts are not available' });
 
-  // First: once the account is gone, nothing leads to its image anymore
+  // First: once the account is gone, nothing leads to its images anymore
   try {
-    await deleteLatestBanners(user.id);
+    await deleteImages(user.id);
   } catch (error) {
-    console.error('[Account] Banner image deletion failed:', error.message);
+    console.error('[Account] Image deletion failed:', error.message);
     return res.status(500).json({ error: 'Could not delete the account. Please try again.' });
   }
 
@@ -38,10 +45,8 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Could not delete the account. Please try again.' });
   }
 
-  // A banner that was being made meanwhile (see keepLatestBanner)
-  await deleteLatestBanners(user.id).catch((late) =>
-    console.error('[Account] Second banner image deletion failed:', late.message)
-  );
+  // A banner that was being made or an image being uploaded meanwhile (see keepLatestBanner)
+  await deleteImages(user.id).catch((late) => console.error('[Account] Second image deletion failed:', late.message));
 
   // Clears the session cookies; the session itself went with the user
   await supabase.auth.signOut({ scope: 'local' });

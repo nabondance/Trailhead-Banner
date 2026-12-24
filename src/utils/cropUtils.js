@@ -66,6 +66,12 @@ export async function squeezeImage(imageSrc, { width, height }) {
   return drawFull(await loadImage(imageSrc), width, height);
 }
 
+/** What the cropper shows, at exactly the banner's size: the image an account keeps. */
+export async function bannerSizedImage(imageSrc, { area, skipped }, { width, height }) {
+  const image = await loadImage(imageSrc);
+  return !skipped && area ? drawCrop(image, area, width, height) : drawFull(image, width, height);
+}
+
 // size: banner size from BANNER_SIZES, used for the fallback resolution
 export async function getCroppedImage(imageSrc, pixelCrop, size = BANNER_SIZES.standard) {
   const image = await loadImage(imageSrc);

@@ -49,7 +49,7 @@ export default function StandardWorkspace({
       foldable={Boolean(result) || drawing || !open}
       notes={
         <>
-          {signedIn && open && options.backgroundKind === 'upload' && (
+          {signedIn && open && options.backgroundKind === 'upload' && options.backgroundImageUrl && (
             <p className='text-sm text-muted-foreground'>An uploaded image is not saved with your setup.</p>
           )}
           {result && <ResultNotes result={result} />}
