@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, CircleAlert, Lock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import OutdatedNotice, { KEPT_AFTER_MS } from '@/components/app/account/OutdatedNotice';
 import { useLiveSession } from '@/components/app/renewSession';
 import { stashSetup, takeStashedSetup } from '@/components/app/savedSetup';
-import { formToSetup } from '@/utils/bannerSetup';
+import { formToSetup, readSetup } from '@/utils/bannerSetup';
 import {
   extractUsernameFromUrl,
   pastedProfileText,
@@ -49,8 +50,11 @@ const checkMessage = ({ state, message, unavailable }, username) => {
     : `No Trailhead profile found for "${username}". Check the spelling, or paste your profile URL.`;
 };
 
-/** `start` says how the form opens (see getGeneratorStart). */
-export default function BannerGenerator({ count, start }) {
+/**
+ * `start` says how the form opens (see getGeneratorStart), `outdated` what changed since the account's last banner (a
+ * promise, see getHomeNotice), null when signed out.
+ */
+export default function BannerGenerator({ count, start, outdated }) {
   const router = useRouter();
   const [username, setUsername] = useState(start.username);
   const [check, setCheck] = useState(null);
@@ -58,6 +62,7 @@ export default function BannerGenerator({ count, start }) {
   const [savedUsername, setSavedUsername] = useState('');
   // 'closed' | 'open' | 'folded' (under a banner that stays on screen)
   const [optionsView, setOptionsView] = useState(start.customizing ? 'open' : 'closed');
+  const [repeat, setRepeat] = useState(null);
   const field = useRef(null);
   const latest = useRef(start.username);
   useLiveSession(start.signedIn);
@@ -101,6 +106,27 @@ export default function BannerGenerator({ count, start }) {
     event.preventDefault();
     generate();
   };
+
+  // The last banner again, in the generator: once the form holds its options
+  const regenerate = ({ request }) => {
+    latest.current = request.username;
+    setUsername(request.username);
+    setCheck(null);
+    set(toForm(readSetup(request)));
+    setRepeat({});
+  };
+  useEffect(() => {
+    if (repeat) generate();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per click
+  }, [repeat]);
+
+  // The pages already loaded in this tab still hold the previous banner
+  useEffect(() => {
+    if (start.signedIn && result?.request.username === start.username) {
+      setTimeout(() => router.refresh(), KEPT_AFTER_MS);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per banner
+  }, [result]);
 
   // Back from the sign-in that "Sign in to keep this setup" started
   useEffect(() => {
@@ -197,6 +223,18 @@ export default function BannerGenerator({ count, start }) {
 
       {!result && optionsView !== 'folded' && (
         <CustomizeToggle open={open} onOpenChange={(next) => setOptionsView(next ? 'open' : 'closed')} />
+      )}
+
+      {outdated && optionsView === 'closed' && (
+        <Suspense fallback={null}>
+          <OutdatedNotice
+            outdated={outdated}
+            canRegenerate={({ request }) => Boolean(request)}
+            busy={busy}
+            onRegenerate={regenerate}
+            className='mx-auto mt-4 max-w-xl'
+          />
+        </Suspense>
       )}
 
       <p role='status' className='sr-only'>

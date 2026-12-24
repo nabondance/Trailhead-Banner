@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { Suspense, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -12,12 +12,11 @@ import BannerViewer from '@/components/app/BannerViewer';
 import { SaveButton, usePngFile } from '@/components/app/generator/SaveButton';
 import requestBanner from '@/components/app/generator/requestBanner';
 import { renewSession } from '@/components/app/renewSession';
+import OutdatedNotice, { KEPT_AFTER_MS } from './OutdatedNotice';
 import Panel from './Panel';
 
 const { width, height } = BANNER_SIZES.standard;
 const TITLE = 'Your latest banner';
-// The server keeps the new image and counts the banner just after it answers
-const KEPT_AFTER_MS = 3000;
 
 function Banner({ src, onError }) {
   const [viewing, setViewing] = useState(false);
@@ -44,9 +43,10 @@ function Save({ src, fileName, onStatus }) {
 
 /**
  * The image kept from the last generation (`src`, null when there is none anymore). `request` makes the same banner
- * again with today's Trailhead data, as a new generation; null when it was made with an uploaded image that the account doesn't keep.
+ * again with today's Trailhead data, as a new generation; null when it was made with an uploaded image that the account
+ * doesn't keep. `outdated`: promise of what changed since (see getAccountNotice).
  */
-export default function LatestBanner({ username, src, made, request }) {
+export default function LatestBanner({ username, src, made, request, outdated }) {
   const router = useRouter();
   const [updated, setUpdated] = useState(null);
   const [broken, setBroken] = useState(false);
@@ -74,45 +74,56 @@ export default function LatestBanner({ username, src, made, request }) {
   };
 
   return (
-    <Panel
-      title={TITLE}
-      action={<span className='text-xs text-muted-foreground'>Made {updated ? 'today' : made}</span>}
-    >
-      {shown ? (
-        <Banner src={shown} onError={() => setBroken(true)} />
-      ) : (
-        <p className='mb-4 text-sm text-muted-foreground'>
-          There is no image for this banner.{' '}
-          {request ? 'Regenerate it to see it here.' : 'Make a new one to see it here.'}
-        </p>
-      )}
-      <div className='flex flex-wrap gap-3 max-sm:gap-2'>
-        {shown && <Save src={shown} fileName={`trailhead-banner-${username}.png`} onStatus={setStatus} />}
-        {request && (
+    <div className='space-y-4'>
+      <Suspense fallback={null}>
+        <OutdatedNotice
+          outdated={outdated}
+          canRegenerate={() => Boolean(request)}
+          busy={updating}
+          done={Boolean(updated)}
+          onRegenerate={update}
+        />
+      </Suspense>
+      <Panel
+        title={TITLE}
+        action={<span className='text-xs text-muted-foreground'>Made {updated ? 'today' : made}</span>}
+      >
+        {shown ? (
+          <Banner src={shown} onError={() => setBroken(true)} />
+        ) : (
+          <p className='mb-4 text-sm text-muted-foreground'>
+            There is no image for this banner.{' '}
+            {request ? 'Regenerate it to see it here.' : 'Make a new one to see it here.'}
+          </p>
+        )}
+        <div className='flex flex-wrap gap-3 max-sm:gap-2'>
+          {shown && <Save src={shown} fileName={`trailhead-banner-${username}.png`} onStatus={setStatus} />}
+          {request && (
+            <Button
+              variant='outline'
+              size='lg'
+              onClick={update}
+              aria-disabled={updating}
+              className='h-11 px-4 max-sm:flex-1'
+            >
+              {updating ? <Spinner aria-hidden='true' role={undefined} aria-label={undefined} /> : <RefreshCw />}
+              {updating ? 'Regenerating…' : 'Regenerate banner'}
+            </Button>
+          )}
           <Button
             variant='outline'
             size='lg'
-            onClick={update}
-            aria-disabled={updating}
+            nativeButton={false}
+            render={<Link href='/account/banner?edit=latest' />}
             className='h-11 px-4 max-sm:flex-1'
           >
-            {updating ? <Spinner aria-hidden='true' role={undefined} aria-label={undefined} /> : <RefreshCw />}
-            {updating ? 'Regenerating…' : 'Regenerate banner'}
+            <SlidersHorizontal /> Edit
           </Button>
-        )}
-        <Button
-          variant='outline'
-          size='lg'
-          nativeButton={false}
-          render={<Link href='/account/banner?edit=latest' />}
-          className='h-11 px-4 max-sm:flex-1'
-        >
-          <SlidersHorizontal /> Edit
-        </Button>
-        <p role='status' className='w-full text-sm text-muted-foreground empty:hidden'>
-          {status}
-        </p>
-      </div>
-    </Panel>
+          <p role='status' className='w-full text-sm text-muted-foreground empty:hidden'>
+            {status}
+          </p>
+        </div>
+      </Panel>
+    </div>
   );
 }

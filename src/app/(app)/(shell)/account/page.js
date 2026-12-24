@@ -6,6 +6,7 @@ import AccountHeader from '@/components/app/account/AccountHeader';
 import BannersMade from '@/components/app/account/BannersMade';
 import LatestBannerPanel from '@/components/app/account/LatestBannerPanel';
 import Panel from '@/components/app/account/Panel';
+import Progress from '@/components/app/account/Progress';
 import TrailheadSnapshot, { ProfileUnavailable, SnapshotSkeleton } from '@/components/app/account/TrailheadSnapshot';
 import UsernameForm from '@/components/app/account/UsernameForm';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
@@ -48,12 +49,12 @@ export default async function AccountPage() {
       </AccountHeader>
       <div className='grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
         <LatestBannerPanel userId={user.id} profile={profile} />
-        <div className='xl:row-span-2'>
+        <div className='xl:row-span-3'>
           {!profile ? (
             <ProfileUnavailable />
           ) : profile.username ? (
             <Suspense fallback={<SnapshotSkeleton />}>
-              <TrailheadSnapshot userId={user.id} profile={profile} />
+              <TrailheadSnapshot profile={profile} />
             </Suspense>
           ) : (
             <Panel title='Add your Trailhead username'>
@@ -61,6 +62,7 @@ export default async function AccountPage() {
             </Panel>
           )}
         </div>
+        <Progress userId={user.id} thUserId={profile?.thUserId} className='xl:col-start-1' />
         <BannersMade userId={user.id} className='xl:col-start-1' />
       </div>
     </>
