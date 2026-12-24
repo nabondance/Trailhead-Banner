@@ -136,7 +136,8 @@ One row per account, Trailhead profile and UTC day: the figures behind "Your pro
 
 Written after the response with the service role (`src/utils/account/recordProgress.js`), only for the claimed profile, and only the figures that banner loaded: a missing one stays null, or as an earlier banner of the day left it.
 Once the account verifies its profile, the banners made for it before, by anyone, are added too (`src/utils/account/pastProgress.js`): live site only, one row per day, and a day that already has a row stays as it is.
-`banners` saves a figure that was not loaded as 0, so a 0 is left out. Its older rows have no rank: it is worked out from the points and badges (`rankFor`). Its rows from before `th_user_id` was stored are matched on the username: they miss the banners made under an earlier username, and include those of someone who had this username before. The table has no environment column, so banners made while signed in on a preview or local site write to the same rows as the live site.
+`banners` saves a figure that was not loaded as 0, so a 0 is left out. Its older rows have no rank: it is worked out from the points and badges (`rankFor`).
+Its rows from before `th_user_id` was stored are matched on the username: they miss the banners made under an earlier username, and include those of someone who had this username before. The table has no environment column, so banners made while signed in on a preview or local site write to the same rows as the live site.
 
 RLS, owner only: a user can read their own rows and write none. `anon` has no access.
 
