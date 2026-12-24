@@ -157,6 +157,13 @@ function getJpegInfo(buffer) {
   while (offset + 9 < buffer.length) {
     if (buffer[offset] !== 0xff) return null;
     const marker = buffer[offset + 1];
+    // A marker may be padded with 0xff bytes, which decoders skip
+    if (marker === 0xff) {
+      offset++;
+      continue;
+    }
+    // Markers without a length, or that can't come before the size: what follows could hide the real size
+    if (marker <= 0x01 || (marker >= 0xd0 && marker <= 0xda)) return null;
     // SOF0-SOF15, excluding DHT (C4), JPG (C8) and DAC (CC)
     if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
       return { format: 'jpeg', height: buffer.readUInt16BE(offset + 5), width: buffer.readUInt16BE(offset + 7) };
