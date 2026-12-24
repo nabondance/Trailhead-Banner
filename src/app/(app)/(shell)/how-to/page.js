@@ -98,7 +98,7 @@ export default function HowToPage() {
               </li>
             </ol>
             <Image
-              src='/assets/how-to/how-to-username.png'
+              src='/assets/how-to/how-to-username.webp'
               alt='A Trailhead profile, with the username boxed at the end of its address'
               width={625}
               height={239}
