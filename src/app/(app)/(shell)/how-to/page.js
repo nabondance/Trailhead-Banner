@@ -187,6 +187,13 @@ export default function HowToPage() {
               <div>
                 <h3>On a computer</h3>
                 <LinkedInComputerSteps />
+                <Image
+                  src='/assets/how-to/how-to-linkedin-desktop.webp'
+                  alt='A LinkedIn profile on a computer, with the pencil icon boxed at the top right of the banner'
+                  width={794}
+                  height={280}
+                  className='mt-4 rounded-lg border'
+                />
               </div>
             </div>
           </section>
