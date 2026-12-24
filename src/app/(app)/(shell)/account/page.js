@@ -48,8 +48,7 @@ export default async function AccountPage() {
         </Button>
       </AccountHeader>
       <div className='grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-        <LatestBannerPanel userId={user.id} profile={profile} />
-        <div className='xl:row-span-3'>
+        <LatestBannerPanel userId={user.id} profile={profile}>
           {!profile ? (
             <ProfileUnavailable />
           ) : profile.username ? (
@@ -61,7 +60,7 @@ export default async function AccountPage() {
               <UsernameForm />
             </Panel>
           )}
-        </div>
+        </LatestBannerPanel>
         <Progress
           userId={user.id}
           thUserId={profile?.thUserId}

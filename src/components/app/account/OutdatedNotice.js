@@ -79,8 +79,8 @@ export default function OutdatedNotice({ outdated, canRegenerate, busy, done, on
       className={`flex items-start gap-3 rounded-lg border border-primary/40 bg-primary/5 px-4 py-3 text-left text-sm max-sm:pb-0 ${className}`}
     >
       <Sparkles aria-hidden='true' className='mt-0.5 size-4 shrink-0 text-primary' />
-      <div className='flex min-w-0 flex-1 flex-wrap items-center gap-x-4'>
-        <p className='text-pretty sm:flex-1'>{sentence(notice.news)}</p>
+      <div className='flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1.5 max-sm:gap-y-0'>
+        <p className='flex-1 basis-56 text-pretty'>{sentence(notice.news)}</p>
         {canRegenerate(notice) ? (
           <button type='button' aria-disabled={busy} onClick={() => !busy && onRegenerate(notice)} className={ACTION}>
             {busy ? 'Regenerating…' : 'Regenerate banner'}

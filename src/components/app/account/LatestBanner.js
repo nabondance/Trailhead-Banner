@@ -14,6 +14,7 @@ import requestBanner from '@/components/app/generator/requestBanner';
 import { renewSession } from '@/components/app/renewSession';
 import OutdatedNotice, { KEPT_AFTER_MS } from './OutdatedNotice';
 import Panel from './Panel';
+import SideColumn from './SideColumn';
 
 const { width, height } = BANNER_SIZES.standard;
 const TITLE = 'Your latest banner';
@@ -44,9 +45,10 @@ function Save({ src, fileName, onStatus }) {
 /**
  * The image kept from the last generation (`src`, null when there is none anymore). `request` makes the same banner
  * again with today's Trailhead data, as a new generation; null when it was made with an uploaded image that the account
- * doesn't keep. `outdated`: promise of what changed since (see getAccountNotice).
+ * doesn't keep. `outdated`: promise of what changed since (see getAccountNotice). `children`: the side
+ * column, which ends with the notice.
  */
-export default function LatestBanner({ username, src, made, request, outdated }) {
+export default function LatestBanner({ username, src, made, request, outdated, children }) {
   const router = useRouter();
   const [updated, setUpdated] = useState(null);
   const [broken, setBroken] = useState(false);
@@ -74,16 +76,7 @@ export default function LatestBanner({ username, src, made, request, outdated })
   };
 
   return (
-    <div className='space-y-4'>
-      <Suspense fallback={null}>
-        <OutdatedNotice
-          outdated={outdated}
-          canRegenerate={() => Boolean(request)}
-          busy={updating}
-          done={Boolean(updated)}
-          onRegenerate={update}
-        />
-      </Suspense>
+    <>
       <Panel
         title={TITLE}
         action={<span className='text-xs text-muted-foreground'>Made {updated ? 'today' : made}</span>}
@@ -124,6 +117,19 @@ export default function LatestBanner({ username, src, made, request, outdated })
           </p>
         </div>
       </Panel>
-    </div>
+      <SideColumn>
+        {children}
+        <Suspense fallback={null}>
+          <OutdatedNotice
+            outdated={outdated}
+            canRegenerate={() => Boolean(request)}
+            busy={updating}
+            done={Boolean(updated)}
+            onRegenerate={update}
+            className='max-xl:order-first'
+          />
+        </Suspense>
+      </SideColumn>
+    </>
   );
 }
