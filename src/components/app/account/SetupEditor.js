@@ -1,12 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StandardWorkspace from '@/components/app/generator/StandardWorkspace';
 import { toForm } from '@/components/app/generator/standardOptions';
 import useOptions from '@/components/app/generator/useOptions';
 import useStandardBanner from '@/components/app/generator/useStandardBanner';
 import { useLiveSession } from '@/components/app/renewSession';
+import { KEPT_AFTER_MS } from './OutdatedNotice';
 
 /** "My banner": the generator on the account's profile, open on its saved setup. */
 export default function SetupEditor({ username, saved, setup }) {
@@ -23,6 +24,13 @@ export default function SetupEditor({ username, saved, setup }) {
     onDrawing: () => setOpen(false),
   });
   useLiveSession(true);
+
+  // The account pages already loaded in this tab still hold the previous banner
+  const { result } = maker;
+  useEffect(() => {
+    if (result) setTimeout(() => router.refresh(), KEPT_AFTER_MS);
+  }, [result, router]);
+
   return (
     <StandardWorkspace
       maker={maker}
