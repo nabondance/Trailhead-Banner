@@ -6,6 +6,7 @@ import * as CompanyAgentblazer from '../components/companyAgentblazer.js';
 import * as CompanySfdxHardisBadge from '../components/companySfdxHardisBadge.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
 import { buildCompanyProceduralData } from '../procedural/index.js';
+import { encodePng } from '../../utils/pngUtils.js';
 
 /**
  * Company Banner Renderer
@@ -237,7 +238,7 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   warnings.push(...Watermark.getWatermarkWarnings(watermarkPrep));
 
   const encodeStart = Date.now();
-  const buffer = canvas.toBuffer('image/png');
+  const buffer = await encodePng(canvas);
   const bannerUrl = `data:image/png;base64,${buffer.toString('base64')}`;
   timings.canvas_encoding_ms = Date.now() - encodeStart;
 

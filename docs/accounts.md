@@ -199,10 +199,11 @@ The preview comes from `POST /api/banner/preview`, for signed-in users only: sam
 
 ## Latest banner
 
-When a signed-in user generates a banner of the claimed profile (or has not claimed one yet), its image is kept after the response, in Vercel Blob (`src/utils/account/latestBannerImage.js`): `account-banners/<account>-<environment>-<th_user_id>-<random>.png`.
+When a signed-in user generates a banner of the claimed profile (or has not claimed one yet), its image is kept after the response, in Vercel Blob (`src/utils/account/latestBannerImage.js`): `account-banners/<account>-<environment>-<th_user_id>-<random>.<preview>.png`.
+The preview is a copy of about 100 bytes, shown blurred while the image loads.
 Each new one deletes the previous, so there is one per account (and per environment). It expires after 90 days. Previews, company banners and banners of someone else's profile are not kept.
 
-The Blob store is public, so the file name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/latest-banner`, which checks the session.
+The Blob store is public, so the file name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/latest-banner`, which checks the session: the PNG for the download and the full-screen view, or a lighter WebP (`?w=`) for the page.
 
 "Regenerate banner" makes the same banner again with today's Trailhead data, from the options in `banners.thb_options`. It goes through `/api/banner/standard`, so it counts as a generation and becomes the latest banner. A banner made with an uploaded image can't be regenerated, unless that image is kept in the account.
 

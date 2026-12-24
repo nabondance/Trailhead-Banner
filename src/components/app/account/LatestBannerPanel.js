@@ -1,5 +1,5 @@
 import { getLastOwnBanner } from '@/utils/account/accountData';
-import { findLatestBanner } from '@/utils/account/latestBannerImage';
+import { findLatestBanner, previewOf } from '@/utils/account/latestBannerImage';
 import { getKeptBackgrounds } from '@/utils/account/keptBackgrounds';
 import { getAccountNotice } from '@/utils/account/outdatedBanner';
 import { repeatRequest } from '@/utils/bannerSetup';
@@ -20,6 +20,7 @@ export default async function LatestBannerPanel({ userId, profile, children }) {
     <LatestBanner
       username={profile.username}
       src={image && `/api/account/latest-banner?v=${image.uploadedAt.getTime()}`}
+      preview={image && previewOf(image)}
       made={daysAgo(image?.uploadedAt ?? banner.created_at, new Date())}
       request={repeatRequest(banner, profile.username, kept?.images)}
       outdated={getAccountNotice(userId, profile)}
