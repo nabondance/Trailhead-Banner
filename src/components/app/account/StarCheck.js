@@ -13,7 +13,8 @@ async function checkStar() {
     });
     const { starred, checked, message, error } = await response.json();
     if (!response.ok) return message ?? error;
-    return checked && !starred ? 'No star found for your GitHub account.' : '';
+    if (!checked) return "We couldn't check with GitHub. Please try again later.";
+    return starred ? '' : 'No star found for your GitHub account.';
   } catch {
     return 'Could not check. Check your connection and try again.';
   }

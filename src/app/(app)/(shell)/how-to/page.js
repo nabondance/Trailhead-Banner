@@ -191,6 +191,13 @@ export default function HowToPage() {
               <div>
                 <h3>In the LinkedIn app</h3>
                 <LinkedInAppSteps />
+                <Image
+                  src='/assets/how-to/how-to-linkedin-app.webp'
+                  alt='A LinkedIn profile in the phone app, with the pencil icon boxed at the right of the banner'
+                  width={402}
+                  height={158}
+                  className='mt-4 rounded-lg border'
+                />
               </div>
               <div>
                 <h3>On a computer</h3>

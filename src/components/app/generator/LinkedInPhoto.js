@@ -43,7 +43,7 @@ function ProfilePhoto() {
  */
 export function LinkedInPhoto({ place, size, logo, className = '' }) {
   const company = logo !== undefined;
-  const { left, top, size: width } = LINKEDIN_PLACEMENTS[company ? 'company' : 'standard'][place];
+  const { left, top, size: width, border } = LINKEDIN_PLACEMENTS[company ? 'company' : 'standard'][place];
   const Silhouette = company ? Building2 : UserRound;
   const round = company ? '' : 'rounded-full';
   return (
@@ -54,7 +54,8 @@ export function LinkedInPhoto({ place, size, logo, className = '' }) {
           style={{ left: percent(left), top: percent(top), width: percent(width) }}
         >
           <div
-            className={`absolute inset-[2.5%] flex items-center justify-center overflow-hidden bg-muted text-muted-foreground ${round}`}
+            className={`absolute flex items-center justify-center overflow-hidden bg-muted text-muted-foreground ${round}`}
+            style={{ inset: percent(border) }}
           >
             <Silhouette className='size-3/5' strokeWidth={1.5} />
             {company ? (
