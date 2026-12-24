@@ -18,6 +18,7 @@ import { FavoritesContext } from './FavoritesContext';
 import { deleteKeptBackground, keptBackgroundSrc, saveKeptBackground } from './keptBackgroundImage';
 import { KeptBackgroundsContext } from './KeptBackgroundsContext';
 import KeptImages from './KeptImages';
+import SignInToKeep from './SignInToKeep';
 import { scrollBelowBanner } from './useSteadyScroll';
 
 const KINDS = [
@@ -79,7 +80,7 @@ function Library({ options, set, shape, sample }) {
 // The banner shows one image: a file chosen now (`backgroundImageUrl`) or one kept in the account (`keptBackgroundId`)
 const fromAccount = (id) => ({ keptBackgroundId: id, backgroundImageUrl: '', crop: NO_CROP });
 
-function UploadedImage({ options, set, size, shape, sample }) {
+function UploadedImage({ options, set, size, shape, sample, onSignIn }) {
   const kept = useContext(KeptBackgroundsContext);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -205,6 +206,7 @@ function UploadedImage({ options, set, size, shape, sample }) {
           {replaced ? `Replace image ${kept.images.indexOf(replaced) + 1}` : 'Keep in my account'}
         </Button>
       )}
+      {file && onSignIn && <SignInToKeep what='this image for your next banners' onLeave={onSignIn} />}
     </>
   );
 }
@@ -244,9 +246,9 @@ function ImageAddress({ options, set, size, shape, sample }) {
 
 /**
  * `size` is an entry of BANNER_SIZES; `owner` ends "Generated from your …" (procedural backgrounds). `sample`: show the
- * chosen background, not needed next to a live preview.
+ * chosen background, not needed next to a live preview. `onSignIn`: for signed-out visitors, where an account can keep the image.
  */
-export default function BackgroundTab({ options, set, size, owner, sample = true }) {
+export default function BackgroundTab({ options, set, size, owner, sample = true, onSignIn }) {
   const shape = {
     className: `w-full rounded-md border ${size.fit === 'cover' ? 'object-cover' : 'object-fill'}`,
     style: { aspectRatio: `${size.width} / ${size.height}` },
@@ -262,7 +264,7 @@ export default function BackgroundTab({ options, set, size, owner, sample = true
       />
       {options.backgroundKind === 'library' && <Library options={options} set={set} shape={shape} sample={sample} />}
       {options.backgroundKind === 'upload' && (
-        <UploadedImage options={options} set={set} size={size} shape={shape} sample={sample} />
+        <UploadedImage options={options} set={set} size={size} shape={shape} sample={sample} onSignIn={onSignIn} />
       )}
       {options.backgroundKind === 'customUrl' && (
         <ImageAddress options={options} set={set} size={size} shape={shape} sample={sample} />

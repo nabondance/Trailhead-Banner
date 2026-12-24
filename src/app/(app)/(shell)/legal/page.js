@@ -205,7 +205,8 @@ export default function LegalPage() {
             <strong>Cookies:</strong> only if you sign in, to keep you signed in.
           </li>
           <li>
-            <strong>In your browser:</strong> your theme, your last Rewind globes, and your setup while you sign in.
+            <strong>In your browser:</strong> your theme, your last Rewind globes, and your setup and image while you
+            sign in.
           </li>
           <li>
             <strong>Visits:</strong> Umami counts page views without cookies, with basic details such as the page, the

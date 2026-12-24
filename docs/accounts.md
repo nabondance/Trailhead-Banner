@@ -172,6 +172,7 @@ Anyone can claim any username. On `/account/trailhead`, a user can prove the pro
 While the page renders, and without delaying it, `warmBannerData()` puts the Trailhead data of that username in the Redis cache, so the first banner is faster. It runs on each visit rather than at sign-in: a session lasts for weeks, the cache 15 to 30 minutes.
 
 A visitor who follows "Sign in to keep this setup" leaves with the setup in `sessionStorage`. Back on the generator, it fills the form and is saved if the account has no setup yet.
+"Sign in to keep this image", under an uploaded background, brings back the setup without saving it. Both links bring the uploaded image back too, as the cropper showed it, ready for "Keep in my account".
 
 The Rewind page opens with the claimed username in its field.
 
