@@ -1,19 +1,18 @@
 'use client';
 
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowDown, Heart, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import BackgroundCard, { FavoriteButton, FavoritesError, heartClass, UseButton, generatorLink } from './BackgroundCard';
-import BannerViewer from './BannerViewer';
 import useFavorites from './useFavorites';
+import useLateModule from './useLateModule';
+import usePageLoaded from './usePageLoaded';
 
-// The examples on a phone's first screen. Every other image loads as it comes into view, which is also what keeps
+// The examples on a phone's first screen. Only the first is preloaded: React preloads every `loading='eager'` image, and
+// they would all come before the page's own code. The next ones wait until the page is loaded. Lazy loading also keeps
 // the closed tab from loading
-const EAGER_EXAMPLES = 4;
+const FIRST_SCREEN = 4;
 
 // Displayed widths, so a phone doesn't download images twice as wide as they are shown
 const EXAMPLE_SIZES = '(max-width: 767px) calc(100vw - 34px), (max-width: 1279px) calc(50vw - 26px), 614px';
@@ -34,16 +33,8 @@ const openTab = (tab) => {
   dispatchEvent(new HashChangeEvent('hashchange'));
 };
 
-// One popover shared by all the hearts of a signed-out visitor
-const signInPopover = PopoverPrimitive.createHandle();
-
-function SignInHeart({ name }) {
-  return (
-    <PopoverTrigger handle={signInPopover} aria-label={`Add ${name} to favorites`} className={heartClass}>
-      <Heart className='size-4' />
-    </PopoverTrigger>
-  );
-}
+const loadViewer = () => import('./BannerViewer');
+const loadSignIn = () => import('./SignInPopover');
 
 const tabClass =
   '-mb-px border-b-2 border-transparent py-2.5 font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-active:border-brand data-active:text-foreground max-sm:min-h-11';
@@ -54,15 +45,28 @@ const filterClass =
 export default function Gallery({ examples, backgrounds, proceduralStyles, signedIn, savedFavorites }) {
   // null until hydrated: the server never sees the hash (.gallery-loading in app.css covers the wait)
   const tab = useSyncExternalStore(subscribeToHash, readTab, () => null);
+  const pageLoaded = usePageLoaded();
   const [viewed, setViewed] = useState(null);
   const [viewerOpen, setViewerOpen] = useState(false);
   const viewedImage = useRef(null);
+  const [viewer, wantViewer] = useLateModule(loadViewer);
+  const [signIn, wantSignIn] = useLateModule(loadSignIn);
   const { favorites, setFavorite, error } = useFavorites(savedFavorites);
   // The favorites when the filter was turned on, so a card stays there after its heart is removed by mistake
   const [filtered, setFiltered] = useState(null);
   const shown = filtered ? backgrounds.filter(({ src }) => filtered.includes(src)) : backgrounds;
   const heartFor = ({ src, alt }) => {
-    if (!signedIn) return <SignInHeart name={alt} />;
+    if (!signedIn) {
+      const heart = {
+        'aria-label': `Add ${alt} to favorites`,
+        className: heartClass,
+        children: <Heart className='size-4' />,
+      };
+      if (signIn) return <signIn.SignInTrigger {...heart} />;
+      return (
+        <button type='button' aria-haspopup='dialog' onPointerEnter={wantSignIn} onFocus={wantSignIn} {...heart} />
+      );
+    }
     // Signed in but the favorites could not be read: no heart rather than a wrong one
     if (!savedFavorites) return null;
     return <FavoriteButton name={alt} on={favorites.includes(src)} onChange={(on) => setFavorite(src, on)} />;
@@ -70,6 +74,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
   const view = (item, image) => {
     viewedImage.current = image;
     setViewed(item);
+    wantViewer();
     setViewerOpen(true);
   };
 
@@ -104,7 +109,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                 use={generatorLink.example(id)}
                 sizes={EXAMPLE_SIZES}
                 preload={index === 0}
-                eager={index < EAGER_EXAMPLES}
+                hold={index >= FIRST_SCREEN && !pageLoaded}
                 onOpen={view}
               />
             ))}
@@ -194,29 +199,20 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
 
       <FavoritesError>{error}</FavoritesError>
 
-      <Popover handle={signInPopover}>
-        <PopoverContent className='w-64 items-start gap-3 p-4'>
-          <PopoverTitle>Sign in to keep your favorites</PopoverTitle>
-          <Button
-            nativeButton={false}
-            render={<a href={`/login?next=${encodeURIComponent('/gallery#backgrounds')}`} />}
-            className='font-semibold max-sm:h-11 max-sm:px-4'
-          >
-            Sign in
-          </Button>
-        </PopoverContent>
-      </Popover>
+      {signIn && <signIn.default />}
 
-      <BannerViewer
-        open={viewerOpen}
-        onOpenChange={setViewerOpen}
-        src={viewed?.src}
-        title={viewed?.name}
-        returnFocus={viewedImage}
-      >
-        {viewed?.credit && <span className='text-muted-foreground'>Credit: {viewed.credit}</span>}
-        {viewed && <UseButton href={viewed.use} name={viewed.name} />}
-      </BannerViewer>
+      {viewer && (
+        <viewer.default
+          open={viewerOpen}
+          onOpenChange={setViewerOpen}
+          src={viewed?.src}
+          title={viewed?.name}
+          returnFocus={viewedImage}
+        >
+          {viewed?.credit && <span className='text-muted-foreground'>Credit: {viewed.credit}</span>}
+          {viewed && <UseButton href={viewed.use} name={viewed.name} />}
+        </viewer.default>
+      )}
     </>
   );
 }
