@@ -60,6 +60,7 @@ import * as Background from '../components/background.js';
 import * as Certifications from '../components/certifications.js';
 
 import { BANNER_SIZES } from '../bannerSizes.js';
+import { encodePng } from '../../utils/pngUtils.js';
 
 // Add an entry to BANNER_SIZES (src/banner/bannerSizes.js) for the new banner type, e.g.
 //   myBanner: { width: 1584, height: 396, fit: 'cover', fadeZones: [] },
@@ -101,7 +102,7 @@ async function generateMyBanner(data, options = {}) {
   ];
 
   return {
-    bannerUrl: `data:image/png;base64,${canvas.toBuffer('image/png').toString('base64')}`,
+    bannerUrl: `data:image/png;base64,${(await encodePng(canvas)).toString('base64')}`,
     warnings,
   };
 }
