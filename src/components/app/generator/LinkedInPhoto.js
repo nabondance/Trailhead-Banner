@@ -54,7 +54,7 @@ export function LinkedInPhoto({ place, size, logo, className = '' }) {
           style={{ left: percent(left), top: percent(top), width: percent(width) }}
         >
           <div
-            className={`absolute inset-[2.6%] flex items-center justify-center overflow-hidden bg-muted text-muted-foreground ${round}`}
+            className={`absolute inset-[2.5%] flex items-center justify-center overflow-hidden bg-muted text-muted-foreground ${round}`}
           >
             <Silhouette className='size-3/5' strokeWidth={1.5} />
             {company ? (

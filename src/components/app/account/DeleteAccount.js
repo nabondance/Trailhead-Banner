@@ -50,8 +50,8 @@ export default function DeleteAccount() {
     return (
       <div className='flex flex-wrap items-center justify-between gap-3 text-sm'>
         <p className='text-muted-foreground'>
-          Removes your account, with the Trailhead username, the setup, the favorites and the banner saved in it. Banner
-          statistics stay, no longer linked to your account.
+          Removes your account and what is saved in it: Trailhead username, setup, favorites, background images,
+          progress and latest banner. Banner statistics stay, no longer linked to your account.
         </p>
         <Button variant='destructive' onClick={() => setOpen(true)} className='max-sm:h-11 max-sm:px-4'>
           <Trash2 /> Delete my account
