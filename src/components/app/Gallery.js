@@ -78,9 +78,15 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
     setViewerOpen(true);
   };
 
-  // Both panels stay in the page, so a link to #procedural lands on it. `hidden` is replaced by a class because
-  // .gallery-loading could not override the attribute
-  const panel = { keepMounted: true, hidden: false, tabIndex: -1, className: 'mt-6 outline-none data-hidden:hidden' };
+  // Both panels stay in the page, so a link to #procedural lands on it. `hidden` is replaced by a class: .gallery-loading
+  // could not override the attribute, which also comes a frame late, when both panels would shift the linked section
+  const panel = (value) => ({
+    value,
+    keepMounted: true,
+    hidden: false,
+    tabIndex: -1,
+    className: `mt-6 outline-none ${value === (tab ?? 'examples') ? '' : 'hidden'}`,
+  });
 
   return (
     <>
@@ -98,7 +104,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
           </Tabs.Tab>
         </Tabs.List>
 
-        <Tabs.Panel value='examples' {...panel}>
+        <Tabs.Panel {...panel('examples')}>
           <div className='grid gap-4 md:grid-cols-2'>
             {examples.map(({ id, description }, index) => (
               <BackgroundCard
@@ -116,7 +122,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
           </div>
         </Tabs.Panel>
 
-        <Tabs.Panel value='backgrounds' {...panel}>
+        <Tabs.Panel {...panel('backgrounds')}>
           {/* The scroll margin keeps a link to #backgrounds at the top of the page, title included */}
           <div id='backgrounds' className='scroll-mt-[100vh]'>
             <div className='mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 max-sm:mb-3'>
