@@ -43,19 +43,18 @@ function ProfilePhoto() {
  */
 export function LinkedInPhoto({ place, size, logo, className = '' }) {
   const company = logo !== undefined;
-  const { left, top, size: width, border } = LINKEDIN_PLACEMENTS[company ? 'company' : 'standard'][place];
+  const { left, top, size: width, border, radius } = LINKEDIN_PLACEMENTS[company ? 'company' : 'standard'][place];
   const Silhouette = company ? Building2 : UserRound;
-  const round = company ? '' : 'rounded-full';
   return (
     <div aria-hidden='true' className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}>
       <div className='absolute inset-x-0 top-0' style={{ aspectRatio: `${size.width} / ${size.height}` }}>
         <div
-          className={`absolute aspect-square bg-card ${round}`}
-          style={{ left: percent(left), top: percent(top), width: percent(width) }}
+          className='absolute aspect-square bg-card'
+          style={{ left: percent(left), top: percent(top), width: percent(width), borderRadius: percent(radius) }}
         >
           <div
-            className={`absolute flex items-center justify-center overflow-hidden bg-muted text-muted-foreground ${round}`}
-            style={{ inset: percent(border) }}
+            className='absolute flex items-center justify-center overflow-hidden bg-muted text-muted-foreground'
+            style={{ inset: percent(border), borderRadius: percent((radius - border) / (1 - 2 * border)) }}
           >
             <Silhouette className='size-3/5' strokeWidth={1.5} />
             {company ? (
