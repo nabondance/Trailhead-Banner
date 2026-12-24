@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { BANNER_SIZES } from '@/banner/bannerSizes';
 import BannerViewer from '@/components/app/BannerViewer';
-import { SaveButton, usePngFile } from '@/components/app/generator/SaveButton';
+import { SaveButton, useIos, usePngFile } from '@/components/app/generator/SaveButton';
 import requestBanner from '@/components/app/generator/requestBanner';
 import { renewSession } from '@/components/app/renewSession';
 import OutdatedNotice, { KEPT_AFTER_MS } from './OutdatedNotice';
@@ -54,7 +54,9 @@ function Banner({ src, preview, onLoad, onError }) {
 }
 
 function Save({ src, ready, fileName, onStatus }) {
-  const file = usePngFile(ready ? src : null, fileName);
+  // On iPhone the button only saves to Photos once it has the file
+  const ios = useIos();
+  const file = usePngFile(ready || ios ? src : null, fileName);
   return <SaveButton src={src} file={file} fileName={fileName} onStatus={onStatus} />;
 }
 

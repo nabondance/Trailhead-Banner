@@ -40,8 +40,13 @@ export default async function handler(req, res) {
   }
   const png = Buffer.from(await image.arrayBuffer());
   const width = /^[1-9]\d{1,3}$/.test(req.query.w) ? Number(req.query.w) : null;
-  const body = width ? await toWebp(png, width) : png;
-  res.setHeader('Content-Type', width ? 'image/webp' : 'image/png');
+  const webp =
+    width &&
+    (await toWebp(png, width).catch((error) => {
+      console.error('[Account] Latest banner conversion failed:', error.message);
+      return null;
+    }));
+  res.setHeader('Content-Type', webp ? 'image/webp' : 'image/png');
   res.setHeader('Cache-Control', 'private, max-age=3600');
-  return res.status(200).send(body);
+  return res.status(200).send(webp || png);
 }
