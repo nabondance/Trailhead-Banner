@@ -6,6 +6,23 @@ export const BLOB_BASE_URL = `https://${STORE_ID}.public.blob.vercel-storage.com
 const BLOB_READ_TIMEOUT_MS = 8000;
 const BLOB_WRITE_TIMEOUT_MS = 5000;
 
+// A profile with 70 certifications reads 70 files: all at once, some connections stall until the timeout
+const MAX_CONCURRENT_READS = 16;
+let activeReads = 0;
+const waitingReads = [];
+
+async function withReadSlot(read) {
+  if (activeReads >= MAX_CONCURRENT_READS) await new Promise((resolve) => waitingReads.push(resolve));
+  else activeReads++;
+  try {
+    return await read();
+  } finally {
+    // The slot goes straight to the next read in line
+    if (waitingReads.length) waitingReads.shift()();
+    else activeReads--;
+  }
+}
+
 export const uploadImage = async (fileBuffer, fileName, folder = 'images', { ttlDays } = {}) => {
   // The SDK retries 10 times when the store is failing. An AbortController,
   // not AbortSignal.timeout: it only stops on an AbortError and retries a TimeoutError
@@ -43,17 +60,17 @@ export const blobExists = async (fileName, folder = 'images') => {
 };
 
 export const downloadImage = async (fileName, folder = 'images', options = {}) => {
+  // Counts the wait for a slot too, so a store that hangs costs one timeout, not one per batch
+  const timeout = AbortSignal.timeout(BLOB_READ_TIMEOUT_MS);
+  const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
   try {
-    const filePath = `${BLOB_BASE_URL}/${folder}/${fileName}`;
-    const timeout = AbortSignal.timeout(BLOB_READ_TIMEOUT_MS);
-    const response = await fetch(filePath, {
-      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+    return await withReadSlot(async () => {
+      const response = await fetch(`${BLOB_BASE_URL}/${folder}/${fileName}`, { signal });
+      if (!response.ok) {
+        throw new Error(`Failed to download image: ${response.status} ${response.statusText}`);
+      }
+      return response.arrayBuffer();
     });
-    if (!response.ok) {
-      throw new Error(`Failed to download image: ${response.status} ${response.statusText}`);
-    }
-    const imageBuffer = await response?.arrayBuffer();
-    return imageBuffer;
   } catch (error) {
     console.error(`Error downloading ${fileName} from Vercel Blob:`, error);
     throw new Error('Failed to download file');

@@ -1,4 +1,5 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { encodePng } from './pngUtils.js';
 import { formatCounterValue } from './imageUtils.js';
 
 const applyGrayscaleToCanvas = (sourceCanvas) => {
@@ -204,7 +205,8 @@ const generatePlusXStampsImage = async (count) => {
   const labelImage = await loadSvgImage(labelSvg);
   ctx.drawImage(labelImage, 0, 0);
 
-  return canvas;
+  // An image, not the canvas: only images are scaled down smoothly
+  return loadImage(await encodePng(canvas));
 };
 
 const generatePlusXCertificationsSvg = (count) => {

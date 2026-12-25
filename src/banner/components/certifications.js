@@ -1,4 +1,4 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { loadImage } from '@napi-rs/canvas';
 import { getLocalCertificationData } from '../../utils/dataUtils.js';
 import { calculateCertificationsDesign, sortCertifications, isCountedCertification } from '../../utils/imageUtils.js';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../utils/drawUtils.js';
 import { getImage, getCertificationFileName } from '../../utils/cacheUtils.js';
 import { uploadImage } from '../../utils/blobUtils.js';
+import { encodePng } from '../../utils/pngUtils.js';
 import { Timer } from '../../utils/timerUtils.js';
 
 /**
@@ -163,41 +164,23 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
 
         // Time cropImage
         const cropStart = Date.now();
-        logo = cropImage(logo); // Crop the logo to remove extra space
+        const croppedBuffer = await encodePng(cropImage(logo)); // Crop the logo to remove extra space
+        // Drawn from an image, never a canvas: only images are scaled down smoothly
+        logo = await loadImage(croppedBuffer);
         cropTime = Date.now() - cropStart;
         certTimings.cropImage_times.push(cropTime);
 
         // Cache the cropped version for next time (non-blocking)
-        try {
-          const croppedBuffer = logo.toBuffer('image/png');
-          const croppedFileName = getCertificationFileName(cert.logoUrl);
-
-          // Upload cropped version (don't await - let it happen in background)
-          uploadImage(croppedBuffer, croppedFileName, 'certifications_cropped').catch((err) =>
-            console.error(`Failed to cache cropped image for ${cert.title}:`, err)
-          );
-        } catch (cacheError) {
-          console.error(`Error caching cropped image for ${cert.title}:`, cacheError);
-          // Continue - caching failure shouldn't break generation
-        }
+        uploadImage(croppedBuffer, getCertificationFileName(cert.logoUrl), 'certifications_cropped').catch((err) =>
+          console.error(`Failed to cache cropped image for ${cert.title}:`, err)
+        );
       }
 
       // Grayscale if needed
       if (cert.status.expired) {
         const grayscaleStart = Date.now();
 
-        // Convert logo to canvas if it's an Image
-        let sourceCanvas;
-        if (logo.constructor.name === 'Image') {
-          sourceCanvas = createCanvas(logo.width, logo.height);
-          const sourceCtx = sourceCanvas.getContext('2d');
-          sourceCtx.drawImage(logo, 0, 0);
-        } else {
-          sourceCanvas = logo;
-        }
-
-        // Apply grayscale filter
-        logo = applyGrayscaleToCanvas(sourceCanvas);
+        logo = await loadImage(await encodePng(applyGrayscaleToCanvas(logo)));
 
         const grayscaleTime = Date.now() - grayscaleStart;
         certTimings.grayscale_times.push(grayscaleTime);
