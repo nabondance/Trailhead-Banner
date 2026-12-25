@@ -278,7 +278,7 @@ Renderers read `prepared.timings` directly and follow 3 phases: **prepare** (com
 3. **Validate URLs**: Block private IPs, check protocols (SSRF protection)
 4. **Check edge cases**: Division by zero when only 1 item exists
 5. **Visual semantics**: expired certifications → grayscale; retired → 50% opacity
-6. **Canvas**: new files use ES modules; canvas objects draw directly via `drawImage`; use CSS filters (`ctx.filter`) for grayscale, `getImageData`/`putImageData` only for per-pixel work
+6. **Canvas**: new files use ES modules; canvas objects draw directly via `drawImage` at their own size, but go through `loadImage(await encodePng(canvas))` to be drawn smaller (a canvas scales down jagged); use CSS filters (`ctx.filter`) for grayscale, `getImageData`/`putImageData` only for per-pixel work
 
 <!-- markdownlint-disable MD025 -->
 

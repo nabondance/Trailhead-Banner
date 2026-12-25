@@ -1,4 +1,4 @@
-import { extractUsernameFromUrl, MAX_USERNAME_LENGTH } from './usernameValidation.js';
+import { extractUsernameFromUrl } from './usernameValidation.js';
 
 // Shared by the company form and its API routes: nothing server-only may be imported here
 
@@ -17,4 +17,4 @@ export const splitUsernames = (text) =>
     .split(/[\s,;|]+/)
     .filter(Boolean)
     .map(extractUsernameFromUrl)
-    .filter((username) => username && username.length <= MAX_USERNAME_LENGTH);
+    .filter(Boolean);

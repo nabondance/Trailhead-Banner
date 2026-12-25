@@ -156,11 +156,14 @@ export { prepareMyComponent, renderMyComponent, getMyComponentWarnings };
 
 **Module System:** New files use ES modules (`import`/`export`). A few older utilities are still CommonJS (`imageUtils.js`, `fonts.js`, `fontUtils.js`)
 
-**Canvas objects work as images** - No conversion needed:
+**Canvas objects draw directly at their own size**. To draw one smaller, turn it into an image first: only images are scaled down smoothly, a canvas comes out jagged (`encodePng` is in `src/utils/pngUtils.js`):
 
 ```javascript
 const canvas = createCanvas(width, height);
-ctx.drawImage(canvas, x, y); // ✅ Works directly
+ctx.drawImage(canvas, x, y); // ✅ Same size
+
+const image = await loadImage(await encodePng(canvas));
+ctx.drawImage(image, x, y, width / 4, height / 4); // ✅ Scaled down
 ```
 
 **Use CSS filters for effects**:

@@ -30,7 +30,7 @@ import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
 import TeamInput from './TeamInput';
 import { sameOptions } from './useLivePreview';
 import useOptions from './useOptions';
-import useTeam from './useTeam';
+import useTeam, { usernamesOf } from './useTeam';
 
 const SIZE = BANNER_SIZES.company;
 const COMPANY_COUNTERS = COUNTERS.filter((c) => c.allowedIn?.includes('company'));
@@ -303,7 +303,7 @@ export default function CompanyGenerator({ count }) {
   const upToDate =
     result !== null &&
     draft.trim() === '' &&
-    result.team === team.map((m) => m.username).join() &&
+    result.team === usernamesOf(team).join() &&
     sameOptions(options, result.options);
 
   // Leaving the page stops the fetch loop and the render call
