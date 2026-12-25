@@ -17,8 +17,8 @@ pnpm build   # Production build
 - **Styling**: Tailwind CSS v4 + shadcn/ui (Base UI, JS), theme tokens in `src/styles/app.css`, components added with `pnpm dlx shadcn@latest add <name>` (written to src/components/ui), icons from `lucide-react`; charts with the shadcn chart component (Recharts), loaded only on `/account`
 - **Canvas**: @napi-rs/canvas (for image generation)
 - **Deployment**: Vercel
-- **Caching**: Upstash Redis (15min TTL for GraphQL, reset on hit up to 30min)
-- **Asset Cache**: Vercel Blob (certification logo images cached server-side; also the latest banner and the own background images of each account)
+- **Caching**: Upstash Redis (15min TTL for GraphQL, 30min for company banners, reset on hit up to 30min)
+- **Asset Cache**: Vercel Blob (Trailhead logos and custom URL backgrounds cached server-side; also the latest banner and the own background images of each account)
 - **Analytics DB**: Supabase (tracks banner/rewind generations and errors)
 
 ## Project Purpose
@@ -66,10 +66,10 @@ graph TB
 
 **Key Points:**
 
-- All GraphQL queries cached for 15min to reduce Trailhead API load; each cache hit resets the TTL, but an entry never lives past 30min from its first write
+- GraphQL answers are cached for 15min (30min for company banners) to reduce Trailhead API load; each cache hit resets the TTL, but an entry never lives past 30min from its first write
 - Canvas rendering happens server-side using @napi-rs/canvas
 - API responses (`/api/banner/**`) return the generated banner as base64 for direct browser display
-- Vercel Blob is used internally as an asset cache for certification logo images (`src/utils/blobUtils.js`, `src/utils/cacheUtils.js`); the only generated banners in it are the latest one of each signed-in account (`account-banners/`), next to the background images users keep (`account-backgrounds/`, see `docs/accounts.md`)
+- Vercel Blob is used internally as an asset cache for Trailhead logos and custom URL backgrounds (`src/utils/blobUtils.js`, `src/utils/cacheUtils.js`); the only generated banners in it are the latest one of each signed-in account (`account-banners/`), next to the background images users keep (`account-backgrounds/`, see `docs/accounts.md`)
 
 ### GraphQL Queries
 
@@ -81,10 +81,11 @@ graph TB
 
 1. The API route (`src/pages/api/banner/*.js`) validates the request (`src/banner/api/validators.js`) and fetches the data (`src/banner/api/shared.js`)
 2. A renderer (`src/banner/renderers/standardBanner.js` or `companyBanner.js`) prepares every component in parallel, then renders them in order on one canvas
-3. Components (`src/banner/components/`) draw with helpers from `src/utils/drawUtils.js`; user-supplied image URLs go through `urlSafety.js`, `imageSafety.js` and `imageValidation.js`
+3. Components (`src/banner/components/`) draw with helpers from `src/utils/drawUtils.js`; user-supplied image URLs go through `urlSafety.js` and `imageSafety.js` (`imageValidation.js` is the browser form's check)
 4. The canvas is encoded to a base64 PNG and shown in the browser
 
-The Rewind image is the exception: it is drawn by `src/utils/generateRewind.js`, not by a renderer.
+Trailhead Rewind is not a banner: it is a 3D snow globe drawn in the browser (`src/components/SnowGlobeScene.js`, `src/components/snowglobe/`, pages in `src/components/app/rewind/`) from `POST /api/snowglobe/data`, open in December and January in production and always elsewhere (`src/utils/rewindPeriod.js`).
+The server-drawn poster (`src/utils/generateRewind.js`, `/api/banner/rewind`) is switched off and answers 410.
 
 ### Directory Structure
 
@@ -112,19 +113,15 @@ src/
 
 ### Create or Edit a Page
 
-When creating a new page or editing an existing one, always add or update the `export const metadata` block at the top of the `page.js` file. Every page must have:
+When creating a new page or editing an existing one, always add or update its metadata at the top of the `page.js` file with `pageMetadata()` (`src/utils/seoUtils.js`), which builds the canonical URL, the Open Graph and the Twitter card:
 
-- `title` — unique, descriptive, under 60 characters
-- `description` — unique, 1–2 sentences summarising the page content
-- `alternates.canonical` — absolute URL of the page
-- `openGraph` — title, description, url, siteName (`'Trailhead Banner'`), type (`'website'`), images (always include `{ url: '/og-image.png', width: 1200, height: 630, alt: '...' }`)
-- `twitter` — card (`'summary_large_image'`), title, description, images (`['/og-image.png']`)
+- `title`: unique, descriptive, under 60 characters
+- `description`: unique, 1–2 sentences summarising the page content
+- `path`: the page path (`'/gallery'`, `''` for the home page)
+- `imageAlt`: alt text of the sharing image. Every page uses the default `/og-image.png` (1200×630px)
+- `noindex: true`: private pages (account, personal Rewind links)
 
-**OG images:** most pages use `/og-image.png` (default, 1200×630px). Exceptions:
-
-- `/rewind` uses `/og-image-rewind.png` — distinct seasonal identity
-
-> **Important:** page-level `openGraph` replaces (not merges) the layout default — always repeat the `images` array or the OG image will be lost.
+> **Important:** page-level `openGraph` replaces (not merges) the layout default: a hand-written block that leaves out `images` loses the OG image.
 
 See any existing page (e.g. `src/app/(app)/(shell)/gallery/page.js`) as a reference.
 
@@ -141,7 +138,7 @@ When **removing** a page, remove it from both files as well.
 1. Add to `public/assets/background-library/`
 2. Update `src/data/banners.json` with metadata (`src`, `alt`, `credit`), plus `focusY` when the subject isn't centered
    - `focusY` sets the vertical crop on the company banner (0 = keep top, 0.5 = center (default), 1 = keep bottom)
-3. Verify in the Backgrounds tab of the gallery (`/gallery#backgrounds`), and in the company form's Background Preview
+3. Verify in the Backgrounds tab of the gallery (`/gallery#backgrounds`), and in the Background tab of the company form (`/company`)
 
 ### Update Gallery Examples
 
@@ -149,7 +146,7 @@ The banners on `/gallery` are generated, not hand-made screenshots:
 
 1. Each example in `src/data/examples.json` is a `username` plus the `options` that differ from `defaultOptions` (the website defaults)
 2. Add, change, or remove entries there (removing an entry: also delete its `public/assets/examples/<id>.webp`)
-3. With the dev server running, run `bash scripts/agent/gallery-refresh.sh [id ...]` (no ids = all) to regenerate the WebP images
+3. With this worktree's dev server running (`bash scripts/agent/dev-start.sh`), run `bash scripts/agent/gallery-refresh.sh [id ...]` (no ids = all) to regenerate the WebP images
 4. Review the new images in the PR diff
 
 ### Modify Banner Layout
@@ -170,9 +167,9 @@ The banners on `/gallery` are generated, not hand-made screenshots:
 - **Trailhead GraphQL API**: Source of user data (cached)
 - **@napi-rs/canvas**: Server-side canvas rendering
 - **Upstash Redis**: Query result caching, and per-IP rate limits on the API routes (`src/utils/rateLimit.js`, fails open if Redis is down)
-- **Vercel Blob**: Server-side asset cache for certification logo images the latest banner of each account (`account-banners/`) and the background images users keep (`account-backgrounds/`)
-- **GitHub API**: releases page, and the star check of accounts (`src/utils/account/githubStar.js`). `GITHUB_TOKEN` is server-only and optional: without it, the star check reads the user's public stars instead of the repository's stargazers
-- **Supabase**: Analytics database — tracks every banner/rewind generation (`banners`, `rewinds` tables) and errors (`errors` table); implemented in `src/utils/supabaseUtils.js`.
+- **Vercel Blob**: Server-side asset cache (Trailhead logos and custom URL backgrounds), the latest banner of each account (`account-banners/`) and the background images users keep (`account-backgrounds/`)
+- **GitHub API**: releases page, footer star count, and the star check of accounts (`src/utils/account/githubStar.js`). `GITHUB_TOKEN` is server-only and optional: without it, the star check reads the user's public stars instead of the repository's stargazers
+- **Supabase**: Analytics database that tracks every banner/rewind generation (`banners`, `company_banners`, `rewinds` tables) and errors (`errors` table); implemented in `src/utils/supabaseUtils.js`.
   The server writes with `SUPABASE_SERVICE_ROLE_KEY` (server-only, never `NEXT_PUBLIC_`);
   the browser uses `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the `announcement` table and the `generation_count` database function behind the generation counters (a 3-argument overload, `generation_count(p_table, p_env, p_year)`, counts one Rewind year).
   The anon key cannot read or write the analytics tables.
@@ -203,7 +200,7 @@ Reusable skills and their direct commands:
 - **`context-budget`** — `bash scripts/agent/context-budget.sh`; token cost of the agent setup
 - **`harness-audit`** — `bash scripts/agent/harness-audit.sh`; check that skills, agents and the paths they mention all exist (also runs in CI)
 - **`ci-fix [pr]`** — watch a PR's checks, fix failures the PR caused, re-run flaky ones once, stop after 3 rounds
-- **`full-review [pr]`** — `cold-review` in the background, a review with full project context, and `security-reviewer` when API or URL code changes, merged into one report
+- **`full-review [pr]`** — `cold-review` in the background, a review with full project context, and `security-reviewer` when API, auth, account or image download code changes, merged into one report
 
 ### Design work (EGM plugin)
 
@@ -244,8 +241,8 @@ THB 2.0 (accounts + redesign) is built on the long-lived `thb2.0` branch and rel
 Instead of asking for details, read these directly:
 
 - Username validation rules → `src/utils/usernameValidation.js`
-- Image validation logic → `src/utils/imageValidation.js`
-- API endpoint patterns → `src/pages/api/*.js`
+- Image validation logic → `src/utils/imageSafety.js` (server), `src/utils/imageValidation.js` (browser form)
+- API endpoint patterns → `src/pages/api/banner/*.js`, `src/pages/api/account/*.js`, `src/pages/api/snowglobe/*.js`
 - Component structure → `src/components/app/generator/BannerGenerator.js`
 - Background configs → `src/data/banners.json`
 - Where LinkedIn draws the photo over a banner → `src/components/app/generator/linkedInPlacements.js` (update it when LinkedIn changes its layout)
@@ -269,7 +266,8 @@ Banner code lives in `src/banner/`:
 - `renderers/` holds banner implementations (standardBanner.js, companyBanner.js)
 - `procedural/` holds the procedural background styles (one file per style, the list shown in the forms in `styles.js`); the `procedural-style` skill explains how to add or change one
 
-Every component exports 4 functions: `prepare*` (async — load assets, compute layout), `render*` (draw to canvas), `get*Warnings`, `get*Timings`. Renderers follow 3 phases: **prepare** (components in parallel via `Promise.all`) → **render** (sequential, for correct layering) → **collect** warnings and encode to base64.
+Every component exports `prepare*` (async: load assets, compute layout, return the prepared data with its `warnings` and `timings`), `render*` (draw to canvas) and `get*Warnings`; some add a getter the renderer needs (`get*Dimensions`, `get*Counts`, `get*Width`).
+Renderers read `prepared.timings` directly and follow 3 phases: **prepare** (components in parallel via `Promise.all`) → **render** (sequential, for correct layering) → **collect** warnings and encode to base64.
 
 > **Before writing banner code, read `docs/banner-components.md`** — full templates for new banner types and components, canvas best practices, and layout patterns.
 
@@ -280,7 +278,7 @@ Every component exports 4 functions: `prepare*` (async — load assets, compute 
 3. **Validate URLs**: Block private IPs, check protocols (SSRF protection)
 4. **Check edge cases**: Division by zero when only 1 item exists
 5. **Visual semantics**: expired certifications → grayscale; retired → 50% opacity
-6. **Canvas**: ES6 modules throughout; canvas objects draw directly via `drawImage`; use CSS filters (`ctx.filter`), not `putImageData`
+6. **Canvas**: new files use ES modules; canvas objects draw directly via `drawImage`; use CSS filters (`ctx.filter`) for grayscale, `getImageData`/`putImageData` only for per-pixel work
 
 <!-- markdownlint-disable MD025 -->
 

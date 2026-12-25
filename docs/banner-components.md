@@ -6,23 +6,35 @@ Full reference for the banner rendering system: component contract, templates fo
 
 ```text
 src/banner/
-├── components/        # Reusable components (background, logos, certifications)
+├── api/               # Request validation, query selection and data fetching for the API routes
+├── bannerSizes.js     # Canvas size, background fit and fade zones per banner type
+├── components/        # Reusable components
+│   ├── index.js       # The shared components as namespaces (the company ones are imported directly)
 │   ├── background.js
 │   ├── rankLogo.js
 │   ├── counters.js
 │   ├── certifications.js
 │   ├── superbadges.js
+│   ├── stamps.js
 │   ├── agentblazer.js
 │   ├── sfdxHardisBadge.js
 │   ├── mvpRibbon.js
-│   └── watermark.js
-└── renderers/         # Banner implementations (standard, rewind, future types)
-    └── standardBanner.js
+│   ├── watermark.js
+│   ├── companyLogo.js
+│   ├── companyAgentblazer.js
+│   ├── companySfdxHardisBadge.js
+│   └── countedIcons.js  # Icon row with a ×N count, shared by the two company components above
+├── procedural/        # Procedural background styles (see the `procedural-style` skill)
+└── renderers/         # Banner implementations (standard, company)
+    ├── standardBanner.js
+    └── companyBanner.js
 ```
+
+Trailhead Rewind is not a banner: it is a 3D snow globe drawn in the browser (`src/components/snowglobe/`).
 
 ## Component Contract
 
-All components follow this 4-function pattern:
+All components follow this 3-function pattern:
 
 ```javascript
 // 1. PREPARE - Load assets, calculate layout (async, runs in parallel)
@@ -34,7 +46,7 @@ async function prepare*(data, options = {}, layout) {
 // 2. RENDER - Draw to canvas (sequential for correct layering)
 async function render*(ctx, prepared, x, y) {
   ctx.drawImage(...);  // Draw using prepared data
-  return { render_ms: timeElapsed };
+  return { render_ms: timeElapsed };  // Optional: only the components whose drawing is worth timing
 }
 
 // 3. WARNINGS - Get any issues encountered
@@ -42,13 +54,10 @@ function get*Warnings(prepared) {
   return prepared?.warnings || [];
 }
 
-// 4. TIMINGS - Get performance metrics
-function get*Timings(prepared) {
-  return prepared?.timings || {};
-}
-
-export { prepare*, render*, get*Warnings, get*Timings };
+export { prepare*, render*, get*Warnings };
 ```
+
+There is no timings getter: the renderer reads `prepared.timings` directly (`backgroundPrep.timings?.load_ms`). A component adds a getter only for what the renderer needs to lay out the others, such as `getAgentblazerDimensions`, `getStampsCounts` or `getSuperbadgesNaturalWidth`.
 
 ## Creating a New Banner Type
 
@@ -114,9 +123,11 @@ Create `src/banner/components/myComponent.js`:
 
 ```javascript
 import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { Timer } from '../../utils/timerUtils.js';
 
 async function prepareMyComponent(data, options = {}, layout) {
-  const startTime = Date.now();
+  const timer = new Timer();
+  timer.start('load');
   const warnings = [];
 
   // Load assets, process data, calculate layout
@@ -125,33 +136,25 @@ async function prepareMyComponent(data, options = {}, layout) {
   return {
     // Your data for rendering
     warnings,
-    timings: { load_ms: Date.now() - startTime },
+    timings: timer.end('load').get(), // { load_ms }
   };
 }
 
 async function renderMyComponent(ctx, prepared, x, y) {
-  const startTime = Date.now();
-
   // Use ctx.drawImage(), ctx.fillRect(), etc. to draw
   // ...
-
-  return { render_ms: Date.now() - startTime };
 }
 
 function getMyComponentWarnings(prepared) {
   return prepared?.warnings || [];
 }
 
-function getMyComponentTimings(prepared) {
-  return prepared?.timings || {};
-}
-
-export { prepareMyComponent, renderMyComponent, getMyComponentWarnings, getMyComponentTimings };
+export { prepareMyComponent, renderMyComponent, getMyComponentWarnings };
 ```
 
 ## Canvas & Drawing Best Practices
 
-**Module System:** Use ES6 modules (`import`/`export`) throughout
+**Module System:** New files use ES modules (`import`/`export`). A few older utilities are still CommonJS (`imageUtils.js`, `fonts.js`, `fontUtils.js`)
 
 **Canvas objects work as images** - No conversion needed:
 
@@ -163,14 +166,14 @@ ctx.drawImage(canvas, x, y); // ✅ Works directly
 **Use CSS filters for effects**:
 
 ```javascript
-// ✅ Correct - CSS filter
 const grayCtx = canvas.getContext('2d');
 grayCtx.filter = 'grayscale(100%)';
 grayCtx.drawImage(sourceImage, 0, 0);
-
-// ❌ Avoid - putImageData doesn't persist properly
-ctx.putImageData(modifiedImageData, x, y);
 ```
+
+`getImageData`/`putImageData` is fine for per-pixel work that no filter can do (see `whiteKeyStampImage` in `src/utils/stampUtils.js`).
+
+SVGs (counters, +N badges) are turned into images with `loadSvgImage` from `src/utils/drawUtils.js`.
 
 **Visual effects semantics**:
 
@@ -182,8 +185,9 @@ metadata from the API layer. Badge records are fetched from the official Cloudit
 training endpoint, matched to the requested Trailblazer username, and rendered only
 when every published check has passed. The endpoint's banner-specific image is
 preloaded within a 2.5-second total budget so this optional integration cannot delay
-the main banner indefinitely. Treat these as training achievements, not Salesforce
-certifications.
+the main banner indefinitely. After 3 failures in a row the badge site is skipped for
+60 seconds per server instance (badges already in the cache are still shown). Treat
+these as training achievements, not Salesforce certifications.
 
 ## Layout Patterns
 
@@ -216,4 +220,4 @@ const layout = {
 2. **Null-safe access**: `prepared?.width ?? 0` when reading dimensions
 3. **Validate URLs**: Block private IPs, check protocols (SSRF protection)
 4. **Check edge cases**: Division by zero when only 1 item exists
-5. **Module system**: Use ES6 (`import`/`export`) throughout
+5. **Module system**: New files use ES modules (`import`/`export`)
