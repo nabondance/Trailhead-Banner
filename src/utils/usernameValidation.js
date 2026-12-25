@@ -1,3 +1,7 @@
+export const MAX_USERNAME_LENGTH = 80;
+
+export const TRAILHEAD_NOT_ANSWERING = "Trailhead isn't answering right now. Please try again in a few minutes.";
+
 export const extractUsernameFromUrl = (input) => {
   const trimmedInput = input.trim();
   const urlMatch = trimmedInput.match(/https?:\/\/[^\s<>"']+/i);

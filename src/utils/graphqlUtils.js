@@ -6,17 +6,18 @@ import RedisCacheUtils from './redisCacheUtils.js';
 // is skipped for a minute, so a dead or hanging API doesn't slow down every
 // banner. One slow user (community stats take ~6s for very active members)
 // must not trip it, hence the threshold. State is per warm serverless instance.
+// The sfdx-hardis badge lookup uses the same breaker (sfdxHardisBadgeUtils).
 const REQUIRED_QUERY_TIMEOUT_MS = 15000;
 const OPTIONAL_QUERY_TIMEOUT_MS = 10000;
 const OPTIONAL_OUTAGE_THRESHOLD = 3;
 const OPTIONAL_OUTAGE_SKIP_MS = 60000;
 const optionalEndpointState = new Map(); // url -> { failures, skipUntil }
 
-function isOptionalEndpointSkipped(url) {
+export function isOptionalEndpointSkipped(url) {
   return (optionalEndpointState.get(url)?.skipUntil || 0) > Date.now();
 }
 
-function recordOptionalEndpointResult(url, ok) {
+export function recordOptionalEndpointResult(url, ok) {
   if (ok) {
     optionalEndpointState.delete(url);
     return;
@@ -43,32 +44,28 @@ export function isUnusableErrorBody(body) {
   return !body.data || Object.values(body.data).every((value) => value == null);
 }
 
-class GraphQLUtils {
-  static async performQueries(queries) {
-    return await Promise.all(
-      queries.map((query) =>
-        axios.post(
-          query.url,
-          { query: query.query, variables: query.variables },
-          {
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            timeout: 15000, // 15 second timeout (reasonable for GraphQL)
-          }
-        )
-      )
-    );
-  }
+/**
+ * Caches a Trailhead answer in the shape performQueriesWithCache reads back.
+ * @param {Object} body - The GraphQL response body
+ */
+export function cacheGraphqlResponse(username, query, variables, body, ttlSeconds) {
+  return RedisCacheUtils.setSlidingCachedQuery(
+    RedisCacheUtils.generateCacheKey(username, query, variables),
+    { data: body },
+    ttlSeconds
+  );
+}
 
+class GraphQLUtils {
   /**
    * Perform GraphQL queries with Redis caching
    * Returns cached results when available, falls back to GraphQL API otherwise
    *
    * @param {Array} queries - Array of query objects with { name, query, variables, url, optional }.
-   *   An `optional` query that fails (network/HTTP error including 429, non-JSON body, or a GraphQL
-   *   error body without data) resolves to null instead of rejecting the whole batch, and its name
-   *   is listed in `failedQueries`
+   *   A query fails on a network/HTTP error (429 included), a non-JSON body, or a GraphQL error body
+   *   without data (the last two are thrown with `response.status` 503, or 429 for a rate limit).
+   *   A failed `optional` query resolves to null instead of rejecting the whole batch, and its name
+   *   is listed in `failedQueries`; a failed required query rejects
    * @param {string} username - Username for cache key generation
    * @param {Object} [options]
    * @param {number} [options.ttlSeconds] - Cache TTL override (defaults to RedisCacheUtils.CACHE_TTL_SECONDS),
@@ -77,7 +74,6 @@ class GraphQLUtils {
    */
   static async performQueriesWithCache(queries, username, { ttlSeconds } = {}) {
     const timingBreakdown = [];
-    const cacheErrors = [];
     const failedQueries = [];
     let cacheHits = 0;
     let cacheMisses = 0;
@@ -98,16 +94,12 @@ class GraphQLUtils {
       if (redisAvailable) {
         const cacheKey = RedisCacheUtils.generateCacheKey(username, query.query, query.variables);
 
-        try {
-          const cached = await RedisCacheUtils.getSlidingCachedQuery(cacheKey);
-          if (cached) {
-            result = cached;
-            cacheHit = true;
-            source = 'cache';
-            cacheHits++;
-          }
-        } catch (error) {
-          cacheErrors.push(RedisCacheUtils.handleRedisError(error, 'read', queryName));
+        const cached = await RedisCacheUtils.getSlidingCachedQuery(cacheKey);
+        if (cached) {
+          result = cached;
+          cacheHit = true;
+          source = 'cache';
+          cacheHits++;
         }
       }
 
@@ -131,18 +123,24 @@ class GraphQLUtils {
             }
           );
 
-          if (query.optional) {
-            // A non-GraphQL body (e.g. an HTML page after a redirect) means the API is gone
-            if (typeof graphqlResponse.data !== 'object' || graphqlResponse.data === null) {
-              throw new Error(`Unexpected non-JSON response from ${query.url}`);
-            }
-            // A 200 with only errors (rate limit, service unavailable...): no data, but
-            // possibly user-specific, so don't skip the endpoint for everyone
-            if (isUnusableErrorBody(graphqlResponse.data)) {
-              const bodyError = new Error(graphqlResponse.data.errors[0]?.message || 'GraphQL error');
-              bodyError.isGraphQLErrorBody = true;
-              throw bodyError;
-            }
+          // The errors below carry an HTTP-like `response`, so callers handle them as a 429 or a 503.
+          // A non-GraphQL body (e.g. an HTML page after a redirect) means the API is gone
+          if (typeof graphqlResponse.data !== 'object' || graphqlResponse.data === null) {
+            const bodyError = new Error(`Unexpected non-JSON response from ${query.url}`);
+            bodyError.response = { status: 503 };
+            throw bodyError;
+          }
+          // A 200 with only errors (rate limit, service unavailable...): no data, but
+          // possibly user-specific, so don't skip the endpoint for everyone
+          if (isUnusableErrorBody(graphqlResponse.data)) {
+            const { errors } = graphqlResponse.data;
+            const bodyError = new Error(errors[0]?.message || 'GraphQL error');
+            bodyError.isGraphQLErrorBody = true;
+            bodyError.response = {
+              status: errors.some((e) => e?.extensions?.code === 'TOO_MANY_REQUESTS') ? 429 : 503,
+              data: graphqlResponse.data,
+            };
+            throw bodyError;
           }
 
           result = graphqlResponse;
@@ -150,23 +148,15 @@ class GraphQLUtils {
           if (query.optional) recordOptionalEndpointResult(query.url, true);
 
           // Store in cache asynchronously (non-blocking)
-          // Only cache the serializable parts (avoid circular references)
           // Skip responses with GraphQL errors (e.g. rate limits) so a transient
           // failure isn't served from cache for the whole TTL. Skip private
           // profiles too: users make their profile public and regenerate right
           // away, and a cached PrivateProfile would keep them "private" until expiry
           const isPrivateProfile = graphqlResponse.data?.data?.profile?.__typename === 'PrivateProfile';
           if (redisAvailable && !graphqlResponse.data?.errors?.length && !isPrivateProfile) {
-            const cacheKey = RedisCacheUtils.generateCacheKey(username, query.query, query.variables);
-            const serializableResponse = {
-              data: graphqlResponse.data,
-              status: graphqlResponse.status,
-              statusText: graphqlResponse.statusText,
-              headers: graphqlResponse.headers,
-            };
-            RedisCacheUtils.setSlidingCachedQuery(cacheKey, serializableResponse, ttlSeconds).catch((error) => {
-              cacheErrors.push(RedisCacheUtils.handleRedisError(error, 'write', queryName));
-            });
+            cacheGraphqlResponse(username, query.query, query.variables, graphqlResponse.data, ttlSeconds).catch(
+              () => {}
+            );
           }
         } catch (error) {
           // Required query errors are handled by the caller
@@ -221,7 +211,6 @@ class GraphQLUtils {
       avg_cache_miss_time_ms: Math.round(avgCacheMissTime),
       redis_available: redisAvailable,
       failed_queries: failedQueries.length,
-      errors: cacheErrors,
     };
 
     // Log cache performance

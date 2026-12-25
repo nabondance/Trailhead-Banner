@@ -1,6 +1,5 @@
 import packageJson from '../../package.json';
 import { createClient } from '@supabase/supabase-js';
-import { getHighestAgentblazerRankPerYear } from './dataUtils';
 import { SERVER_ENV } from './envUtils';
 
 // Server-only client: the service role key bypasses RLS, so the analytics tables can stay closed to the public anon key.
@@ -26,7 +25,25 @@ if (!supabase && process.env.VERCEL_ENV) {
  * @returns {boolean} True when the value is a Data URL string.
  */
 function isDataUrl(value) {
-  return typeof value === 'string' && value.startsWith('data:');
+  return typeof value === 'string' && /^data:/i.test(value);
+}
+
+const MAX_LOGGED_STRING_LENGTH = 2048; // a custom background URL can be this long (MAX_URL_LENGTH in bannerSetup.js)
+const MAX_LOGGED_OPTIONS_LENGTH = 20000; // real option sets are a few KB
+
+/**
+ * Bounds the request options saved with an analytics row, since a caller can send anything: top-level strings over
+ * MAX_LOGGED_STRING_LENGTH are dropped, and options still over MAX_LOGGED_OPTIONS_LENGTH as JSON become
+ * `{ oversized: true }`.
+ * @param {unknown} options
+ * @returns {Record<string, any>} `{}` when `options` is not an object
+ */
+export function capOptionsForLogging(options) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) return {};
+  const capped = Object.fromEntries(
+    Object.entries(options).filter(([, value]) => typeof value !== 'string' || value.length <= MAX_LOGGED_STRING_LENGTH)
+  );
+  return JSON.stringify(capped).length > MAX_LOGGED_OPTIONS_LENGTH ? { oversized: true } : capped;
 }
 
 class SupabaseUtils {
@@ -132,7 +149,8 @@ class SupabaseUtils {
    * one can be hundreds of KB; storing them previously bloated the
    * `banners.thb_options` column to hundreds of MB. This strips any such Data
    * URL and replaces it with a lightweight `hasCustomBackgroundImage: true`
-   * flag. Normal HTTP(S) URLs are left untouched.
+   * flag. Normal HTTP(S) URLs are left untouched. The copy is then bounded in
+   * size (see capOptionsForLogging).
    *
    * The original object is never mutated — only the analytics record is
    * sanitized, so banner rendering keeps using the in-memory options as-is.
@@ -160,7 +178,7 @@ class SupabaseUtils {
       sanitized.hasCustomBackgroundImage = true;
     }
 
-    return sanitized;
+    return capOptionsForLogging(sanitized);
   }
 
   static cleanData(data) {
@@ -194,7 +212,6 @@ class SupabaseUtils {
         badges: data.rankData?.earnedBadgesCount,
         trails: data.rankData?.completedTrailCount,
       },
-      agentblazerData: getHighestAgentblazerRankPerYear(data.agentblazerData?.learnerStatusLevels),
       certificationsData: {
         certifications:
           data.certificationsData?.certifications?.map((cert) => ({

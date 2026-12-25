@@ -13,7 +13,7 @@ function setupFromLink({ bg, procedural, preset }, base) {
     return { ...base, backgroundKind: 'procedural', proceduralStyle: procedural };
   }
   const example = examples.examples.find(({ id }) => id === preset);
-  return example ? readSetup(example.options) : null;
+  return example ? readSetup({ ...examples.defaultOptions, ...example.options }) : null;
 }
 
 /**
@@ -23,8 +23,10 @@ function setupFromLink({ bg, procedural, preset }, base) {
  */
 export async function getGeneratorStart(searchParams) {
   const user = await getCurrentUser();
-  const profile = user && (await getProfile(user.id));
-  const kept = profile && (await getKeptBackgrounds(user.id));
+  const [profile, keptRead] = user
+    ? await Promise.all([getProfile(user.id), getKeptBackgrounds(user.id)])
+    : [null, null];
+  const kept = profile && keptRead;
   const base = withKeptBackground(profile?.setup ?? DEFAULT_SETUP, kept?.images);
   const asked = setupFromLink(searchParams, base);
   return {

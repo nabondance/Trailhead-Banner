@@ -46,11 +46,11 @@ export function drawSky(ctx, art) {
     const y = bandY(x) + gauss(rng) * 55;
     const r = 40 + rng() * 110;
     const pickHue = rng();
-    const color = pickHue < 0.6 ? pal.c(0, 70, 50) : pickHue < 0.85 ? pal.c(42, 65, 50) : pal.c(-150, 40, 45);
+    const [offset, s, l] = pickHue < 0.6 ? [0, 70, 50] : pickHue < 0.85 ? [42, 65, 50] : [-150, 40, 45];
     const a = (0.03 + rng() * 0.05) * (0.4 + 0.6 * calm(x, y));
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color.replace(/,1\.000\)$/, `,${a.toFixed(3)})`));
-    g.addColorStop(1, color.replace(/,1\.000\)$/, ',0)'));
+    g.addColorStop(0, pal.c(offset, s, l, a));
+    g.addColorStop(1, pal.c(offset, s, l, 0));
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }

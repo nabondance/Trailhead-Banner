@@ -29,7 +29,7 @@
     "badgeMessageColor": "#1F80C0",
     "counterOrder": ["badge", "superbadge", "certification"],
     "displayStamps": false,
-    "stampCategories": [],
+    "stampCategories": ["fde", "ir", "event"],
     "maxStampsToDisplay": ""
   },
   "examples": [

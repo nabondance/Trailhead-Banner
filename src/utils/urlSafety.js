@@ -81,8 +81,14 @@ function isBlockedIpv6(ip) {
   if (h[0] === 0x64 && h[1] === 0xff9b && h.slice(2, 6).every((x) => x === 0)) return isBlockedIpv4(embeddedV4());
   if ((h[0] & 0xfe00) === 0xfc00) return true; // fc00::/7 unique local
   if ((h[0] & 0xffc0) === 0xfe80) return true; // fe80::/10 link-local
+  if ((h[0] & 0xffc0) === 0xfec0) return true; // fec0::/10 site-local
   if ((h[0] & 0xff00) === 0xff00) return true; // ff00::/8 multicast
   if (h[0] === 0x2001 && h[1] === 0x0db8) return true; // 2001:db8::/32 documentation
+  // Ranges that carry an IPv4 address a gateway could turn back into an internal one
+  if (h[0] === 0x2002) return true; // 2002::/16 6to4
+  if (h[0] === 0x2001 && h[1] === 0) return true; // 2001::/32 Teredo
+  if (h[0] === 0x64 && h[1] === 0xff9b && h[2] === 1) return true; // 64:ff9b:1::/48 local NAT64
+  if (h.slice(0, 4).every((x) => x === 0) && h[4] === 0xffff && h[5] === 0) return true; // ::ffff:0:0/96 IPv4-translated
   return false;
 }
 
@@ -147,33 +153,42 @@ function safeLookup(hostname, options, callback) {
  * Fetch a public URL with SSRF protection, a byte limit and manual redirects.
  * @param {string} url
  * @param {Object} [options]
- * @param {number} [options.timeoutMs=10000]
+ * @param {number} [options.timeoutMs=10000] - Budget for the whole call, redirects included
  * @param {number} [options.maxBytes=5MB]
  * @param {AbortSignal} [options.signal]
  * @param {Object} [options.headers]
  * @returns {Promise<Buffer>}
  */
 export async function safeFetchBuffer(url, { timeoutMs = 10000, maxBytes = 5 * 1024 * 1024, signal, headers } = {}) {
+  // axios' own timeout only covers the connection and an idle socket: a host
+  // sending one byte at a time would never trip it
+  const deadline = AbortSignal.timeout(timeoutMs);
+  const combined = signal ? AbortSignal.any([signal, deadline]) : deadline;
   let currentUrl = url;
-  for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    assertPublicUrl(currentUrl);
-    const response = await axios.get(currentUrl, {
-      responseType: 'arraybuffer',
-      timeout: timeoutMs,
-      signal,
-      headers,
-      lookup: safeLookup,
-      maxRedirects: 0,
-      maxContentLength: maxBytes,
-      validateStatus: (status) => status >= 200 && status < 400,
-    });
-    if (response.status >= 300) {
-      const location = response.headers.location;
-      if (!location) throw new Error(`Redirect without location from ${currentUrl}`);
-      currentUrl = new URL(location, currentUrl).toString();
-      continue;
+  try {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      assertPublicUrl(currentUrl);
+      const response = await axios.get(currentUrl, {
+        responseType: 'arraybuffer',
+        timeout: timeoutMs,
+        signal: combined,
+        headers,
+        lookup: safeLookup,
+        maxRedirects: 0,
+        maxContentLength: maxBytes,
+        validateStatus: (status) => status >= 200 && status < 400,
+      });
+      if (response.status >= 300) {
+        const location = response.headers.location;
+        if (!location) throw new Error(`Redirect without location from ${currentUrl}`);
+        currentUrl = new URL(location, currentUrl).toString();
+        continue;
+      }
+      return Buffer.from(response.data);
     }
-    return Buffer.from(response.data);
+  } catch (error) {
+    if (axios.isCancel(error) && !signal?.aborted) throw new Error(`Timed out fetching ${url}`);
+    throw error;
   }
   throw new Error(`Too many redirects for ${url}`);
 }

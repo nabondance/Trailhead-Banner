@@ -1,4 +1,5 @@
-import { fetchCompanyData, parseUsernameInput, FETCH_CHUNK_SIZE } from '../../../utils/companyFetchUtils';
+import { fetchCompanyData, parseUsernameInput } from '../../../utils/companyFetchUtils';
+import { FETCH_CHUNK_SIZE } from '../../../utils/companyLimits';
 import { saveCompanyChunk } from '../../../utils/companyChunkStore';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 
@@ -6,6 +7,8 @@ import { enforceRateLimit } from '../../../utils/rateLimit';
 // still take up to the 15s GraphQL timeout, so the function's maxDuration
 // (30s, see vercel.json) leaves room for it and the chunk save
 const FETCH_TIME_BUDGET_MS = 10000;
+// These failures say nothing about the username: the client asks again
+const RETRYABLE = new Set(['rate_limited', 'timeout', 'error']);
 
 /**
  * Fetch Trailhead data for a small chunk of usernames.
@@ -15,8 +18,9 @@ const FETCH_TIME_BUDGET_MS = 10000;
  * only the tokens to /api/banner/company — so the render endpoint never trusts
  * user data (image URLs, counts) coming from the browser.
  *
- * Users that could not be fetched within the time budget or were still
- * rate-limited are returned in `deferred` for the client to retry.
+ * Users that could not be fetched within the time budget, were still
+ * rate-limited, or hit a timeout or an error are returned in `deferred` for
+ * the client to retry.
  */
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -48,8 +52,9 @@ export default async function handler(req, res) {
       deadline: startTime + FETCH_TIME_BUDGET_MS,
     });
 
-    // Still rate-limited after the server-side retries: let the client retry later
-    const retryable = [...deferred, ...failed.filter((f) => f.status === 'rate_limited').map((f) => f.username)];
+    const retryable = [...deferred, ...failed.filter((f) => RETRYABLE.has(f.status)).map((f) => f.username)];
+    // Timeouts and errors are also kept in the chunk, so the banner reports their
+    // real status if every retry fails (a later success wins, see mergeChunks)
     const finalFailed = failed.filter((f) => f.status !== 'rate_limited');
 
     // A chunk where every user was deferred has nothing to keep: no token

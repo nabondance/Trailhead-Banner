@@ -3,39 +3,20 @@ import { GitHubMark } from '@/components/app/BrandMarks';
 import ContentPage, { PageHeader } from '@/components/app/ContentPage';
 import ReleaseTimeline from '@/components/app/ReleaseTimeline';
 import { Button } from '@/components/ui/button';
+import { REPO, REPO_URL } from '@/utils/account/repo';
 import { filterReleases } from '@/utils/releasesUtils';
-import { breadcrumbJsonLd } from '@/utils/seoUtils';
+import { breadcrumbJsonLd, pageMetadata } from '@/utils/seoUtils';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Releases – Trailhead Banner',
   description: 'See what is new in Trailhead Banner: changelog, feature updates, and release history.',
-  alternates: { canonical: 'https://thb.nabondance.me/releases' },
-  openGraph: {
-    title: 'Releases – Trailhead Banner',
-    description: 'See what is new in Trailhead Banner: changelog, feature updates, and release history.',
-    url: 'https://thb.nabondance.me/releases',
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Releases – Trailhead Banner',
-    description: 'See what is new in Trailhead Banner: changelog, feature updates, and release history.',
-    images: ['/og-image.png'],
-  },
-};
+  path: '/releases',
+  imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
+});
 
 async function getReleases() {
   try {
-    const res = await fetch('https://api.github.com/repos/nabondance/trailhead-banner/releases', {
+    const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
       headers: {
         ...(process.env.GITHUB_TOKEN && { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }),
         Accept: 'application/vnd.github.v3+json',
@@ -74,13 +55,7 @@ export default async function ReleasesPage() {
           variant='outline'
           className='mt-6 max-sm:mt-4 max-sm:h-11'
           nativeButton={false}
-          render={
-            <a
-              href='https://github.com/nabondance/trailhead-banner/releases'
-              target='_blank'
-              rel='noopener noreferrer'
-            />
-          }
+          render={<a href={`${REPO_URL}/releases`} target='_blank' rel='noopener noreferrer' />}
         >
           <GitHubMark className='size-4' /> All releases on GitHub
         </Button>

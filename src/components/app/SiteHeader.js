@@ -27,7 +27,7 @@ export default async function SiteHeader() {
             alt=''
             width={44}
             height={44}
-            priority
+            preload
             className='size-9 drop-shadow-[0_0_8px_var(--logo)] md:size-11'
           />
           <span className='text-lg whitespace-nowrap md:text-xl'>Trailhead Banner</span>

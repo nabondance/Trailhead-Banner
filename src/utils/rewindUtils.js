@@ -1,15 +1,22 @@
 // Utility functions for processing rewind data
 import { getHighestAgentblazerRankPerYear } from './dataUtils';
+import { padTrailheadDate } from './trailheadDate';
+
+// Trailhead dates have no leading zeros ("2026-1-5"), which JavaScript reads in the host's time zone. Padded, they are
+// ISO dates, read as UTC like the year bounds below: the same year and month on any host
+export function parseTrailheadDate(value) {
+  return new Date(padTrailheadDate(value));
+}
 
 // Filter data to only include items from the specified year
 export function filterDataByYear(data, year) {
   const yearStart = new Date(`${year}-01-01`);
   const yearEnd = new Date(`${year + 1}-01-01`);
 
-  // Filter stamps by earnedAt
+  // Filter stamps by eventDate
   const yearlyStamps =
     data.stampsData.edges?.filter((edge) => {
-      const earnedDate = new Date(edge.node.eventDate);
+      const earnedDate = parseTrailheadDate(edge.node.eventDate);
       return earnedDate >= yearStart && earnedDate < yearEnd;
     }) || [];
 
@@ -17,7 +24,7 @@ export function filterDataByYear(data, year) {
   const yearlyCertifications =
     data.certificationsData.certifications?.filter((cert) => {
       if (!cert.dateCompleted) return false;
-      const completedDate = new Date(cert.dateCompleted);
+      const completedDate = parseTrailheadDate(cert.dateCompleted);
       return completedDate >= yearStart && completedDate < yearEnd;
     }) || [];
 
@@ -75,17 +82,11 @@ export function getMonthlyBreakdown(items, dateField) {
   const monthly = Array(12).fill(0);
 
   items.forEach((item) => {
-    let date;
-    if (dateField === 'eventDate' && item.node) {
-      date = new Date(item.node[dateField]);
-    } else if (dateField === 'earnedAt' && item.node) {
-      date = new Date(item.node[dateField]);
-    } else {
-      date = new Date(item[dateField]);
-    }
+    const source = item.node ?? item;
+    const date = parseTrailheadDate(source[dateField]);
 
     if (!isNaN(date.getTime())) {
-      monthly[date.getMonth()]++;
+      monthly[date.getUTCMonth()]++;
     }
   });
 
@@ -148,9 +149,9 @@ export function getMostActiveMonth(certifications) {
   ];
 
   certifications.forEach((cert) => {
-    const date = new Date(cert.dateCompleted);
+    const date = parseTrailheadDate(cert.dateCompleted);
     if (!isNaN(date.getTime())) {
-      monthly[date.getMonth()]++;
+      monthly[date.getUTCMonth()]++;
     }
   });
 
@@ -158,7 +159,7 @@ export function getMostActiveMonth(certifications) {
   const mostActiveMonthIndex = monthly.indexOf(maxActivity);
 
   return {
-    month: monthNames[mostActiveMonthIndex],
+    month: maxActivity > 0 ? monthNames[mostActiveMonthIndex] : null,
     count: maxActivity,
   };
 }
@@ -169,8 +170,8 @@ export function getTimelineData(yearlyData) {
 
   // Add certifications to monthly data
   yearlyData.certifications.forEach((cert) => {
-    const date = new Date(cert.dateCompleted);
-    const monthIndex = date.getMonth();
+    const date = parseTrailheadDate(cert.dateCompleted);
+    const monthIndex = date.getUTCMonth();
 
     if (!activitiesByMonth[monthIndex]) {
       activitiesByMonth[monthIndex] = { certifications: [], stamps: [] };
@@ -180,8 +181,8 @@ export function getTimelineData(yearlyData) {
 
   // Add stamps to monthly data
   yearlyData.stamps.forEach((stamp) => {
-    const date = new Date(stamp.node.eventDate);
-    const monthIndex = date.getMonth();
+    const date = parseTrailheadDate(stamp.node.eventDate);
+    const monthIndex = date.getUTCMonth();
 
     if (!activitiesByMonth[monthIndex]) {
       activitiesByMonth[monthIndex] = { certifications: [], stamps: [] };
@@ -199,7 +200,7 @@ export function getTimelineData(yearlyData) {
       monthActivities.push({
         type: 'certification',
         data: cert,
-        date: new Date(cert.dateCompleted),
+        date: parseTrailheadDate(cert.dateCompleted),
         logoUrl: cert.logoUrl,
         folder: 'certifications',
       });
@@ -210,7 +211,7 @@ export function getTimelineData(yearlyData) {
       monthActivities.push({
         type: 'stamp',
         data: stamp,
-        date: new Date(stamp.eventDate),
+        date: parseTrailheadDate(stamp.eventDate),
         logoUrl: stamp.iconUrl,
         folder: 'stamps',
       });
@@ -241,7 +242,7 @@ export function getCombinedAchievements(yearlyData) {
       logoUrl: cert.logoUrl,
       name: cert.title,
       folder: 'certifications',
-      date: new Date(cert.dateCompleted),
+      date: parseTrailheadDate(cert.dateCompleted),
       data: cert,
     });
   });
@@ -253,7 +254,7 @@ export function getCombinedAchievements(yearlyData) {
       logoUrl: stamp.node.iconUrl,
       name: stamp.node.name,
       folder: 'stamps',
-      date: new Date(stamp.node.eventDate),
+      date: parseTrailheadDate(stamp.node.eventDate),
       data: stamp.node,
     });
   });

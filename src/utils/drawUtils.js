@@ -1,4 +1,4 @@
-import { createCanvas, loadImage, ImageData } from '@napi-rs/canvas';
+import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { formatCounterValue } from './imageUtils.js';
 
 const applyGrayscaleToCanvas = (sourceCanvas) => {
@@ -25,10 +25,10 @@ const cropImage = (image) => {
   // This ignores nearly-transparent pixels that cause improper cropping
   const alphaThreshold = 10;
 
-  let top = 0,
-    bottom = image.height,
-    left = 0,
-    right = image.width;
+  let top = -1,
+    bottom = -1,
+    left = -1,
+    right = -1;
 
   // Find top boundary
   for (let y = 0; y < image.height; y++) {
@@ -39,8 +39,11 @@ const cropImage = (image) => {
         break;
       }
     }
-    if (top > 0) break;
+    if (top >= 0) break;
   }
+
+  // Nothing above the threshold: nothing to crop
+  if (top < 0) return tempCanvas;
 
   // Find bottom boundary
   for (let y = image.height - 1; y >= 0; y--) {
@@ -51,7 +54,7 @@ const cropImage = (image) => {
         break;
       }
     }
-    if (bottom < image.height) break;
+    if (bottom >= 0) break;
   }
 
   // Find left boundary
@@ -63,7 +66,7 @@ const cropImage = (image) => {
         break;
       }
     }
-    if (left > 0) break;
+    if (left >= 0) break;
   }
 
   // Find right boundary
@@ -75,7 +78,7 @@ const cropImage = (image) => {
         break;
       }
     }
-    if (right < image.width) break;
+    if (right >= 0) break;
   }
 
   const croppedWidth = right - left + 1;
@@ -87,31 +90,6 @@ const cropImage = (image) => {
 
   return croppedCanvas;
 };
-
-// Load and cache the Anta font as base64
-let antaFontBase64 = null;
-function getAntaFontBase64() {
-  if (!antaFontBase64) {
-    const fs = require('fs');
-    const path = require('path');
-    const fontPath = path.join(process.cwd(), 'public/assets/fonts/Anta-Regular.ttf');
-
-    try {
-      const fontBuffer = fs.readFileSync(fontPath);
-      antaFontBase64 = fontBuffer.toString('base64');
-    } catch (error) {
-      // Fallback: try relative to this file
-      const fallbackPath = path.join(__dirname, '../../public/assets/fonts/Anta-Regular.ttf');
-      try {
-        const fontBuffer = fs.readFileSync(fallbackPath);
-        antaFontBase64 = fontBuffer.toString('base64');
-      } catch (fallbackError) {
-        throw new Error('Could not load Anta font from any path');
-      }
-    }
-  }
-  return antaFontBase64;
-}
 
 // Load and cache the "+N" stamp background PNG (navy postage stamp with scalloped edges) as base64
 let plusStampBgBase64 = null;
@@ -136,27 +114,16 @@ function getPlusStampBgBase64() {
   return plusStampBgBase64;
 }
 
-const dynamicBadgeSvg = (label, message, labelColor, messageBackgroundColor) => {
-  // Label arrives already pluralized by the caller — the message can be an
-  // abbreviated string ("13k"), so it can't be used for a numeric check here
-  const labelToDisplay = label;
+// The SVG engine ignores @font-face: text is drawn with the fonts registered in fonts.js
+const loadSvgImage = (svg) => loadImage(Buffer.from(svg));
 
+// The label arrives already pluralized by the caller
+const dynamicBadgeSvg = (label, message, messageBackgroundColor) => {
   // Shrink the label font when it can't fit the fixed 140px label box at full size
-  const labelFontSize = labelToDisplay.length > 12 ? Math.max(100, Math.floor(2400 / labelToDisplay.length)) : 200;
+  const labelFontSize = label.length > 12 ? Math.max(100, Math.floor(2400 / label.length)) : 200;
   const labelY = Math.round(150 + labelFontSize * 0.35); // keep the visual center fixed as the font shrinks
 
-  const fontBase64 = getAntaFontBase64();
   const counterBadgeSvg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="200" height="35" role="img">
-  <defs>
-    <style>
-      @font-face {
-        font-family: 'Anta';
-        src: url(data:font/truetype;base64,${fontBase64}) format('truetype');
-        font-weight: normal;
-        font-style: normal;
-      }
-    </style>
-  </defs>
   <linearGradient id="s" x2="0" y2="100%">
         <stop offset="0" stop-color="#bbb" stop-opacity=".1" />
         <stop offset="1" stop-opacity=".1" />
@@ -170,17 +137,16 @@ const dynamicBadgeSvg = (label, message, labelColor, messageBackgroundColor) => 
         <rect width="200" height="35" fill="url(#s)" />
     </g>
     <g fill="#fff" text-anchor="middle" font-family="Anta" text-rendering="geometricPrecision" font-size="200">
-    <text x="700" y="${labelY + 20}" fill="#010101" fill-opacity=".3" transform="scale(.1)" font-size="${labelFontSize}">${labelToDisplay}</text>
-    <text x="700" y="${labelY}" transform="scale(.1)" fill="#fff" font-size="${labelFontSize}">${labelToDisplay}</text>
+    <text x="700" y="${labelY + 20}" fill="#010101" fill-opacity=".3" transform="scale(.1)" font-size="${labelFontSize}">${label}</text>
+    <text x="700" y="${labelY}" transform="scale(.1)" fill="#fff" font-size="${labelFontSize}">${label}</text>
     <text x="1700" y="240" fill="#010101" fill-opacity=".3" transform="scale(.1)">${message}</text>
     <text x="1700" y="220" transform="scale(.1)" fill="#fff">${message}</text></g>
     </svg>`;
   return counterBadgeSvg;
 };
 
-const drawBadgeCounter = async (ctx, label, message, x, y, scale, labelColor, messageColor) => {
-  const badge = dynamicBadgeSvg(label, message, labelColor, messageColor);
-  const badgeImage = await loadImage(`data:image/svg+xml;base64,${Buffer.from(badge).toString('base64')}`);
+const drawBadgeCounter = async (ctx, label, message, x, y, scale, messageColor) => {
+  const badgeImage = await loadSvgImage(dynamicBadgeSvg(label, message, messageColor));
   ctx.drawImage(badgeImage, x, y, badgeImage.width * scale, badgeImage.height * scale);
 };
 
@@ -198,7 +164,6 @@ const generatePlusXSuperbadgesSvg = (count) => {
   // Hexagon center is y=250; at font-size 200 the baseline sits at 330
   const baselineY = 250 + fontSize * 0.4;
   const plusXSuperbadgesSvg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" role="img">
-      <style bx:fonts="Anta">@import url(https://fonts.googleapis.com/css2?family=Anta%3Aital%2Cwght%400%2C400&amp;display=swap);</style>
       <path
         d="M 228.066 9.393 Q 250 -3.27 271.934 9.393 L 447.404 110.702 Q 469.338 123.365 469.338 148.692 L 469.338 351.308 Q 469.338 376.635 447.404 389.299 L 271.934 490.607 Q 250 503.27 228.066 490.607 L 52.596 389.299 Q 30.662 376.635 30.662 351.308 L 30.662 148.692 Q 30.662 123.365 52.596 110.701 Z"
         bx:shape="n-gon 250 250 253.27 253.27 6 0.1 1@dbd6cdd9" style="fill:#C5CDCD;"
@@ -216,10 +181,9 @@ const generatePlusXSuperbadgesSvg = (count) => {
 // border, transparent perforations baked in) with the "+N" label drawn on top,
 // colored to match the border. Compositing happens on
 // the canvas rather than in SVG because the SVG engine won't render embedded raster
-// <image> data URIs — only its text. The label stays an SVG overlay so it keeps the
-// Anta webfont. Canvas is 360x420 (6:7), matching the stamp icons.
+// <image> data URIs — only its text. The label stays an SVG overlay, drawn with the
+// Anta font registered in fonts.js. Canvas is 360x420 (6:7), matching the stamp icons.
 const generatePlusXStampsImage = async (count) => {
-  const fontBase64 = getAntaFontBase64();
   const stampBgBase64 = getPlusStampBgBase64();
 
   // Shrink the font for large counts so the label always fits the inner panel;
@@ -235,17 +199,9 @@ const generatePlusXStampsImage = async (count) => {
   ctx.drawImage(bgImage, 0, 0, 360, 420);
 
   const labelSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" role="img">
-      <defs>
-        <style>
-          @font-face {
-            font-family: 'Anta';
-            src: url(data:font/truetype;base64,${fontBase64}) format('truetype');
-          }
-        </style>
-      </defs>
       <text x="180" y="${labelY}" fill="#1b5296" font-family="Anta" font-size="${fontSize}" text-anchor="middle">${label}</text>
     </svg>`;
-  const labelImage = await loadImage(`data:image/svg+xml;base64,${Buffer.from(labelSvg).toString('base64')}`);
+  const labelImage = await loadSvgImage(labelSvg);
   ctx.drawImage(labelImage, 0, 0);
 
   return canvas;
@@ -257,7 +213,6 @@ const generatePlusXCertificationsSvg = (count) => {
   // Shield's optical center is y=~230; at font-size 200 the baseline sits at 300
   const baselineY = 230 + fontSize * 0.35;
   const plusXCertificationsSvg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="500" height="500" role="img">
-      <style fonts="Anta">@import url(https://fonts.googleapis.com/css2?family=Anta%3Aital%2Cwght%400%2C400&amp;display=swap);</style>
       <g transform="translate(0,500) scale(0.100000,-0.100000)" fill="#0A9DDA" stroke="none">
       <path d="M1436 4890 c-26 -10 -64 -29 -83 -42 -48 -32 -1250 -1536 -1288
       -1612 -54 -109 -54 -113 152 -1011 99 -434 195 -855 212 -935 18 -80 43 -168
@@ -270,29 +225,6 @@ const generatePlusXCertificationsSvg = (count) => {
     </svg>`;
   return plusXCertificationsSvg;
 };
-
-// Accent color used ONLY for background elements (lines / waves / dots / geometry).
-function getRankAccentColor(rank) {
-  const rankAccentMap = {
-    // Basic ranks - warm progression: gold → amber → orange → coral → red
-    Scout: '#F7C948', // warm gold (entry level, welcoming)
-    Hiker: '#F5A623', // amber/orange (matches badge's warm tones)
-    Explorer: '#F26B50', // coral red (compass face, sunset)
-    Adventurer: '#E84D30', // flame red-orange (campfire intensity)
-    Mountaineer: '#D93B4A', // rich crimson (peak achievement pre-ranger)
-    Expeditioner: '#C42E5C', // deep rose (transition toward ranger premium)
-
-    // Ranger family - cool premium progression: cyan → blue → indigo → violet → purple → magenta
-    Ranger: '#2196E8', // bright azure (fresh start as ranger)
-    'Double Star Ranger': '#3D6BDB', // royal blue (growing prestige)
-    'Triple Star Ranger': '#5347C4', // indigo (deepening expertise)
-    'Four Star Ranger': '#7142B8', // violet (approaching elite)
-    'Five Star Ranger': '#9234A8', // purple-magenta (premium territory)
-    'All Star Ranger': '#B5278F', // rich magenta (ultimate prestige)
-  };
-
-  return rankAccentMap[rank] || '#22C3B5'; // fallback teal
-}
 
 function getAgentblazerStyle(agentblazerRank) {
   const agentblazerStyleMap = {
@@ -839,20 +771,12 @@ export {
   applyGrayscaleToCanvas,
   cropImage,
   drawBadgeCounter,
+  loadSvgImage,
   generatePlusXSuperbadgesSvg,
   generatePlusXStampsImage,
   generatePlusXCertificationsSvg,
   generateCountBadgeSvg,
-  getRankAccentColor,
   getAgentblazerStyle,
   drawStylizedText,
   drawGeometricElements,
-  drawCurvedLines,
-  drawFlowingLinePatterns,
-  drawFullFlowingPattern,
-  drawLoopingPattern,
-  drawCircularLinePatterns,
-  drawZigzagPattern,
-  drawGeometricShapes,
-  drawCornerAccents,
 };

@@ -1,23 +1,24 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { BANNER_SIZES } from '@/banner/bannerSizes';
 import { DEFAULT_PROCEDURAL_STYLE } from '@/banner/procedural/styles';
 import { LinkedInCompanySteps } from '@/components/app/LinkedInSteps';
-import banners from '@/data/banners.json';
+import { forgetRevealed } from '@/components/BannerReveal';
 import COUNTERS from '@/data/counters.json';
-import { NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
+import { missingBackground, NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
+import { DEFAULT_SETUP } from '@/utils/bannerSetup';
 import {
   downloadTeamCsv,
   fetchUsersInChunks,
-  MAX_COMPANY_USERS,
-  parseUsernames,
+  MAX_LOGO_UPLOAD_BYTES,
   readLogo,
   UserFacingError,
 } from '@/utils/companyBannerClient';
+import { MAX_COMPANY_USERS, splitUsernames } from '@/utils/companyLimits';
 import { validateImageFile } from '@/utils/imageValidation';
 import BackgroundTab from './BackgroundTab';
 import BannerWorkspace from './BannerWorkspace';
@@ -32,14 +33,11 @@ import useOptions from './useOptions';
 import useTeam from './useTeam';
 
 const SIZE = BANNER_SIZES.company;
-// The compact company banner only renders the first N counters (see companyBanner.js),
-// so the selection is capped to the same number to stay in sync.
-const MAX_COUNTERS = 2;
 const COMPANY_COUNTERS = COUNTERS.filter((c) => c.allowedIn?.includes('company'));
 
 const DEFAULTS = {
   backgroundKind: 'library',
-  backgroundLibraryUrl: banners[5].src,
+  backgroundLibraryUrl: DEFAULT_SETUP.backgroundLibraryUrl,
   backgroundImageUrl: '',
   customBackgroundImageUrl: '',
   backgroundColor: '#5badd6',
@@ -75,7 +73,6 @@ const DEFAULTS = {
 const SORTS = [
   { value: 'count', label: 'Teammates' },
   { value: 'first-won', label: 'First time won' },
-  { value: 'date', label: 'Date' },
   { value: 'category', label: 'Category' },
   { value: 'product', label: 'Product' },
   { value: 'difficulty', label: 'Difficulty' },
@@ -96,6 +93,11 @@ function LogoTab({ options, set }) {
     if (!valid) return;
     try {
       const companyLogoUrl = await readLogo(file);
+      // Measured like the server does (decodeImageDataUrl)
+      if ((companyLogoUrl.length - companyLogoUrl.indexOf(',') - 1) * 0.75 > MAX_LOGO_UPLOAD_BYTES) {
+        setError('This logo is too large (2 MB at most). Try a PNG.');
+        return;
+      }
       setFileName(file.name);
       set({ companyLogoUrl });
     } catch (error) {
@@ -172,7 +174,7 @@ const TABS = [
         selected={options.selectedCounters}
         onChange={(v) => set({ selectedCounters: v })}
         config={COMPANY_COUNTERS}
-        max={MAX_COUNTERS}
+        max={SIZE.maxCounters}
         plural='counters'
       />
     ),
@@ -295,6 +297,7 @@ export default function CompanyGenerator({ count }) {
   const [csvError, setCsvError] = useState('');
   const [generated, setGenerated] = useState(0);
   const form = useRef(null);
+  const run = useRef(null); // AbortController of the generation in progress
   const busy = progress !== null;
   // The banner on screen is still the one of this team and these options
   const upToDate =
@@ -303,7 +306,11 @@ export default function CompanyGenerator({ count }) {
     result.team === team.map((m) => m.username).join() &&
     sameOptions(options, result.options);
 
-  const generate = async (usernames) => {
+  // Leaving the page stops the fetch loop and the render call
+  useEffect(() => () => run.current?.abort(), []);
+
+  const generate = async (usernames, signal) => {
+    if (missingBackground(options)) throw new UserFacingError('Add a background image first.');
     let request;
     try {
       request = await optionsForApi(options, SIZE);
@@ -319,7 +326,8 @@ export default function CompanyGenerator({ count }) {
     const { tokens, failed, resolvedCount } = await fetchUsersInChunks(
       usernames,
       (done, isRetrying) => setProgress({ phase: isRetrying ? 'retry' : 'fetch', done, total: usernames.length }),
-      { generateCsv, counterOrder, displaySfdxHardisBadges }
+      { generateCsv, counterOrder, displaySfdxHardisBadges },
+      signal
     );
     const clientFetchMs = Date.now() - startedAt;
     if (resolvedCount === 0 && tokens.length === 0) {
@@ -335,6 +343,7 @@ export default function CompanyGenerator({ count }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chunkTokens: tokens, failedUsers: failed, clientFetchMs, options: request }),
+      signal,
     });
     // Platform errors (413 body too large, 504 timeout) are not JSON
     const data = await response.json().catch(() => null);
@@ -358,7 +367,7 @@ export default function CompanyGenerator({ count }) {
 
   const start = async () => {
     if (busy) return;
-    const usernames = add(parseUsernames(draft));
+    const usernames = add(splitUsernames(draft));
     setDraft('');
     setFailure(null);
     setCsvError('');
@@ -375,9 +384,13 @@ export default function CompanyGenerator({ count }) {
 
     setOpen(false);
     setProgress({ phase: 'fetch', done: 0, total: usernames.length });
+    run.current = new AbortController();
+    const { signal } = run.current;
     try {
-      await generate(usernames);
+      forgetRevealed();
+      await generate(usernames, signal);
     } catch (error) {
+      if (signal.aborted) return;
       console.error('Error generating the company banner:', error);
       setFailure({
         error: error instanceof UserFacingError ? error : new Error('An unexpected error occurred. Please try again.'),

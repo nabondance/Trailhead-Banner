@@ -10,11 +10,6 @@ const GET_TRAILHEAD_BADGES = `
       title
       type
       icon
-      content {
-        __typename
-        webUrl
-        description
-      }
     }
   }
 
@@ -27,11 +22,6 @@ const GET_TRAILHEAD_BADGES = `
       title
       type
       icon
-      content {
-        __typename
-        webUrl
-        description
-      }
     }
     earnedAt
     earnedPointsSum
@@ -61,18 +51,7 @@ const GET_TRAILHEAD_BADGES = `
           }
         }
       }
-      pageInfo {
-        ...PageInfoBidirectional
-      }
     }
-  }
-
-  fragment PageInfoBidirectional on PageInfo {
-    __typename
-    endCursor
-    hasNextPage
-    startCursor
-    hasPreviousPage
   }
 
   query GetTrailheadBadges($slug: String, $hasSlug: Boolean!, $count: Int = 8, $after: String = null, $filter: AwardTypeFilter = null) {

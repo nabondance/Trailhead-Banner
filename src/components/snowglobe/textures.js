@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { resetCtx, setFrame } from '../../banner/procedural/canvas.js';
-import { palette } from '../../banner/procedural/color.js';
+import { palette, rankAccentColor } from '../../banner/procedural/color.js';
 import { drawSky } from '../../banner/procedural/sky.js';
 import { smoothstep } from './constants';
 
@@ -495,6 +495,8 @@ function makeWoodTexture({ username = '', years = 1 } = {}) {
 
   for (let j = 0; j < H; j++) {
     const v = (j + 0.5) / H;
+    // growth rate drifts with height, so ring spacing is uneven
+    const growth = wrappedFbm(0.5, v, 1, 2, 3, seed + 29) - 0.5;
     for (let i = 0; i < W; i++) {
       const u = (i + 0.5) / W;
 
@@ -504,8 +506,6 @@ function makeWoodTexture({ username = '', years = 1 } = {}) {
       // fold back on themselves — folds smear into dark blotches)
       const sweep = wrappedFbm(u, v, 2, 0.7, 3, seed + 11) - 0.5;
       const warp = wrappedFbm(u, v, 6, 2, 3, seed + 17) - 0.5;
-      // growth rate drifts with height, so ring spacing is uneven
-      const growth = wrappedFbm(0.5, v, 1, 2, 3, seed + 29) - 0.5;
       let r = v * rings + (growth * 3.5 + sweep * 6 + warp * 2.2) * warpScale;
 
       // knots: rings part around each eye (pushed up above it, down below
@@ -716,23 +716,6 @@ function makeMvpRosetteTexture() {
   return tex;
 }
 
-/* Rank accent palette, mirrored from drawUtils.getRankAccentColor (drawUtils
-   imports @napi-rs/canvas, which cannot load in the browser bundle) */
-const RANK_ACCENTS = {
-  Scout: '#F7C948',
-  Hiker: '#F5A623',
-  Explorer: '#F26B50',
-  Adventurer: '#E84D30',
-  Mountaineer: '#D93B4A',
-  Expeditioner: '#C42E5C',
-  Ranger: '#2196E8',
-  'Double Star Ranger': '#3D6BDB',
-  'Triple Star Ranger': '#5347C4',
-  'Four Star Ranger': '#7142B8',
-  'Five Star Ranger': '#9234A8',
-  'All Star Ranger': '#B5278F',
-};
-
 /* The fonts the globe draws with: Dela Gothic One (title and year), Great
    Vibes (engraved name), Anta (plaque and link pill). Latin WOFF2 cuts made
    with pyftsubset from the full fonts: every Latin, Greek and Cyrillic
@@ -751,7 +734,9 @@ function loadFont(family) {
       .load()
       .then((loaded) => document.fonts.add(loaded))
       .catch(() => {
-        /* font unavailable — the canvas falls back to the system stack */
+        /* font unavailable — the canvas falls back to the system stack, and
+           the next globe tries the download again */
+        delete fontsReady[family];
       });
   }
   return fontsReady[family];
@@ -806,7 +791,7 @@ function makeBackdropTexture(username, rankTitle, year, sky = {}) {
   canvas.height = H * SS;
   const ctx = canvas.getContext('2d');
   ctx.scale(SS, SS);
-  const rankColor = RANK_ACCENTS[rankTitle] || '#22C3B5';
+  const rankColor = rankAccentColor(rankTitle);
   setFrame(W, H, SKY_FADE_ZONES);
   drawSky(ctx, {
     seed: username || 'default',

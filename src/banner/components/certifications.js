@@ -1,11 +1,12 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { getLocalCertificationData } from '../../utils/dataUtils.js';
-import { calculateCertificationsDesign, sortCertifications } from '../../utils/imageUtils.js';
+import { calculateCertificationsDesign, sortCertifications, isCountedCertification } from '../../utils/imageUtils.js';
 import {
   applyGrayscaleToCanvas,
   cropImage,
   generatePlusXCertificationsSvg,
   generateCountBadgeSvg,
+  loadSvgImage,
 } from '../../utils/drawUtils.js';
 import { getImage, getCertificationFileName } from '../../utils/cacheUtils.js';
 import { uploadImage } from '../../utils/blobUtils.js';
@@ -35,8 +36,7 @@ function filterCertifications(certifications, options = {}) {
 
   return certifications.filter(
     (cert) =>
-      (includeExpired || cert.status.expired === false) &&
-      (includeRetired || cert.status.title !== 'Retired') &&
+      isCountedCertification(cert, { includeExpired, includeRetired }) &&
       (displaySalesforce || cert.title.includes('Accredited Professional')) &&
       (displayAccredited || !cert.title.includes('Accredited Professional'))
   );
@@ -62,6 +62,12 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
   // Filter certifications
   let certifications = filterCertifications(certificationsData?.certifications, options);
   const totalCertifications = certifications.length;
+
+  // Category and difficulty only exist in the local data: the sort, and so the limit, need them
+  certifications = certifications.map((cert) => {
+    const local = getLocalCertificationData(cert);
+    return { ...cert, category: local?.category || '', difficulty: local?.difficulty || '' };
+  });
 
   // Sort certifications
   certifications = sortCertifications(certifications, options.certificationSort, options.certificationSortOrder);
@@ -197,7 +203,6 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
         certTimings.grayscale_times.push(grayscaleTime);
       }
 
-      const certificationLocalData = getLocalCertificationData(cert);
       return {
         logo,
         expired: cert.status.expired,
@@ -205,8 +210,8 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
         dateCompleted: cert.dateCompleted,
         title: cert.title,
         product: cert.product,
-        category: certificationLocalData?.category || '',
-        difficulty: certificationLocalData?.difficulty || '',
+        category: cert.category,
+        difficulty: cert.difficulty,
         count: cert.count ?? 1,
       };
     } catch (error) {
@@ -261,8 +266,7 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
     await Promise.all(
       certificationsLogos.map(async (entry) => {
         if (entry && entry.count > 1) {
-          const svg = generateCountBadgeSvg(entry.count, '#009edb');
-          entry.countBadgeImage = await loadImage(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`);
+          entry.countBadgeImage = await loadSvgImage(generateCountBadgeSvg(entry.count, '#009edb'));
         }
       })
     );
@@ -270,10 +274,7 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
 
   // Add "+X" badge if certifications are hidden
   if (hiddenCertifications > 0) {
-    const plusXBadgeSvg = generatePlusXCertificationsSvg(hiddenCertifications);
-    const plusXBadgeImage = await loadImage(
-      `data:image/svg+xml;base64,${Buffer.from(plusXBadgeSvg).toString('base64')}`
-    );
+    const plusXBadgeImage = await loadSvgImage(generatePlusXCertificationsSvg(hiddenCertifications));
     certificationsLogos.push({ logo: plusXBadgeImage });
   }
 
@@ -385,19 +386,4 @@ function getCertificationsWarnings(prepared) {
   return prepared?.warnings || [];
 }
 
-/**
- * Get certification counts
- * @param {Object} prepared - Prepared certification data
- * @returns {Object} Counts
- */
-function getCertificationsCounts(prepared) {
-  return prepared?.counts || { total: 0, displayed: 0, hidden: 0 };
-}
-
-export {
-  prepareCertifications,
-  renderCertifications,
-  getCertificationsWarnings,
-  getCertificationsCounts,
-  filterCertifications, // Export for reuse
-};
+export { prepareCertifications, renderCertifications, getCertificationsWarnings };

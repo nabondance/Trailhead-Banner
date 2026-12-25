@@ -196,13 +196,4 @@ function getStampsCounts(prepared) {
   return prepared?.counts || { total: 0, displayed: 0, hidden: 0 };
 }
 
-/**
- * Get performance metrics
- * @param {Object} prepared - Prepared stamps data
- * @returns {Object} Timings
- */
-function getStampsTimings(prepared) {
-  return prepared?.timings || {};
-}
-
-export { prepareStamps, renderStamps, getStampsWarnings, getStampsCounts, getStampsTimings };
+export { prepareStamps, renderStamps, getStampsWarnings, getStampsCounts };

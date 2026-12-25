@@ -2,9 +2,13 @@ const certificationsDataJson = require('../data/certifications.json');
 import { waitUntil } from '@vercel/functions';
 import SupabaseUtils from './supabaseUtils';
 
+// One report per title per warm instance is enough to learn that certifications.json misses an entry
+const reportedCertifications = new Set();
+
 export const getLocalCertificationData = (certification) => {
   const certificationData = certificationsDataJson[certification.title];
-  if (!certificationData) {
+  if (!certificationData && !reportedCertifications.has(certification.title)) {
+    reportedCertifications.add(certification.title);
     console.error(`No data found for certification: ${certification.title}:`, certification);
     waitUntil(
       SupabaseUtils.updateErrors({
@@ -61,50 +65,4 @@ export const getHighestAgentblazerRankPerYear = (learnerStatusLevels) => {
 
   // Convert to array sorted by year descending (most recent first)
   return Object.values(highestByYear).sort((a, b) => b.year.localeCompare(a.year));
-};
-
-export const logOptions = (options) => {
-  console.log('Generating banner with the following data:');
-  console.log('Username:', options.username);
-  console.log('Rank Data:', options.rankData);
-  console.log('Certifications Data:', options.certificationsData);
-  console.log('Badges Data:', options.badgesData);
-  console.log('Superbadges Data:', options.superbadgesData);
-  console.log('Stamps Data:', options.stampsData);
-  console.log('Agentblazer Data:', options.agentblazerData);
-  console.log('Background Options:', {
-    kind: options.backgroundKind,
-    libraryUrl: options.backgroundLibraryUrl,
-    backgroundImageUrl: options.backgroundImageUrl,
-    customBackgroundImageUrl: options.customBackgroundImageUrl,
-    backgroundColor: options.backgroundColor,
-  });
-  console.log('Display Options:', {
-    rankLogo: options.displayRankLogo,
-    agentblazerRank: options.displayAgentblazerRank,
-    agentblazerRankDisplay: options.agentblazerRankDisplay,
-  });
-  console.log('Counter Options:', {
-    textColor: options.textColor,
-    counterOrder: options.counterOrder,
-    counterCount: options.counterOrder?.length || 0,
-  });
-  console.log('Badge Options:', {
-    labelColor: options.badgeLabelColor,
-    messageColor: options.badgeMessageColor,
-  });
-  console.log('Superbadge Options:', {
-    superbadges: options.displaySuperbadges,
-    displayLastXSuperbadges: options.lastXSuperbadges,
-    lastXSuperbadges: options.lastXSuperbadges,
-    superbadgeAlignment: options.superbadgeAlignment,
-  });
-  console.log('Certification Options:', {
-    includeExpired: options.includeExpiredCertifications,
-    includeRetired: options.includeRetiredCertifications,
-    displayLastXCertifications: options.lastXCertifications,
-    lastXCertifications: options.lastXCertifications,
-    certificationAlignment: options.certificationAlignment,
-  });
-  console.log('MVP Data:', options.mvpData);
 };

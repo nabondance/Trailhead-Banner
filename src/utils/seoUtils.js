@@ -10,6 +10,44 @@ export const siteCredits = {
 };
 
 /**
+ * The metadata block every page exports: canonical, Open Graph and Twitter card.
+ * @param {Object} page
+ * @param {string} page.title - Unique, under 60 characters
+ * @param {string} page.description
+ * @param {string} [page.path=''] - Page path, e.g. '/gallery' ('' for the home page)
+ * @param {boolean} [page.noindex=false] - Private pages: kept out of search results
+ * @param {string} [page.image='/og-image.png'] - 1200x630 sharing image
+ * @param {string} [page.imageAlt='Trailhead Banner']
+ * @param {string} [page.ogDescription=description] - When the shared text differs from the search one
+ */
+export const pageMetadata = ({
+  title,
+  description,
+  path = '',
+  noindex = false,
+  image = '/og-image.png',
+  imageAlt = 'Trailhead Banner',
+  ogDescription = description,
+}) => {
+  const url = `${SITE_URL}${path}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    ...(noindex && { robots: { index: false, follow: true } }),
+    openGraph: {
+      title,
+      description: ogDescription,
+      url,
+      siteName: 'Trailhead Banner',
+      type: 'website',
+      images: [{ url: image, width: 1200, height: 630, alt: imageAlt }],
+    },
+    twitter: { card: 'summary_large_image', title, description: ogDescription, images: [image] },
+  };
+};
+
+/**
  * Builds a schema.org BreadcrumbList for a first-level page (Home › page).
  * @param {string} name - Page name shown in search results
  * @param {string} path - Page path, e.g. '/how-to'
