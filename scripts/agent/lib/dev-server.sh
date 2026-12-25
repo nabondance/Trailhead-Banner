@@ -6,9 +6,21 @@
 DEV_PID_FILE=.dev-server.pid
 DEV_PORT_FILE=.dev-server.port
 
+# Working directory of a process (empty when it cannot be read).
+pid_cwd() {
+  readlink "/proc/$1/cwd" 2> /dev/null || lsof -a -p "$1" -d cwd -Fn 2> /dev/null | sed -n 's/^n//p'
+}
+
 # True when the dev server started by dev-start in this checkout is alive.
+# A stale PID file can name a PID reused by another process: the process must
+# also run in this checkout (when its directory cannot be read, trust the file).
 dev_running() {
-  [ -f "$DEV_PID_FILE" ] && ps -p "$(cat "$DEV_PID_FILE")" > /dev/null 2>&1
+  local pid cwd
+  [ -f "$DEV_PID_FILE" ] || return 1
+  pid=$(cat "$DEV_PID_FILE")
+  ps -p "$pid" > /dev/null 2>&1 || return 1
+  cwd=$(pid_cwd "$pid")
+  [ -z "$cwd" ] || [ "$cwd" = "$(pwd -P)" ]
 }
 
 descendants() {
@@ -31,15 +43,15 @@ stop_tree() {
   kill -9 $tree 2> /dev/null || true
 }
 
-# `next dev` processes running in this checkout that dev-start did not start,
-# e.g. a `pnpm dev` typed by hand. Matched on node processes only, so a shell
-# whose command line merely mentions "next dev" is never picked up.
+# Every `next dev` node process running in this checkout, e.g. a `pnpm dev`
+# typed by hand. Matched on node processes only, so a shell whose command line
+# merely mentions "next dev" is never picked up.
 hand_started_pids() {
   local pid cwd here
   here=$(pwd -P)
   for pid in $(pgrep -x node 2> /dev/null); do
     ps -o args= -p "$pid" 2> /dev/null | grep -Eq 'next(/dist/bin/next)? dev' || continue
-    cwd=$(readlink "/proc/$pid/cwd" 2> /dev/null || lsof -a -p "$pid" -d cwd -Fn 2> /dev/null | sed -n 's/^n//p')
+    cwd=$(pid_cwd "$pid")
     [ "$cwd" = "$here" ] && echo "$pid"
   done
 }

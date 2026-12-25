@@ -41,13 +41,8 @@
     "format:stylelint:fix": "stylelint '**/*.{css,scss}' --fix"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,json,css,scss,md,yml,sh}": "pnpm exec prettier --write --list-different",
+    "*.{js,jsx,mjs,cjs,ts,tsx,json,css,scss,md,yml,yaml,sh}": "pnpm exec prettier --write --list-different",
     "*.{css,scss}": "pnpm exec stylelint --fix"
-  },
-  "husky": {
-    "hooks": {
-      "pre-commit": "lint-staged"
-    }
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
