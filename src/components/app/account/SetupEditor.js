@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import StandardWorkspace from '@/components/app/generator/StandardWorkspace';
 import { toForm } from '@/components/app/generator/standardOptions';
@@ -25,11 +25,19 @@ export default function SetupEditor({ username, saved, setup }) {
   });
   useLiveSession(true);
 
-  // The account pages already loaded in this tab still hold the previous banner
+  // The account pages already loaded in this tab still hold the previous banner. Refreshed after leaving: a refresh that
+  // fails or finds the session ended would close the editor, with a banner and options that are not saved
   const { result } = maker;
+  const keptAt = useRef(null);
   useEffect(() => {
-    if (result) setTimeout(() => router.refresh(), KEPT_AFTER_MS);
-  }, [result, router]);
+    if (result) keptAt.current = Date.now() + KEPT_AFTER_MS;
+  }, [result]);
+  useEffect(
+    () => () => {
+      if (keptAt.current) setTimeout(() => router.refresh(), keptAt.current - Date.now());
+    },
+    [router]
+  );
 
   return (
     <StandardWorkspace
