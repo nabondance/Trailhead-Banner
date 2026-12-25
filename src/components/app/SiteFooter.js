@@ -1,9 +1,8 @@
 import Image from 'next/image';
 import { Star } from 'lucide-react';
+import { REPO, REPO_URL } from '@/utils/account/repo';
 import { GitHubMark } from './BrandMarks';
 import { FooterDots } from './Dots';
-
-const REPO = 'https://github.com/nabondance/trailhead-banner';
 
 const COLUMNS = [
   [
@@ -28,7 +27,7 @@ const COLUMNS = [
     [
       ['Sponsors', '/sponsors'],
       ['Terms and privacy', '/legal'],
-      ['Source code', REPO],
+      ['Source code', REPO_URL],
       ['Follow @nabondance', 'https://github.com/nabondance'],
     ],
   ],
@@ -36,7 +35,11 @@ const COLUMNS = [
 
 async function getStars() {
   try {
-    const res = await fetch('https://api.github.com/repos/nabondance/trailhead-banner', { next: { revalidate: 3600 } });
+    const res = await fetch(`https://api.github.com/repos/${REPO}`, {
+      headers: { ...(process.env.GITHUB_TOKEN && { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }) },
+      next: { revalidate: 3600 },
+      signal: AbortSignal.timeout(2000),
+    });
     return res.ok ? ((await res.json()).stargazers_count ?? null) : null;
   } catch {
     return null;
@@ -46,7 +49,7 @@ async function getStars() {
 function StarButton({ stars }) {
   return (
     <a
-      href={REPO}
+      href={REPO_URL}
       target='_blank'
       rel='noopener noreferrer'
       className='group inline-flex items-stretch overflow-hidden rounded-full border bg-card text-sm shadow-xs transition hover:-translate-y-px hover:border-highlight hover:shadow-md'
@@ -101,7 +104,7 @@ export default async function SiteFooter({ dots = true }) {
         ))}
       </div>
       <div data-dots-avoid className='mx-auto max-w-5xl px-4 pb-8 text-xs text-muted-foreground sm:pb-20'>
-        © 2025-2026 Trailhead Banner by{' '}
+        © 2025-{new Date().getUTCFullYear()} Trailhead Banner by{' '}
         <a href='https://nabondance.me' className='hover:text-foreground'>
           nabondance.me
         </a>

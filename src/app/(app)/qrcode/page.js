@@ -3,26 +3,14 @@ import Link from 'next/link';
 import { ArrowLeft, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import PrintButton from '@/components/app/PrintButton';
+import { pageMetadata } from '@/utils/seoUtils';
 
-const title = 'Trailhead Banner - QR Code';
-const description = 'Scan this QR code to access the Trailhead Banner generator';
-const url = 'https://thb.nabondance.me/qrcode';
-
-export const metadata = {
-  title,
-  description,
-  alternates: { canonical: url },
-  robots: { index: false, follow: true },
-  openGraph: {
-    title,
-    description,
-    url,
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Trailhead Banner' }],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
-};
+export const metadata = pageMetadata({
+  title: 'Trailhead Banner - QR Code',
+  description: 'Scan this QR code to access the Trailhead Banner generator',
+  path: '/qrcode',
+  noindex: true,
+});
 
 const FILES = [
   ['SVG', '/assets/logos/thb-qr-code.svg'],
@@ -47,7 +35,7 @@ export default function QRCodePage() {
             alt=''
             width={56}
             height={56}
-            priority
+            preload
             className='mx-auto size-[clamp(2.25rem,6svh,4rem)] drop-shadow-[0_0_8px_var(--logo)] print:size-16 print:drop-shadow-none'
           />
           <h1 className='mt-1 font-brand text-[clamp(1.5rem,3.6svh,2.5rem)] leading-tight print:text-4xl'>
@@ -62,7 +50,7 @@ export default function QRCodePage() {
               alt='QR code to thb.nabondance.me'
               width={640}
               height={640}
-              priority
+              preload
               className='size-[max(12rem,min(58svh,100svh-17.75rem,80vw,640px))] print:size-[12cm]'
             />
           </div>

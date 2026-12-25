@@ -10,34 +10,22 @@ import { getKeptBackgrounds } from '@/utils/account/keptBackgrounds';
 import { getProfile } from '@/utils/account/profile';
 import { requireUser } from '@/utils/auth/currentUser';
 import { DEFAULT_SETUP, readSetup, withKeptBackground } from '@/utils/bannerSetup';
+import { pageMetadata } from '@/utils/seoUtils';
 
-const title = 'My banner | Trailhead Banner';
-const description = 'Set up your banner with a live preview and save it in your Trailhead Banner account.';
-const url = 'https://thb.nabondance.me/account/banner';
-
-export const metadata = {
-  title,
-  description,
-  alternates: { canonical: url },
-  robots: { index: false, follow: true },
-  openGraph: {
-    title,
-    description,
-    url,
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Trailhead Banner' }],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
-};
+export const metadata = pageMetadata({
+  title: 'My banner | Trailhead Banner',
+  description: 'Set up your banner with a live preview and save it in your Trailhead Banner account.',
+  path: '/account/banner',
+  noindex: true,
+});
 
 export default async function MyBannerPage({ searchParams }) {
   const user = await requireUser('/account/banner');
   const { edit } = await searchParams;
-  const profile = await getProfile(user.id);
+  const [profile, keptAll] = await Promise.all([getProfile(user.id), getKeptBackgrounds(user.id)]);
+  const kept = profile && keptAll;
   // "Edit" on the latest banner opens its options instead of the saved setup
   const latest = edit === 'latest' && profile ? await getLastOwnBanner(user.id, profile.thUserId) : null;
-  const kept = profile && (await getKeptBackgrounds(user.id));
   const setup = latest ? readSetup(latest.thb_options) : (profile?.setup ?? DEFAULT_SETUP);
   return (
     <>

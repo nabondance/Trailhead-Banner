@@ -21,7 +21,7 @@ export const getCurrentUser = cache(async () => {
 });
 
 // user_metadata can be edited by its user: only the providers' own photos are shown
-const AVATAR_URL = /^https:\/\/(lh3\.googleusercontent\.com\/a|avatars\.githubusercontent\.com\/u)\/[^\s]+$/;
+const AVATAR_URL = /^https:\/\/(lh3\.googleusercontent\.com\/a-?|avatars\.githubusercontent\.com\/u)\/[^\s]+$/;
 
 /** Name, email, photo and initials to show, from the provider's profile data. */
 export function displayUser(user) {

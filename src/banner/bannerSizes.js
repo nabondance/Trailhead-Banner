@@ -23,6 +23,7 @@ export const BANNER_SIZES = {
     width: 1128,
     height: 191,
     fit: 'cover',
+    maxCounters: 2,
     fadeZones: [
       { x0: 0, y0: 0, x1: 1128, y1: 54, w: 0.75 },
       { x0: 1030, y0: 172, x1: 1128, y1: 191, w: 0.6 },

@@ -44,10 +44,6 @@ const checkMessage = ({ state, message, unavailable }, username) => {
       </>
     );
   }
-  // The API answers "Internal server error" when Trailhead times out
-  if (message === 'Internal server error') {
-    return "Trailhead isn't answering right now. Please try again in a few minutes.";
-  }
   return unavailable || !message.startsWith('Trailhead profile does not exist')
     ? message
     : `No Trailhead profile found for "${username}". Check the spelling, or paste your profile URL.`;

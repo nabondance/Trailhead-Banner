@@ -1,34 +1,16 @@
 import JsonLd from '@/components/JsonLd';
 import ContentPage, { PageHeader } from '@/components/app/ContentPage';
 import DocLayout from '@/components/app/DocLayout';
-import { breadcrumbJsonLd } from '@/utils/seoUtils';
+import { breadcrumbJsonLd, pageMetadata } from '@/utils/seoUtils';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Legal – Trailhead Banner',
   description: 'Terms of use, privacy policy, and legal information for the Trailhead Banner tool.',
-  alternates: { canonical: 'https://thb.nabondance.me/legal' },
-  openGraph: {
-    title: 'Legal – Trailhead Banner',
-    description: 'Terms of use, privacy policy, and legal information for the Trailhead Banner tool.',
-    url: 'https://thb.nabondance.me/legal',
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Legal – Trailhead Banner',
-    description: 'Terms of use, privacy policy, and legal information for the Trailhead Banner tool.',
-    images: ['/og-image.png'],
-  },
-};
+  path: '/legal',
+  imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
+});
+
+const UPDATED = 'December 24, 2026';
 
 const SECTIONS = [
   { id: 'terms', label: 'Terms and Conditions' },
@@ -77,7 +59,7 @@ export default function LegalPage() {
     <ContentPage>
       <JsonLd data={breadcrumbJsonLd('Terms & Privacy', '/legal')} />
       <PageHeader title='Terms and privacy'>
-        <p className='mt-4 text-lg text-muted-foreground'>Last updated December 24, 2026.</p>
+        <p className='mt-4 text-lg text-muted-foreground'>Last updated {UPDATED}.</p>
       </PageHeader>
       <dl className='mt-8 max-w-3xl divide-y border-y text-sm'>
         {SUMMARY.map(([title, text]) => (
@@ -143,7 +125,7 @@ export default function LegalPage() {
 
         <h2 id='privacy'>Privacy Policy</h2>
         <p>
-          <strong>Last Updated:</strong> December 24, 2026
+          <strong>Last Updated:</strong> {UPDATED}
         </p>
 
         <p>

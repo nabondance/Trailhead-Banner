@@ -79,8 +79,13 @@ const categoryOrder = [
 ];
 
 const sortCertifications = (certifications, sortOption, sortOrder) => {
-  if (sortOption === 'date') {
-    certifications.sort((a, b) => new Date(normalizeDate(a.dateCompleted)) - new Date(normalizeDate(b.dateCompleted)));
+  if (sortOption === 'date' || sortOption === 'first-won') {
+    // A certification without a date sorts as the oldest ('first-won': earliest date across the team)
+    certifications.sort((a, b) => {
+      const dateA = a.dateCompleted ? new Date(normalizeDate(a.dateCompleted)) : new Date(0);
+      const dateB = b.dateCompleted ? new Date(normalizeDate(b.dateCompleted)) : new Date(0);
+      return dateA - dateB;
+    });
   } else if (sortOption === 'category') {
     certifications.sort((a, b) => {
       const categoryA = a.category || '';
@@ -98,13 +103,6 @@ const sortCertifications = (certifications, sortOption, sortOrder) => {
   } else if (sortOption === 'count') {
     // Company banner: sort ascending; descendant reversal below will flip to most-held-first
     certifications.sort((a, b) => (a.count ?? 1) - (b.count ?? 1));
-  } else if (sortOption === 'first-won') {
-    // Company banner: sort by earliest dateCompleted across the team
-    certifications.sort((a, b) => {
-      const dateA = a.dateCompleted ? new Date(normalizeDate(a.dateCompleted)) : new Date(0);
-      const dateB = b.dateCompleted ? new Date(normalizeDate(b.dateCompleted)) : new Date(0);
-      return dateA - dateB;
-    });
   }
 
   if (sortOrder === 'descendant') {
@@ -113,6 +111,10 @@ const sortCertifications = (certifications, sortOption, sortOrder) => {
 
   return certifications;
 };
+
+// One rule for the certification grid and the Certifications counter, so both count the same ones
+const isCountedCertification = (cert, { includeExpired, includeRetired }) =>
+  (includeExpired || cert.status.expired === false) && (includeRetired || cert.status.title !== 'Retired');
 
 const getCountersConfig = (options = {}) => {
   const counter = options.counterOrder?.length || 0;
@@ -158,6 +160,7 @@ const formatCounterValue = (value) => {
 module.exports = {
   calculateCertificationsDesign,
   sortCertifications,
+  isCountedCertification,
   getCountersConfig,
   formatCounterValue,
 };

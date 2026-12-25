@@ -1,20 +1,13 @@
 import crypto from 'crypto';
 import { generateCompanyBanner } from '../../../banner/renderers/companyBanner';
-import {
-  fetchCompanyData,
-  parseUsernameInput,
-  computeQueryNeeds,
-  FETCH_CHUNK_SIZE,
-  MAX_COMPANY_USERS,
-  MAX_DIRECT_USERS,
-} from '../../../utils/companyFetchUtils';
+import { fetchCompanyData, parseUsernameInput, computeQueryNeeds } from '../../../utils/companyFetchUtils';
+import { FETCH_CHUNK_SIZE, MAX_COMPANY_USERS, MAX_DIRECT_USERS } from '../../../utils/companyLimits';
 import { isValidChunkToken, loadCompanyChunks } from '../../../utils/companyChunkStore';
 import { aggregateCompanyData } from '../../../utils/companyDataUtils';
 import { generateCompanyCsv, generateProductCsv, generateMaintenanceCsv } from '../../../utils/companyCsvUtils';
 import { getTeamMaintenanceSummary } from '../../../utils/certificationMaintenanceUtils';
 import { waitUntil } from '@vercel/functions';
-import SupabaseUtils from '../../../utils/supabaseUtils';
-import { validateContentLength } from '../../../banner/api/validators';
+import SupabaseUtils, { capOptionsForLogging } from '../../../utils/supabaseUtils';
 import { createTimingTracker, handleBannerError } from '../../../banner/api/shared';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import '../../../utils/fonts.js'; // Register fonts with @napi-rs/canvas
@@ -31,13 +24,13 @@ function buildTeamHash(usernames) {
 function sanitizeOptionsForLogging(options) {
   const sanitized = { ...options };
   for (const key of ['backgroundImageUrl', 'customBackgroundImageUrl', 'companyLogoUrl']) {
-    if (typeof sanitized[key] === 'string' && sanitized[key].startsWith('data:')) {
+    if (typeof sanitized[key] === 'string' && /^data:/i.test(sanitized[key])) {
       sanitized[key] = '[uploaded-image]';
     }
   }
   // Duplicate of counterOrder as full config objects — ids are enough
   delete sanitized.selectedCounters;
-  return sanitized;
+  return capOptionsForLogging(sanitized);
 }
 
 // Retries add chunks (up to 3 attempts per user, and the last retry chunks
@@ -93,7 +86,8 @@ function sanitizeClientFailed(list) {
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '10mb', // Higher limit for company logo base64
+      // The platform caps request bodies at 4.5 MB; the logo itself is limited to 2 MB (companyLogo.js)
+      sizeLimit: '5mb',
     },
   },
 };
@@ -104,12 +98,6 @@ export default async function handler(req, res) {
   }
 
   if (!(await enforceRateLimit(req, res, 'company'))) return;
-
-  const contentLength = parseInt(req.headers['content-length'] || '0');
-  const contentValidation = validateContentLength(contentLength, 10 * 1024 * 1024);
-  if (!contentValidation.valid) {
-    return res.status(413).json({ error: contentValidation.error });
-  }
 
   const startTime = Date.now();
   const timings = createTimingTracker();
@@ -147,7 +135,7 @@ export default async function handler(req, res) {
       // the client reports its fetch wall-time for accurate processing_time
       // analytics (clamped to 30min to keep garbage values out of the stats).
       const clientFetchMs = Math.min(Math.max(0, Math.round(Number(body.clientFetchMs) || 0)), 30 * 60 * 1000);
-      timings.add('fetch_ms', clientFetchMs);
+      timings.set('fetch_ms', clientFetchMs);
     } else {
       // Direct flow: fetch everything server-side (throttled)
       usernames = parseUsernameInput(body.usernames);
@@ -205,7 +193,7 @@ export default async function handler(req, res) {
     const backgroundSeed = buildTeamHash(usernames.map((u) => u.toLowerCase()));
     const result = await generateCompanyBanner(aggregated, options, backgroundSeed);
     timings.end('image_generation');
-    timings.add('image_generation_breakdown', result.timings);
+    timings.set('image_generation_breakdown', result.timings);
 
     // Per-person maintenance notice — always computed (independent of CSV export),
     // shown as an info block on the result. Null when nothing is due.
@@ -224,7 +212,7 @@ export default async function handler(req, res) {
       timings.end('csv_generation');
     }
 
-    const allTimings = timings.getAll();
+    const allTimings = timings.get();
     // For the chunked flow the fetch happened client-side, so include its
     // reported duration in the total processing time
     allTimings.total_ms = Date.now() - startTime + (isChunked ? allTimings.fetch_ms : 0);

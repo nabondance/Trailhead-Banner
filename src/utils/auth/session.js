@@ -30,12 +30,14 @@ export async function mayReadSession({ cookies, headers }) {
 }
 
 /**
- * Refresh the Supabase session (if expired) before the page renders, and
+ * Refresh the Supabase session when it is about to expire or already did, before the page renders, and
  * pass the new cookies both to the page (request) and to the browser (response).
+ * Otherwise nothing is asked of Supabase Auth: the page checks the user itself.
  */
 export async function updateSession(request) {
   let response = NextResponse.next({ request });
   if (!isAuthConfigured) return response;
+  if (!(await needsRefresh(request.cookies.getAll()))) return response;
   if (!(await mayReadSession(request))) {
     // Signed out for this request only: the browser keeps its cookies. The page would refresh the session itself
     removeAuthCookies(request.cookies);
@@ -55,8 +57,7 @@ export async function updateSession(request) {
     },
   });
 
-  // Triggers the refresh. With the project's legacy (symmetric) JWT secret this
-  // is a call to Supabase Auth; with asymmetric signing keys it is checked locally
+  // Triggers the refresh
   await supabase.auth.getClaims();
   return response;
 }

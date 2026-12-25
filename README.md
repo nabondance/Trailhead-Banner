@@ -12,18 +12,19 @@ Trailhead-Banner is a web application that allows users to generate LinkedIn ban
 1. Go to [Trailhead-Banner](https://thb.nabondance.me)
 1. Type your Trailhead username
 1. Modify more options if wanted
-1. Click on **Generate Banner**
+1. Click on **Generate banner**
 1. Download the generated banner
 1. Use it as LinkedIn banner
 
 ## Features
 
-- Fetch Trailhead rank, certifications, badges, and MVP status
-- Display the highest verified Cloudity sfdx-hardis training badge
-- Customize banner background color and image
-- Display or hide various elements like badge count, superbadge count, rank logo, and certification count
-- Download the generated banner image
-- Responsive design
+- Rank, badges, certifications, superbadges, stamps, Agentblazer rank and MVP status from a public Trailhead profile
+- The highest verified Cloudity sfdx-hardis training badge
+- Backgrounds: a library of images, your own image or URL, a solid color, or procedural art generated from your profile
+- Company banner: one banner for a whole team, with an optional CSV export of the team data
+- Trailhead Rewind: your year in a 3D snow globe (December and January)
+- Optional free account (Google or GitHub): keeps your setup, your latest banner and your own background images, and shows your progress over time
+- No account needed to generate and download a banner
 
 ## Powered by [Think2](https://think2.ai/trailhead-banner)
 

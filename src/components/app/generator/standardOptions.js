@@ -1,7 +1,7 @@
 import { BANNER_SIZES } from '@/banner/bannerSizes';
 import STAMP_CATEGORIES from '@/data/stampCategories.json';
-import { NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
-import { DEFAULT_SETUP, MAX_COUNTERS, setupToForm, STANDARD_COUNTERS } from '@/utils/bannerSetup';
+import { missingBackground, NO_CROP, optionsForApi } from '@/utils/backgroundUtils';
+import { DEFAULT_SETUP, limitNumber, MAX_COUNTERS, setupToForm, STANDARD_COUNTERS } from '@/utils/bannerSetup';
 import { validateImageUrl } from '@/utils/imageValidation';
 import BackgroundTab from './BackgroundTab';
 import { ItemPicker, NumberField, Row, SwitchRow } from './controls';
@@ -132,15 +132,16 @@ export const TABS = [
 ];
 
 /** The options of the form as the banner API takes them. */
-export const standardRequest = async (username, options) => ({
+export const standardRequest = async (username, { selectedStampCategories, ...options }) => ({
   username,
   ...(await optionsForApi(options, SIZE)),
-  stampCategories: options.selectedStampCategories.map((c) => c.id),
-  maxStampsToDisplay: options.maxStampsToDisplay ? parseInt(options.maxStampsToDisplay) : undefined,
+  stampCategories: selectedStampCategories.map((c) => c.id),
+  maxStampsToDisplay: limitNumber(options.maxStampsToDisplay),
 });
 
 /** Same, once the background is known to work. Throws a readable message. */
 export async function checkedRequest(username, options) {
+  if (missingBackground(options)) throw new Error('Add a background image first.');
   if (options.backgroundKind === 'customUrl') {
     const image = await validateImageUrl(options.customBackgroundImageUrl);
     if (!image.valid) throw new Error(image.message);

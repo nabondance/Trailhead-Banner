@@ -59,7 +59,7 @@ const classifyStamps = (edges) => {
  */
 const selectStampsToDisplay = (edges, options = {}) => {
   const classified = classifyStamps(edges);
-  const categories = Array.isArray(options.stampCategories) ? options.stampCategories : [];
+  const categories = [...new Set(Array.isArray(options.stampCategories) ? options.stampCategories : [])];
 
   const ordered = [];
   for (const category of categories) {

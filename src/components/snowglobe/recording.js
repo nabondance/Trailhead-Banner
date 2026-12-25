@@ -26,7 +26,7 @@ const TARGET_WIDTH = 1080;
 // frames waiting in the encoder before the next one is skipped
 const MAX_ENCODE_QUEUE = 3;
 
-// Only a video needs it: loaded with the globe, not with the page
+// Only a video needs it: loaded with a globe that can be recorded, not with the page
 const loadMuxer = () => import('mp4-muxer');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

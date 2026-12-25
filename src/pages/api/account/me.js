@@ -1,18 +1,10 @@
-import { enforceRateLimit } from '../../../utils/rateLimit';
-import { requireApiUser } from '../../../utils/auth/apiClient';
+import { requireAccountRequest } from '../../../utils/auth/apiClient';
 
 const PROFILE_COLUMNS =
   'trailhead_username, th_user_id, th_verified_at, github_username, preferences, email_notifications';
 
 export default async function handler(req, res) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-  if (!(await enforceRateLimit(req, res, 'account'))) return;
-
-  res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await requireApiUser(req, res);
+  const { supabase, user } = await requireAccountRequest(req, res, ['GET']);
   if (!user) return;
 
   // Read with the user's session: RLS only returns their own row

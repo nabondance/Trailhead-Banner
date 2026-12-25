@@ -18,6 +18,17 @@ const nextConfig = {
       new URL('https://res.cloudinary.com/trailhead/image/upload/public-trailhead/assets/images/ranks/**'),
     ],
   },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+        ],
+      },
+    ];
+  },
   async redirects() {
     return [
       { source: '/examples', destination: '/gallery#examples', permanent: true },

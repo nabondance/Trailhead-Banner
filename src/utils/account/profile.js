@@ -6,8 +6,9 @@ import { knownFavorites } from './favorites';
 
 /**
  * The signed-in user's `profiles` row, read with their session (RLS), once per request. Null when it can't be read.
- * @returns {Promise<{ username: string|null, thUserId: string|null, verified: boolean, setup: Object|null, favorites: string[],
- *   githubUsername: string|null, hasStarred: boolean, starCheckedAt: string|null }|null>}
+ * @returns {Promise<{ username: string|null, thUserId: string|null, verified: boolean, setup: Object|null,
+ *   dismissedNotice: { banner: string, seen: Object }|null, favorites: string[], githubUsername: string|null,
+ *   hasStarred: boolean, starCheckedAt: string|null }|null>}
  */
 export const getProfile = cache(async (userId) => {
   const supabase = await createSupabaseServerClient();
@@ -27,6 +28,7 @@ export const getProfile = cache(async (userId) => {
     thUserId: data.th_user_id ?? null,
     verified: Boolean(data.th_verified_at),
     setup: data.preferences?.setup ? readSetup(data.preferences.setup) : null,
+    dismissedNotice: data.preferences?.dismissedNotice ?? null,
     favorites: knownFavorites(data.favorites),
     githubUsername: data.github_username ?? null,
     // The star belongs to the linked GitHub account

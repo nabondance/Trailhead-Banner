@@ -2,15 +2,20 @@
 
 import { useEffect, useState } from 'react';
 import { AlertTriangle, Sparkles, X } from 'lucide-react';
+import useLateModule from '@/components/app/useLateModule';
 import { APP_ENV } from '@/utils/envUtils';
-import { supabaseBrowser as supabase } from '@/utils/supabaseBrowserClient';
 import { LINK } from './controls';
+
+// The Supabase client is heavy and nothing here shows at first paint: it loads after the page
+const loadSupabase = () => import('@/utils/supabaseBrowserClient');
 
 const isAlert = ({ type }) => type === 'warning' || type === 'error';
 const displayOf = (announcement) => announcement.display || (isAlert(announcement) ? 'bar' : 'chip');
 
 function useAnnouncements() {
   const [announcements, setAnnouncements] = useState([]);
+  const [client] = useLateModule(loadSupabase);
+  const supabase = client?.supabaseBrowser;
   useEffect(() => {
     if (!supabase) return;
     const load = async () => {
@@ -31,7 +36,7 @@ function useAnnouncements() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [supabase]);
   return announcements;
 }
 

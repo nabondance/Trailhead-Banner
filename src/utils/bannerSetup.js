@@ -19,7 +19,7 @@ const defaultIds = (items) => items.filter((item) => item.defaultSelected).map((
 
 export const DEFAULT_SETUP = {
   backgroundKind: 'library',
-  backgroundLibraryUrl: libraryBackgrounds[5].src,
+  backgroundLibraryUrl: libraryBackgrounds.find(({ src }) => src.endsWith('/NYC_dreamforce_1.png')).src,
   customBackgroundImageUrl: '',
   keptBackgroundId: '',
   backgroundColor: '#5badd6',
@@ -56,7 +56,15 @@ const oneOf =
     allowed.includes(value) ? value : undefined;
 const alignment = oneOf('left', 'center', 'right');
 const color = (value) => (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value) ? value : undefined);
-const limit = (value) => (/^[1-9]\d{0,3}$/.test(value) ? String(value) : undefined);
+const limit = (value) => {
+  const number = /^\d{1,6}$/.test(value) ? Number(value) : 0;
+  return number >= 1 && number <= 9999 ? String(number) : undefined;
+};
+/** A limit as the banner API takes it: a number from 1 to 9999, undefined (no limit) for anything else. */
+export const limitNumber = (value) => {
+  const kept = limit(value);
+  return kept ? Number(kept) : undefined;
+};
 // More than any list of options holds: a huge one from a crafted request is not worth reading
 const MAX_IDS = 100;
 const idsOf = (items, max) => (value) => {
@@ -75,7 +83,7 @@ const webAddress = (value) => {
   return /^https?:\/\//i.test(value.trim()) && URL.canParse(value.trim()) ? value.trim() : undefined;
 };
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const uuid = (value) => (typeof value === 'string' && UUID.test(value) ? value : undefined);
 
 const READERS = {
@@ -150,14 +158,13 @@ export const formToSetup = ({ selectedCounters, selectedStampCategories, ...opti
 
 /** The banner API options for a setup, to draw it on the server. */
 export function setupToRequest(setup, username) {
-  const number = (value) => (value ? Number(value) : undefined);
   return {
     ...setup,
     username,
     backgroundImageUrl: setup.customBackgroundImageUrl,
-    lastXSuperbadges: number(setup.lastXSuperbadges),
-    lastXCertifications: number(setup.lastXCertifications),
-    maxStampsToDisplay: number(setup.maxStampsToDisplay),
+    lastXSuperbadges: limitNumber(setup.lastXSuperbadges),
+    lastXCertifications: limitNumber(setup.lastXCertifications),
+    maxStampsToDisplay: limitNumber(setup.maxStampsToDisplay),
   };
 }
 

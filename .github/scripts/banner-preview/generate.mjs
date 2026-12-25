@@ -20,7 +20,10 @@ mkdirSync(outputDir, { recursive: true });
 const results = [];
 let requiredCaseFailed = false;
 
-async function callApi(path, body, timeoutMs = 45000) {
+// The 1 minute limits reset within this; the 10 minute company limit is not worth waiting for
+const MAX_RATE_LIMIT_WAIT_SECONDS = 65;
+
+async function callApi(path, body, timeoutMs = 45000, retryRateLimit = true) {
   const res = await fetch(`http://localhost:3000${path}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -30,6 +33,14 @@ async function callApi(path, body, timeoutMs = 45000) {
 
   const contentType = res.headers.get('content-type') || '';
   const rawText = await res.text();
+
+  // Every CI run and local server on the same Redis shares one rate limit bucket: wait for the window once
+  const retryAfterSeconds = Number(res.headers.get('retry-after')) || 60;
+  if (res.status === 429 && retryRateLimit && retryAfterSeconds <= MAX_RATE_LIMIT_WAIT_SECONDS) {
+    console.log(`  Rate limited: retrying in ${retryAfterSeconds + 1}s`);
+    await new Promise((r) => setTimeout(r, (retryAfterSeconds + 1) * 1000));
+    return callApi(path, body, timeoutMs, false);
+  }
 
   if (!contentType.includes('application/json')) {
     throw new Error(`Non-JSON response (HTTP ${res.status}): ${rawText.slice(0, 200)}`);

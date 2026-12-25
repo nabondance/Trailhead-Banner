@@ -2,7 +2,8 @@ const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const path = require('path');
 const crypto = require('crypto');
 const { filterDataByYear, generateRewindSummary } = require('./rewindUtils');
-import { getRankAccentColor, getAgentblazerStyle, drawGeometricElements, drawStylizedText } from './drawUtils.js';
+import { getAgentblazerStyle, drawGeometricElements, drawStylizedText } from './drawUtils.js';
+import { rankAccentColor } from '../banner/procedural/color.js';
 const FontUtils = require('./fontUtils');
 import { getImage, getLocal } from './cacheUtils';
 
@@ -166,7 +167,7 @@ async function drawBackground(ctx, rewindSummary) {
   ctx.fillRect(0, 0, 2160, 2700);
 
   // Get rank-based colors for geometric elements
-  const rankColor = getRankAccentColor(rewindSummary.currentRank);
+  const rankColor = rankAccentColor(rewindSummary.currentRank);
   // Draw rank-specific geometric elements
   drawGeometricElements(ctx, rewindSummary, rankColor);
 }
@@ -260,7 +261,7 @@ async function drawRankSection(ctx, rankData, logoX = null, logoY = null) {
 
     // Add glow effect
     ctx.save();
-    ctx.shadowColor = getRankAccentColor(rankData.rank.title);
+    ctx.shadowColor = rankAccentColor(rankData.rank.title);
     ctx.shadowBlur = 30;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;

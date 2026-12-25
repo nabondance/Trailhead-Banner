@@ -11,26 +11,14 @@ import TrailheadSnapshot, { ProfileUnavailable, SnapshotSkeleton } from '@/compo
 import UsernameForm from '@/components/app/account/UsernameForm';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
 import { getProfile } from '@/utils/account/profile';
+import { pageMetadata } from '@/utils/seoUtils';
 
-const title = 'Your account | Trailhead Banner';
-const description = 'Your Trailhead profile at a glance and the banners you made with Trailhead Banner.';
-const url = 'https://thb.nabondance.me/account';
-
-export const metadata = {
-  title,
-  description,
-  alternates: { canonical: url },
-  robots: { index: false, follow: true },
-  openGraph: {
-    title,
-    description,
-    url,
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Trailhead Banner' }],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
-};
+export const metadata = pageMetadata({
+  title: 'Your account | Trailhead Banner',
+  description: 'Your Trailhead profile at a glance and the banners you made with Trailhead Banner.',
+  path: '/account',
+  noindex: true,
+});
 
 export default async function AccountPage() {
   const user = await requireUser('/account');

@@ -1,5 +1,4 @@
-import { enforceRateLimit } from '../../../utils/rateLimit';
-import { requireApiUser } from '../../../utils/auth/apiClient';
+import { requireAccountRequest } from '../../../utils/auth/apiClient';
 import { validateUsername } from '../../../banner/api/validators';
 import { REWIND_LINK_USERNAME, validateUsernameFormat } from '../../../utils/usernameValidation';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
@@ -10,18 +9,7 @@ export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
 
 // POST { username }: claim a Trailhead profile for the signed-in account
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-  // JSON only: a cross-origin JSON POST needs a CORS preflight, which a plain HTML form cannot send
-  if (!req.headers['content-type']?.startsWith('application/json')) {
-    return res.status(415).json({ error: 'Send JSON' });
-  }
-  if (!(await enforceRateLimit(req, res, 'account'))) return;
-
-  res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await requireApiUser(req, res);
+  const { supabase, user } = await requireAccountRequest(req, res);
   if (!user) return;
   if (!serviceClient) return res.status(503).json({ error: 'Accounts are not available' });
 

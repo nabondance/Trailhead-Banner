@@ -137,23 +137,9 @@ class FontUtils {
     return `${weight} ${size}px "${family}"`;
   }
 
-  static isLoaded() {
-    return this.#fontsLoaded;
-  }
-
-  static getLoadedFonts() {
-    // Return a copy of the loaded fonts map
-    return new Map(this.#loadedFonts);
-  }
-
   static getAvailableFontFamilies() {
     // Return all available font family names
     return Array.from(this.#loadedFonts.values());
-  }
-
-  static getFontMappings() {
-    // Return the static font mappings constant
-    return { ...this.FONT_MAPPINGS };
   }
 }
 

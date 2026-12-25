@@ -1,5 +1,5 @@
-import { isStandardDataCached, validateContentLength } from '../../../banner/api/validators';
-import { createTimingTracker, handleBannerError } from '../../../banner/api/shared';
+import { isStandardDataCached, normalizeStandardOptions } from '../../../banner/api/validators';
+import { createTimingTracker, handleBannerError, sendInvalidUsername } from '../../../banner/api/shared';
 import { drawStandardBanner } from '../../../banner/api/standardBanner';
 import { requireApiUser } from '../../../utils/auth/apiClient';
 import { enforceRateLimit } from '../../../utils/rateLimit';
@@ -15,10 +15,7 @@ export default async function handler(req, res) {
   }
   if (!(await enforceRateLimit(req, res, 'preview'))) return;
 
-  const size = validateContentLength(parseInt(req.headers['content-length'] || '0'));
-  if (!size.valid) return res.status(413).json({ error: size.error });
-
-  const options = req.body || {};
+  const options = normalizeStandardOptions(req.body);
   if (!options.username || typeof options.username !== 'string')
     return res.status(400).json({ error: 'Username is required', validationError: true });
 
@@ -31,10 +28,10 @@ export default async function handler(req, res) {
     if (!(await isStandardDataCached(options)) && !(await enforceRateLimit(req, res, 'standard'))) return;
 
     timings.start('total');
-    const { invalid, imageUrl } = await drawStandardBanner(options, { timings, preview: true });
+    const { invalid, unavailable, imageUrl } = await drawStandardBanner(options, { timings, preview: true });
     timings.end('total');
-    if (invalid) return res.status(400).json({ error: invalid, validationError: true });
-    return res.status(200).json({ imageUrl, timings: timings.getAll() });
+    if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
+    return res.status(200).json({ imageUrl, timings: timings.get() });
   } catch (error) {
     return handleBannerError(error, res, 'banner preview', { username: options.username });
   }

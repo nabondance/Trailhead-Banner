@@ -9,10 +9,9 @@ import { Timer } from '../../utils/timerUtils.js';
 
 /**
  * Prepare watermark for rendering
- * @param {Object} options - Component options (currently none)
  * @returns {Promise<Object>} Prepared watermark data with image and dimensions
  */
-async function prepareWatermark(options = {}) {
+async function prepareWatermark() {
   const timer = new Timer();
   timer.start('load');
   const warnings = [];

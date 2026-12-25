@@ -1,6 +1,6 @@
 // Regenerate the gallery example banners from src/data/examples.json.
 // Usage: node scripts/agent/gallery-refresh.mjs [id ...]   (no ids = all examples)
-// Requires: server running on localhost:3000 (bash scripts/agent/dev-start.sh)
+// Requires: a running server at THB_URL (gallery-refresh.sh passes this worktree's dev server), default localhost:3000
 
 import { readFileSync, writeFileSync } from 'fs';
 import { createCanvas, loadImage } from '@napi-rs/canvas';

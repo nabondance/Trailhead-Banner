@@ -3,8 +3,9 @@ import { Redis } from '@upstash/redis';
 /**
  * Redis Cache Utilities for GraphQL Response Caching
  *
- * Provides caching functionality using Upstash Redis
- * with graceful fallback if Redis is unavailable.
+ * Provides caching functionality using Upstash Redis. The cache reads and
+ * writes here degrade to a miss when Redis is unavailable, and every command
+ * is bounded (2 retries, 3 s in all), so a Redis outage costs a short delay.
  */
 class RedisCacheUtils {
   static CACHE_TTL_SECONDS = 900; // 15 minutes
@@ -12,7 +13,6 @@ class RedisCacheUtils {
   // Bump when the stored format changes, so deployments on another version never read it
   static CACHE_KEY_VERSION = 'v3';
   static redisClient = null;
-  static redisAvailable = null;
 
   /**
    * Initialize Redis client if environment variables are available
@@ -27,7 +27,6 @@ class RedisCacheUtils {
 
     if (!url || !token) {
       console.warn('[Redis Cache] Redis credentials not found in environment. Caching disabled.');
-      this.redisAvailable = false;
       return null;
     }
 
@@ -35,41 +34,23 @@ class RedisCacheUtils {
       this.redisClient = new Redis({
         url,
         token,
+        retry: { retries: 2, backoff: (retryCount) => 100 * (retryCount + 1) },
+        // A function, called once per command: the abort then throws (a plain signal resolves to null)
+        signal: () => AbortSignal.timeout(3000),
       });
-      this.redisAvailable = true;
       console.log('[Redis Cache] Redis client initialized successfully');
       return this.redisClient;
     } catch (error) {
       console.error('[Redis Cache] Failed to initialize Redis client:', error.message);
-      this.redisAvailable = false;
       return null;
     }
   }
 
   /**
-   * Check if Redis is available
+   * Whether Redis is configured. No connection test: each read and write degrades on its own.
    */
   static async isAvailable() {
-    if (this.redisAvailable !== null) {
-      return this.redisAvailable;
-    }
-
-    const client = this.getClient();
-    if (!client) {
-      this.redisAvailable = false;
-      return false;
-    }
-
-    try {
-      // Test connection with a simple ping
-      await client.ping();
-      this.redisAvailable = true;
-      return true;
-    } catch (error) {
-      console.error('[Redis Cache] Connection test failed:', error.message);
-      this.redisAvailable = false;
-      return false;
-    }
+    return this.getClient() !== null;
   }
 
   /**
@@ -201,45 +182,6 @@ class RedisCacheUtils {
     }
 
     return cached.payload;
-  }
-
-  /**
-   * Handle Redis errors gracefully
-   * Logs error details and returns a standardized error object
-   */
-  static handleRedisError(error, operation, queryName) {
-    const errorInfo = {
-      operation,
-      queryName,
-      error: error.message || 'Unknown error',
-      timestamp: new Date().toISOString(),
-    };
-
-    console.error(`[Redis Cache] Error during ${operation} for ${queryName}:`, error);
-    return errorInfo;
-  }
-
-  /**
-   * Invalidate cache for a specific user (all queries)
-   * Useful for manual cache clearing
-   */
-  static async invalidateUserCache(username) {
-    const client = this.getClient();
-    if (!client) {
-      return { success: false, reason: 'Redis not available' };
-    }
-
-    try {
-      // Note: Upstash Redis doesn't support KEYS command in REST API
-      // This would need to be implemented differently in production
-      // For now, we rely on TTL expiration
-      console.log(`[Redis Cache] Cache invalidation requested for user: ${username}`);
-      console.log('[Redis Cache] Note: Manual invalidation not fully supported - relying on TTL');
-      return { success: true, method: 'ttl-based' };
-    } catch (error) {
-      console.error('[Redis Cache] Invalidation failed:', error.message);
-      return { success: false, error: error.message };
-    }
   }
 }
 

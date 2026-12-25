@@ -18,13 +18,19 @@ const checkKey = (userId) => `account:verification-check:${userId}`;
 
 const newCode = () => `THB-${Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`;
 
-/** The code this account was given for this Trailhead profile, null when there is none or it has expired. */
+/**
+ * The code this account was given for this Trailhead profile, null when there is none or it has expired. Reading it
+ * gives it 15 more minutes.
+ */
 export async function readCode(userId, thUserId) {
-  const pending = await RedisCacheUtils.getClient()?.get(codeKey(userId));
+  const pending = await RedisCacheUtils.getClient()?.getex(codeKey(userId), { ex: CODE_SECONDS });
   return pending?.thUserId === thUserId ? pending.code : null;
 }
 
-/** Gives the account a code for this Trailhead profile: the same one until it expires. Throws without Redis. */
+/**
+ * Gives the account a code for this Trailhead profile: the same one until it expires, 15 minutes after it was last
+ * shown or checked. Throws without Redis.
+ */
 export async function giveCode(userId, thUserId) {
   const redis = RedisCacheUtils.getClient();
   if (!redis) throw new Error('Redis is not available');

@@ -184,14 +184,18 @@ export default function SnowGlobePage({
   // stable, so the scene's capture setup isn't redone on every render
   const onGlobeReady = useCallback((gl) => {
     glRef.current = gl;
-    loadMuxer().catch(() => {});
   }, []);
+  // ahead of the first video, and only where the Video button records through WebCodecs
+  useEffect(() => {
+    if (globeReady && !isVisitor && typeof VideoEncoder !== 'undefined') loadMuxer().catch(() => {});
+  }, [globeReady, isVisitor]);
   const makeAnother = () => {
     // back to the empty form: the previous globe and its link go away, so
     // nothing on the page belongs to someone else's name
     pendingShare.current = null;
     setData(null);
     setGlobeReady(false);
+    setShakeNonce(0);
     setError(null);
     setActionStatus('');
     glRef.current = null;

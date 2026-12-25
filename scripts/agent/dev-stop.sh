@@ -14,12 +14,10 @@ echo "Stopping dev server..."
 
 STOPPED=""
 
-if [ -f "$DEV_PID_FILE" ]; then
+if dev_running; then
   PID=$(cat "$DEV_PID_FILE")
-  if ps -p "$PID" > /dev/null 2>&1; then
-    stop_tree "$PID"
-    STOPPED="$PID"
-  fi
+  stop_tree "$PID"
+  STOPPED="$PID"
 fi
 
 for PID in $(hand_started_pids); do

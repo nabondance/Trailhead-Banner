@@ -22,7 +22,7 @@ All endpoints accept `POST` with `Content-Type: application/json` and body `{ qu
 
 ## Existing Queries
 
-All queries live in `src/graphql/queries/`. Here is the complete map:
+All queries live in `src/graphql/queries/`. Here is the map of `QUERY_MAP` (`src/banner/api/queryBuilder.js`):
 
 | Query Name (QUERY_MAP key)        | File                                                | Endpoint      | Key Response Path                  |
 | --------------------------------- | --------------------------------------------------- | ------------- | ---------------------------------- |
@@ -34,6 +34,9 @@ All queries live in `src/graphql/queries/`. Here is the complete map:
 | `GET_STAMPS`                      | `getStamps.js`                                      | mobile.api    | `data.data.earnedStamps`           |
 | `GET_AGENTBLAZER_RANK`            | `getAgentblazerRank.js`                             | profile.api   | `data.data.profile.trailheadStats` |
 | `GET_COMMUNITY_STATS`             | `getCommunityStats.js`                              | community.api | `data.data.profileData`            |
+| `GET_COMPANY_PROFILE`             | `getCompanyProfile.js` (company banner)             | profile.api   | `data.data.profile`                |
+
+`getProfileOwner.js` is outside `QUERY_MAP`: the profile verification (`src/utils/account/verification.js`) sends it itself and never caches it.
 
 ## Query Variable Patterns
 
@@ -46,10 +49,10 @@ Badge queries accept: `count` (default 5), `after` (cursor), `filter` (null or '
 **File:** `src/utils/redisCacheUtils.js`
 **Client:** Upstash Redis via `@upstash/redis`
 **Env vars:** `thb_KV_REST_API_URL` and `thb_KV_REST_API_TOKEN` (note: custom prefix, not UPSTASH\_\*)
-**TTL:** 900 seconds (15 minutes), reset on each hit; an entry never lives past 1800 seconds (30 minutes) from its first write
-**Cache key format:** `graphql:v2:{username}:{QueryName}:{variablesHash8chars}`
+**TTL:** 900 seconds (15 minutes), reset on each hit; an entry never lives past 1800 seconds (30 minutes) from its first write. Company banner queries are written with 1800 seconds (`COMPANY_CACHE_TTL_SECONDS` in `src/utils/companyFetchUtils.js`)
+**Cache key format:** `graphql:{CACHE_KEY_VERSION}:{username}:{QueryName}:{variablesHash8chars}`, where `CACHE_KEY_VERSION` is a constant of `redisCacheUtils.js`
 
-- Example: `graphql:v2:nabondance:GetTrailblazerRank:a1b2c3d4`
+- Example with version `v3`: `graphql:v3:nabondance:GetTrailblazerRank:a1b2c3d4`
 
 **Fallback:** If Redis is unavailable, queries always hit the live API (graceful degradation)
 
@@ -79,7 +82,7 @@ curl -s -X POST https://profile.api.trailhead.com/graphql \
 
 1. Read the query file in `src/graphql/queries/`
 2. Add the field to the GraphQL query string
-3. Update the response extraction in `src/pages/api/banner/standard.js` (the `responseMap.*` lines)
+3. Update the response extraction in `src/banner/api/standardBanner.js` (the `responseMap.*` lines of `drawStandardBanner()`)
 4. Pass the new data to the banner renderer in `generateStandardBanner()`
 5. Use the data in a banner component in `src/banner/components/`
 
@@ -88,7 +91,7 @@ curl -s -X POST https://profile.api.trailhead.com/graphql \
 1. Create `src/graphql/queries/getMyNewData.js` exporting a GraphQL query string
 2. Add an entry to `QUERY_MAP` in `src/banner/api/queryBuilder.js`
 3. Register it in `src/utils/queryDependencyCalculator.js` so the dynamic selector can include it
-4. Extract the response in `standard.js` using the same `responseMap.MY_QUERY_NAME?.data?.data?....` pattern
+4. Extract the response in `src/banner/api/standardBanner.js` using the same `responseMap.MY_QUERY_NAME?.data?.data?....` pattern
 5. The caching layer handles it automatically — no changes needed to `redisCacheUtils.js`
 
 ## Common Issues

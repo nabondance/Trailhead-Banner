@@ -1,5 +1,6 @@
 import JsonLd from './JsonLd';
 import bannerBackgrounds from '../data/banners.json';
+import { REPO_URL } from '../utils/account/repo';
 import { getBannerCount } from '../utils/bannerCountUtils';
 import { SITE_DESCRIPTION, SITE_URL } from '../utils/seoUtils';
 
@@ -45,7 +46,7 @@ const buildJsonLd = (bannerCount) => ({
       ],
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       author: { '@id': author['@id'] },
-      sameAs: ['https://github.com/nabondance/trailhead-banner'],
+      sameAs: [REPO_URL],
       ...(bannerCount > 0 && {
         interactionStatistic: {
           '@type': 'InteractionCounter',

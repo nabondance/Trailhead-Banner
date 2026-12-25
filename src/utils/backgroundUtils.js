@@ -1,3 +1,4 @@
+import { limitNumber } from './bannerSetup';
 import { getCroppedImage, resizeImageForPayload } from './cropUtils';
 
 const backgroundSrc = (options) => {
@@ -17,8 +18,16 @@ const backgroundSrc = (options) => {
  */
 export const NO_CROP = { upload: 0, area: null, skipped: false, position: { x: 0, y: 0 }, zoom: 1 };
 
-/** The form's options as the banner APIs expect them: absolute library URL, uploaded image cropped and resized. */
-export const optionsForApi = async ({ crop, ...options }, size) => {
+/** True for an "Upload" or "URL" background with no image yet: the banner would have no background at all. */
+export const missingBackground = ({ backgroundKind, backgroundImageUrl, keptBackgroundId, customBackgroundImageUrl }) =>
+  (backgroundKind === 'upload' && !backgroundImageUrl && !keptBackgroundId) ||
+  (backgroundKind === 'customUrl' && !customBackgroundImageUrl);
+
+/**
+ * The form's options as the banner APIs expect them: absolute library URL, uploaded image cropped and resized, ids
+ * instead of whole counters.
+ */
+export const optionsForApi = async ({ crop, selectedCounters, ...options }, size) => {
   const backgroundLibraryUrl = new URL(options.backgroundLibraryUrl, window.location.origin).href;
   let backgroundImageUrl = backgroundSrc({ ...options, backgroundLibraryUrl });
   if (options.backgroundKind === 'upload' && options.backgroundImageUrl) {
@@ -27,14 +36,13 @@ export const optionsForApi = async ({ crop, ...options }, size) => {
         ? await getCroppedImage(options.backgroundImageUrl, crop.area, size)
         : await resizeImageForPayload(options.backgroundImageUrl, size);
   }
-  const limit = (value) => (value ? parseInt(value) : undefined);
   return {
     ...options,
     backgroundLibraryUrl,
     backgroundImageUrl,
     customBackgroundImageUrl: options.backgroundKind === 'customUrl' ? options.customBackgroundImageUrl : '',
-    counterOrder: options.selectedCounters.map((c) => c.id),
-    lastXCertifications: limit(options.lastXCertifications),
-    lastXSuperbadges: limit(options.lastXSuperbadges),
+    counterOrder: selectedCounters.map((c) => c.id),
+    lastXCertifications: limitNumber(options.lastXCertifications),
+    lastXSuperbadges: limitNumber(options.lastXSuperbadges),
   };
 };

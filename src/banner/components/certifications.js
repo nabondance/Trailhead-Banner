@@ -1,14 +1,16 @@
-import { createCanvas, loadImage } from '@napi-rs/canvas';
+import { loadImage } from '@napi-rs/canvas';
 import { getLocalCertificationData } from '../../utils/dataUtils.js';
-import { calculateCertificationsDesign, sortCertifications } from '../../utils/imageUtils.js';
+import { calculateCertificationsDesign, sortCertifications, isCountedCertification } from '../../utils/imageUtils.js';
 import {
   applyGrayscaleToCanvas,
   cropImage,
   generatePlusXCertificationsSvg,
   generateCountBadgeSvg,
+  loadSvgImage,
 } from '../../utils/drawUtils.js';
 import { getImage, getCertificationFileName } from '../../utils/cacheUtils.js';
 import { uploadImage } from '../../utils/blobUtils.js';
+import { encodePng } from '../../utils/pngUtils.js';
 import { Timer } from '../../utils/timerUtils.js';
 
 /**
@@ -35,8 +37,7 @@ function filterCertifications(certifications, options = {}) {
 
   return certifications.filter(
     (cert) =>
-      (includeExpired || cert.status.expired === false) &&
-      (includeRetired || cert.status.title !== 'Retired') &&
+      isCountedCertification(cert, { includeExpired, includeRetired }) &&
       (displaySalesforce || cert.title.includes('Accredited Professional')) &&
       (displayAccredited || !cert.title.includes('Accredited Professional'))
   );
@@ -62,6 +63,12 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
   // Filter certifications
   let certifications = filterCertifications(certificationsData?.certifications, options);
   const totalCertifications = certifications.length;
+
+  // Category and difficulty only exist in the local data: the sort, and so the limit, need them
+  certifications = certifications.map((cert) => {
+    const local = getLocalCertificationData(cert);
+    return { ...cert, category: local?.category || '', difficulty: local?.difficulty || '' };
+  });
 
   // Sort certifications
   certifications = sortCertifications(certifications, options.certificationSort, options.certificationSortOrder);
@@ -157,47 +164,28 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
 
         // Time cropImage
         const cropStart = Date.now();
-        logo = cropImage(logo); // Crop the logo to remove extra space
+        const croppedBuffer = await encodePng(cropImage(logo)); // Crop the logo to remove extra space
+        // Drawn from an image, never a canvas: only images are scaled down smoothly
+        logo = await loadImage(croppedBuffer);
         cropTime = Date.now() - cropStart;
         certTimings.cropImage_times.push(cropTime);
 
         // Cache the cropped version for next time (non-blocking)
-        try {
-          const croppedBuffer = logo.toBuffer('image/png');
-          const croppedFileName = getCertificationFileName(cert.logoUrl);
-
-          // Upload cropped version (don't await - let it happen in background)
-          uploadImage(croppedBuffer, croppedFileName, 'certifications_cropped').catch((err) =>
-            console.error(`Failed to cache cropped image for ${cert.title}:`, err)
-          );
-        } catch (cacheError) {
-          console.error(`Error caching cropped image for ${cert.title}:`, cacheError);
-          // Continue - caching failure shouldn't break generation
-        }
+        uploadImage(croppedBuffer, getCertificationFileName(cert.logoUrl), 'certifications_cropped').catch((err) =>
+          console.error(`Failed to cache cropped image for ${cert.title}:`, err)
+        );
       }
 
       // Grayscale if needed
       if (cert.status.expired) {
         const grayscaleStart = Date.now();
 
-        // Convert logo to canvas if it's an Image
-        let sourceCanvas;
-        if (logo.constructor.name === 'Image') {
-          sourceCanvas = createCanvas(logo.width, logo.height);
-          const sourceCtx = sourceCanvas.getContext('2d');
-          sourceCtx.drawImage(logo, 0, 0);
-        } else {
-          sourceCanvas = logo;
-        }
-
-        // Apply grayscale filter
-        logo = applyGrayscaleToCanvas(sourceCanvas);
+        logo = await loadImage(await encodePng(applyGrayscaleToCanvas(logo)));
 
         const grayscaleTime = Date.now() - grayscaleStart;
         certTimings.grayscale_times.push(grayscaleTime);
       }
 
-      const certificationLocalData = getLocalCertificationData(cert);
       return {
         logo,
         expired: cert.status.expired,
@@ -205,8 +193,8 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
         dateCompleted: cert.dateCompleted,
         title: cert.title,
         product: cert.product,
-        category: certificationLocalData?.category || '',
-        difficulty: certificationLocalData?.difficulty || '',
+        category: cert.category,
+        difficulty: cert.difficulty,
         count: cert.count ?? 1,
       };
     } catch (error) {
@@ -261,8 +249,7 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
     await Promise.all(
       certificationsLogos.map(async (entry) => {
         if (entry && entry.count > 1) {
-          const svg = generateCountBadgeSvg(entry.count, '#009edb');
-          entry.countBadgeImage = await loadImage(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`);
+          entry.countBadgeImage = await loadSvgImage(generateCountBadgeSvg(entry.count, '#009edb'));
         }
       })
     );
@@ -270,10 +257,7 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
 
   // Add "+X" badge if certifications are hidden
   if (hiddenCertifications > 0) {
-    const plusXBadgeSvg = generatePlusXCertificationsSvg(hiddenCertifications);
-    const plusXBadgeImage = await loadImage(
-      `data:image/svg+xml;base64,${Buffer.from(plusXBadgeSvg).toString('base64')}`
-    );
+    const plusXBadgeImage = await loadSvgImage(generatePlusXCertificationsSvg(hiddenCertifications));
     certificationsLogos.push({ logo: plusXBadgeImage });
   }
 
@@ -385,19 +369,4 @@ function getCertificationsWarnings(prepared) {
   return prepared?.warnings || [];
 }
 
-/**
- * Get certification counts
- * @param {Object} prepared - Prepared certification data
- * @returns {Object} Counts
- */
-function getCertificationsCounts(prepared) {
-  return prepared?.counts || { total: 0, displayed: 0, hidden: 0 };
-}
-
-export {
-  prepareCertifications,
-  renderCertifications,
-  getCertificationsWarnings,
-  getCertificationsCounts,
-  filterCertifications, // Export for reuse
-};
+export { prepareCertifications, renderCertifications, getCertificationsWarnings };

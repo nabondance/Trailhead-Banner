@@ -1,6 +1,6 @@
 import { cache } from 'react';
 import { createSupabaseServerClient } from '@/utils/auth/serverClient';
-import { keptBackgroundLimit } from './keptBackgroundLimit';
+import { imageVersion, keptBackgroundLimit } from './keptBackgroundLimit';
 import { getProfile } from './profile';
 
 /**
@@ -16,7 +16,7 @@ export const getKeptBackgrounds = cache(async (userId) => {
   ]);
   if (error) console.error('[Account] Kept backgrounds read failed:', error.message);
   return {
-    images: data?.map(({ id, updated_at }) => ({ id, version: Date.parse(updated_at) })) ?? null,
+    images: data?.map(({ id, updated_at }) => ({ id, version: imageVersion(updated_at) })) ?? null,
     limit: keptBackgroundLimit(profile?.hasStarred),
     githubLinked: Boolean(profile?.githubUsername),
   };

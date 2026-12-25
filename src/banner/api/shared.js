@@ -4,6 +4,8 @@
  */
 
 import GraphQLUtils from '../../utils/graphqlUtils';
+import { Timer } from '../../utils/timerUtils';
+import { TRAILHEAD_NOT_ANSWERING } from '../../utils/usernameValidation';
 
 /**
  * Fetch user data from Trailhead GraphQL APIs with caching
@@ -34,52 +36,20 @@ export async function fetchUserData(queries, username, options = {}) {
   };
 }
 
+export const createTimingTracker = () => new Timer();
+
 /**
- * Create a timing tracker for performance monitoring
+ * Answers a banner request whose username drawStandardBanner could not use: 503 when Trailhead gave no verdict on it,
+ * 400 when the username is the problem.
  *
- * @returns {{start: Function, end: Function, add: Function, getAll: Function}}
+ * @param {Object} res - Response object
+ * @param {{invalid: string, unavailable: boolean}} result - What drawStandardBanner returned
  */
-export function createTimingTracker() {
-  const timings = {};
-
-  return {
-    /**
-     * Start timing a phase
-     * @param {string} key - Phase identifier
-     */
-    start(key) {
-      timings[`${key}_start`] = Date.now();
-    },
-
-    /**
-     * End timing a phase and calculate duration
-     * @param {string} key - Phase identifier (will add _ms suffix automatically)
-     */
-    end(key) {
-      const startKey = `${key}_start`;
-      if (timings[startKey]) {
-        timings[`${key}_ms`] = Date.now() - timings[startKey];
-        delete timings[startKey];
-      }
-    },
-
-    /**
-     * Add a timing value directly
-     * @param {string} key - Timing identifier
-     * @param {number} value - Value in milliseconds
-     */
-    add(key, value) {
-      timings[key] = value;
-    },
-
-    /**
-     * Get all tracked timings
-     * @returns {Object} Timing data
-     */
-    getAll() {
-      return { ...timings };
-    },
-  };
+export function sendInvalidUsername(res, { invalid, unavailable }) {
+  if (unavailable) {
+    return res.status(503).json({ error: 'Service unavailable', message: TRAILHEAD_NOT_ANSWERING });
+  }
+  return res.status(400).json({ error: invalid, validationError: true });
 }
 
 /**
