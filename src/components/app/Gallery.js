@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import BackgroundCard, { FavoriteButton, FavoritesError, heartClass, UseButton, generatorLink } from './BackgroundCard';
 import useFavorites from './useFavorites';
 import useLateModule from './useLateModule';
+import useLateTrigger from './useLateTrigger';
 import usePageLoaded from './usePageLoaded';
 
 // The examples on a phone's first screen. Only the first is preloaded: React preloads every `loading='eager'` image, and
@@ -50,22 +51,22 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
   const [viewerOpen, setViewerOpen] = useState(false);
   const viewedImage = useRef(null);
   const [viewer, wantViewer] = useLateModule(loadViewer);
-  const [signIn, wantSignIn] = useLateModule(loadSignIn);
+  const { module: signIn, pressed: pressedHeart, focused: focusedHeart, early } = useLateTrigger(loadSignIn);
   const { favorites, setFavorite, error } = useFavorites(savedFavorites);
   // The favorites when the filter was turned on, so a card stays there after its heart is removed by mistake
   const [filtered, setFiltered] = useState(null);
   const shown = filtered ? backgrounds.filter(({ src }) => filtered.includes(src)) : backgrounds;
   const heartFor = ({ src, alt }) => {
     if (!signedIn) {
+      const id = `heart-${src}`;
       const heart = {
+        id,
         'aria-label': `Add ${alt} to favorites`,
         className: heartClass,
         children: <Heart className='size-4' />,
       };
-      if (signIn) return <signIn.SignInTrigger {...heart} />;
-      return (
-        <button type='button' aria-haspopup='dialog' onPointerEnter={wantSignIn} onFocus={wantSignIn} {...heart} />
-      );
+      if (signIn) return <signIn.SignInTrigger autoFocus={focusedHeart === id} {...heart} />;
+      return <button aria-haspopup='dialog' {...early(id)} {...heart} />;
     }
     // Signed in but the favorites could not be read: no heart rather than a wrong one
     if (!savedFavorites) return null;
@@ -206,7 +207,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
 
       <FavoritesError>{error}</FavoritesError>
 
-      {signIn && <signIn.default />}
+      {signIn && <signIn.default openedBy={pressedHeart} />}
 
       {viewer && (
         <viewer.default
