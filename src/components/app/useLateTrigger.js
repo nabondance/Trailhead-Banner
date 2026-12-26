@@ -19,10 +19,15 @@ export default function useLateTrigger(load) {
       type: 'button',
       onPointerEnter: want,
       // Not only onClick: a button replaced between the press and the release never gets its click
-      onPointerDown: press,
+      onPointerDown: (event) => {
+        if (event.button === 0) press();
+      },
       onClick: press,
-      // The press was the start of a scroll
+      // The press was the start of a scroll, or is dragged off the button
       onPointerCancel: () => setPressed(null),
+      onPointerLeave: (event) => {
+        if (event.buttons !== 0) setPressed(null);
+      },
       onFocus: () => {
         want();
         setFocused(id);
