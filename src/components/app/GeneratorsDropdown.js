@@ -28,11 +28,11 @@ export const GENERATORS = [
   },
 ];
 
-/** The Generators menu, loaded late by GeneratorsMenu.js. Its props are the button's. */
-export default function GeneratorsDropdown(button) {
+/** The Generators menu, loaded late by GeneratorsMenu.js. `button`: the props of its button. */
+export default function GeneratorsDropdown({ button, defaultOpen }) {
   const path = usePathname();
   return (
-    <DropdownMenu>
+    <DropdownMenu defaultOpen={defaultOpen}>
       <DropdownMenuTrigger openOnHover delay={50} closeDelay={150} {...button} />
       <DropdownMenuContent
         align='start'

@@ -17,9 +17,9 @@ function Username({ promise }) {
 }
 
 /** The account menu, loaded late by AccountMenu.js. `button`: the props of its button. */
-export default function AccountDropdown({ user, button }) {
+export default function AccountDropdown({ user, button, defaultOpen }) {
   return (
-    <DropdownMenu>
+    <DropdownMenu defaultOpen={defaultOpen}>
       <DropdownMenuTrigger {...button} />
       <DropdownMenuContent align='end' className='w-60 font-sans'>
         <div className='px-2 py-1.5'>

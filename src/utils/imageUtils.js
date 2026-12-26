@@ -70,6 +70,7 @@ const categoryOrder = [
   'mobile',
   'marketer',
   'tableau',
+  'analyst',
   'designer',
   'consultant',
   'ai',

@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
 });
 
-const UPDATED = 'December 24, 2026';
+const UPDATED = 'December 26, 2026';
 
 const SECTIONS = [
   { id: 'terms', label: 'Terms and Conditions' },
@@ -137,7 +137,7 @@ export default function LegalPage() {
           When you make a banner or a Rewind, we store the <strong>publicly-available Trailhead profile data</strong> it
           uses (profile details, badges and certifications) and the options you chose. We only keep the banner image if
           you are signed in, and an image you upload only if you choose to keep it in your account. If you use an image
-          from a web address, we keep a copy of it to make your banners faster.
+          from a web address, we keep a copy of it for 7 days to make your banners faster.
         </p>
         <p>For a company banner, we store the team&apos;s totals and the usernames that could not be read.</p>
         <p>
