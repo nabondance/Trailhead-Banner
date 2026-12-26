@@ -32,7 +32,7 @@ export async function generateMetadata({ params }) {
       type: 'website',
       images: [
         {
-          url: '/og-image-rewind.png',
+          url: '/og-image.png',
           width: 1200,
           height: 630,
           alt: 'Trailhead Rewind – your Trailhead year in review',
@@ -43,7 +43,7 @@ export async function generateMetadata({ params }) {
       card: 'summary_large_image',
       title,
       description,
-      images: ['/og-image-rewind.png'],
+      images: ['/og-image.png'],
     },
   };
 }
