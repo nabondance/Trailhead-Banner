@@ -34,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        page: ['', gallery, company, rewind]
+        page: ['', gallery, company, rewind, how-to, login]
     env:
       PAGE_URL: http://localhost:3000/${{ matrix.page }}
 
