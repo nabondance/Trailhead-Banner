@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AccountHeader from '@/components/app/account/AccountHeader';
+import FreshVisit from '@/components/app/FreshVisit';
 import BannersMade from '@/components/app/account/BannersMade';
 import LatestBannerPanel from '@/components/app/account/LatestBannerPanel';
 import Panel from '@/components/app/account/Panel';
@@ -20,12 +21,14 @@ export const metadata = pageMetadata({
   noindex: true,
 });
 
+export const instant = false;
+
 export default async function AccountPage() {
   const user = await requireUser('/account');
   const { name, email } = displayUser(user);
   const profile = await getProfile(user.id);
   return (
-    <>
+    <FreshVisit>
       <AccountHeader title={name === email ? 'Welcome back' : `Welcome back, ${name.split(' ')[0]}`}>
         <Button
           nativeButton={false}
@@ -57,6 +60,6 @@ export default async function AccountPage() {
         />
         <BannersMade userId={user.id} className='xl:col-start-1' />
       </div>
-    </>
+    </FreshVisit>
   );
 }

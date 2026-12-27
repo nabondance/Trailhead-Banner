@@ -3,6 +3,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowDown, Heart, Sparkles } from 'lucide-react';
+import { useSettled } from '@/utils/useSettled';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import BackgroundCard, { FavoriteButton, FavoritesError, heartClass, UseButton, generatorLink } from './BackgroundCard';
 import useFavorites from './useFavorites';
@@ -43,7 +44,7 @@ const tabClass =
 const filterClass =
   'px-3! data-pressed:bg-primary/20 data-pressed:font-medium data-pressed:text-foreground max-sm:h-10';
 
-export default function Gallery({ examples, backgrounds, proceduralStyles, previews, signedIn, savedFavorites }) {
+export default function Gallery({ examples, backgrounds, proceduralStyles, previews, account }) {
   // null until hydrated: the server never sees the hash (.gallery-loading in app.css covers the wait)
   const tab = useSyncExternalStore(subscribeToHash, readTab, () => null);
   const pageLoaded = usePageLoaded();
@@ -52,6 +53,8 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, previ
   const viewedImage = useRef(null);
   const [viewer, wantViewer] = useLateModule(loadViewer);
   const { module: signIn, pressed: pressedHeart, focused: focusedHeart, early } = useLateTrigger(loadSignIn);
+  // undefined for a moment: the page is prerendered, without the visitor
+  const { signedIn, favorites: savedFavorites } = useSettled(account) ?? {};
   const { favorites, setFavorite, error } = useFavorites(savedFavorites);
   // The favorites when the filter was turned on, so a card stays there after its heart is removed by mistake
   const [filtered, setFiltered] = useState(null);
@@ -65,6 +68,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, previ
         className: heartClass,
         children: <Heart className='size-4' />,
       };
+      if (signedIn === undefined) return <button type='button' disabled {...heart} />;
       if (signIn) return <signIn.SignInTrigger autoFocus={focusedHeart === id} {...heart} />;
       return <button aria-haspopup='dialog' {...early(id)} {...heart} />;
     }

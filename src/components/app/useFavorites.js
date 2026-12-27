@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 async function save(background, favorite) {
   try {
@@ -16,19 +16,23 @@ async function save(background, favorite) {
   }
 }
 
-/** Favorite backgrounds: a heart changes at once, then the list settles on what the server saved. */
+/**
+ * Favorite backgrounds: a heart changes at once, then the list settles on what the server saved. `initial` may come later.
+ */
 export default function useFavorites(initial) {
-  const [favorites, setFavorites] = useState(initial ?? []);
+  // null until a heart changes
+  const [changed, setChanged] = useState(null);
+  const favorites = changed ?? initial ?? [];
   const [error, setError] = useState('');
   // One request at a time: each one rewrites the saved list, so two at once could lose a heart
   const queue = useRef(Promise.resolve());
   const waiting = useRef(0);
-  const saved = useRef(favorites);
+  const saved = useRef(null);
 
-  const setFavorite = useCallback((background, favorite) => {
+  const setFavorite = (background, favorite) => {
     setError('');
-    setFavorites((list) => {
-      const others = list.filter((src) => src !== background);
+    setChanged((list) => {
+      const others = (list ?? favorites).filter((src) => src !== background);
       return favorite ? [background, ...others] : others;
     });
     waiting.current += 1;
@@ -37,9 +41,9 @@ export default function useFavorites(initial) {
       if (result.problem) setError(result.problem);
       else saved.current = result.favorites;
       waiting.current -= 1;
-      if (waiting.current === 0) setFavorites(saved.current);
+      if (waiting.current === 0) setChanged(saved.current);
     });
-  }, []);
+  };
 
   return { favorites, setFavorite, error };
 }

@@ -46,6 +46,12 @@ async function getStars() {
   }
 }
 
+// Cached, so the pages can be prerendered with it
+async function currentYear() {
+  'use cache';
+  return new Date().getUTCFullYear();
+}
+
 function StarButton({ stars }) {
   return (
     <a
@@ -70,7 +76,7 @@ function StarButton({ stars }) {
 
 // `dots={false}` for a page that draws its own dots behind the footer (the 404)
 export default async function SiteFooter({ dots = true }) {
-  const stars = await getStars();
+  const [stars, year] = await Promise.all([getStars(), currentYear()]);
   return (
     <footer className='relative isolate border-t'>
       {dots && <FooterDots content={1024} />}
@@ -104,7 +110,7 @@ export default async function SiteFooter({ dots = true }) {
         ))}
       </div>
       <div data-dots-avoid className='mx-auto max-w-5xl px-4 pb-8 text-xs text-muted-foreground sm:pb-20'>
-        © 2025-{new Date().getUTCFullYear()} Trailhead Banner by{' '}
+        © 2025-{year} Trailhead Banner by{' '}
         <a href='https://nabondance.me' className='hover:text-foreground'>
           nabondance.me
         </a>
