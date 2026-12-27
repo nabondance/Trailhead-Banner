@@ -160,10 +160,12 @@ export { prepareMyComponent, renderMyComponent, getMyComponentWarnings };
 
 ```javascript
 const canvas = createCanvas(width, height);
-ctx.drawImage(canvas, x, y); // ✅ Same size
+// Same size
+ctx.drawImage(canvas, x, y);
 
+// Smaller: a canvas scaled down directly comes out jagged
 const image = await loadImage(await encodePng(canvas));
-ctx.drawImage(image, x, y, width / 4, height / 4); // ✅ Scaled down
+ctx.drawImage(image, x, y, width / 4, height / 4);
 ```
 
 **Use CSS filters for effects**:
