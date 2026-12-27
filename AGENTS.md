@@ -138,7 +138,8 @@ When **removing** a page, remove it from both files as well.
 1. Add to `public/assets/background-library/`
 2. Update `src/data/banners.json` with metadata (`src`, `alt`, `credit`), plus `focusY` when the subject isn't centered
    - `focusY` sets the vertical crop on the company banner (0 = keep top, 0.5 = center (default), 1 = keep bottom)
-3. Verify in the Backgrounds tab of the gallery (`/gallery#backgrounds`), and in the Background tab of the company form (`/company`)
+3. Run `node scripts/agent/gallery-previews.mjs`: it writes the blurred preview the gallery shows while the image loads (`src/data/galleryPreviews.json`)
+4. Verify in the Backgrounds tab of the gallery (`/gallery#backgrounds`), and in the Background tab of the company form (`/company`)
 
 ### Update Gallery Examples
 

@@ -4,8 +4,8 @@ import { SideDots } from '@/components/app/Dots';
 import Gallery from '@/components/app/Gallery';
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
 import backgrounds from '@/data/banners.json';
-import previews from '@/data/examplePreviews.json';
 import { examples } from '@/data/examples.json';
+import previews from '@/data/galleryPreviews.json';
 import { getCurrentProfile } from '@/utils/account/profile';
 import { getCurrentUser } from '@/utils/auth/currentUser';
 import { breadcrumbJsonLd, pageMetadata } from '@/utils/seoUtils';
@@ -27,9 +27,10 @@ export default async function GalleryPage() {
       <main className='mx-auto w-full max-w-7xl px-4 pt-8 sm:pt-16'>
         <PageHeader title='Find the look for your banner' />
         <Gallery
-          examples={examples.map(({ id, description }) => ({ id, description, preview: previews[id] }))}
+          examples={examples.map(({ id, description }) => ({ id, description }))}
           backgrounds={backgrounds}
           proceduralStyles={PROCEDURAL_STYLES}
+          previews={previews}
           signedIn={signedIn}
           savedFavorites={(await getCurrentProfile())?.favorites}
         />
