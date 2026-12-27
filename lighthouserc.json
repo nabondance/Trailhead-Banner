@@ -12,6 +12,7 @@
       ],
       "numberOfRuns": 3,
       "settings": {
+        "throttlingMethod": "devtools",
         "chromeFlags": "--no-sandbox --blink-settings=preferredColorScheme=1",
         "skipAudits": ["is-crawlable"]
       }
