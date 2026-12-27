@@ -66,9 +66,10 @@ class GraphQLUtils {
    * Returns cached results when available, falls back to GraphQL API otherwise
    *
    * @param {Array} queries - Array of query objects with { name, query, variables, url, optional }.
-   *   An `optional` query that fails (network/HTTP error including 429, non-JSON body, or a GraphQL
-   *   error body without data) resolves to null instead of rejecting the whole batch, and its name
-   *   is listed in `failedQueries`
+   *   A query fails on a network/HTTP error (429 included), a non-JSON body, or a GraphQL error body
+   *   without data (the last two are thrown with `response.status` 503, or 429 for a rate limit).
+   *   A failed `optional` query resolves to null instead of rejecting the whole batch, and its name
+   *   is listed in `failedQueries`; a failed required query rejects
    * @param {string} username - Username for cache key generation
    * @param {Object} [options]
    * @param {number} [options.ttlSeconds] - Cache TTL override (defaults to RedisCacheUtils.CACHE_TTL_SECONDS),
@@ -131,18 +132,24 @@ class GraphQLUtils {
             }
           );
 
-          if (query.optional) {
-            // A non-GraphQL body (e.g. an HTML page after a redirect) means the API is gone
-            if (typeof graphqlResponse.data !== 'object' || graphqlResponse.data === null) {
-              throw new Error(`Unexpected non-JSON response from ${query.url}`);
-            }
-            // A 200 with only errors (rate limit, service unavailable...): no data, but
-            // possibly user-specific, so don't skip the endpoint for everyone
-            if (isUnusableErrorBody(graphqlResponse.data)) {
-              const bodyError = new Error(graphqlResponse.data.errors[0]?.message || 'GraphQL error');
-              bodyError.isGraphQLErrorBody = true;
-              throw bodyError;
-            }
+          // The errors below carry an HTTP-like `response`, so callers handle them as a 429 or a 503.
+          // A non-GraphQL body (e.g. an HTML page after a redirect) means the API is gone
+          if (typeof graphqlResponse.data !== 'object' || graphqlResponse.data === null) {
+            const bodyError = new Error(`Unexpected non-JSON response from ${query.url}`);
+            bodyError.response = { status: 503 };
+            throw bodyError;
+          }
+          // A 200 with only errors (rate limit, service unavailable...): no data, but
+          // possibly user-specific, so don't skip the endpoint for everyone
+          if (isUnusableErrorBody(graphqlResponse.data)) {
+            const { errors } = graphqlResponse.data;
+            const bodyError = new Error(errors[0]?.message || 'GraphQL error');
+            bodyError.isGraphQLErrorBody = true;
+            bodyError.response = {
+              status: errors.some((e) => e?.extensions?.code === 'TOO_MANY_REQUESTS') ? 429 : 503,
+              data: graphqlResponse.data,
+            };
+            throw bodyError;
           }
 
           result = graphqlResponse;
