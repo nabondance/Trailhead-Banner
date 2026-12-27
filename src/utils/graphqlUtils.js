@@ -1,13 +1,13 @@
 import axios from 'axios';
 import RedisCacheUtils from './redisCacheUtils.js';
 
-// Optional queries (the Trailblazer Community API, see queryBuilder) get a
-// shorter timeout. After several network/HTTP failures in a row their endpoint
-// is skipped for a minute, so a dead or hanging API doesn't slow down every
-// banner. One slow user (community stats take ~6s for very active members)
-// must not trip it, hence the threshold. State is per warm serverless instance.
-const REQUIRED_QUERY_TIMEOUT_MS = 15000;
-const OPTIONAL_QUERY_TIMEOUT_MS = 10000;
+// Community stats can take 5 to 10s or more for very active members, and a slower
+// banner beats one without them: optional queries (the Trailblazer Community API,
+// see queryBuilder) wait as long as required ones. After several network/HTTP
+// failures in a row their endpoint is skipped for a minute, so a dead or hanging
+// API doesn't slow down every banner. One slow user must not trip it, hence the
+// threshold. State is per warm serverless instance.
+const QUERY_TIMEOUT_MS = 15000;
 const OPTIONAL_OUTAGE_THRESHOLD = 3;
 const OPTIONAL_OUTAGE_SKIP_MS = 60000;
 const optionalEndpointState = new Map(); // url -> { failures, skipUntil }
@@ -127,7 +127,7 @@ class GraphQLUtils {
               headers: {
                 'Content-Type': 'application/json',
               },
-              timeout: query.optional ? OPTIONAL_QUERY_TIMEOUT_MS : REQUIRED_QUERY_TIMEOUT_MS,
+              timeout: QUERY_TIMEOUT_MS,
             }
           );
 
