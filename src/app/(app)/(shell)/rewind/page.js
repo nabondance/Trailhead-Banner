@@ -1,7 +1,9 @@
+import { cacheLife } from 'next/cache';
+import FreshVisit from '@/components/app/FreshVisit';
 import RewindClosed from '@/components/app/rewind/RewindClosed';
 import SnowGlobePage from '@/components/app/rewind/SnowGlobePage';
 import JsonLd from '@/components/JsonLd';
-import { getCurrentProfile } from '@/utils/account/profile';
+import { getLateProfile } from '@/utils/account/profile';
 import { getGenerationCount } from '@/utils/bannerCountUtils';
 import { REWIND_YEAR, isRewindOpen } from '@/utils/rewindPeriod';
 import { breadcrumbJsonLd, pageMetadata } from '@/utils/seoUtils';
@@ -13,19 +15,28 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Rewind – your Trailhead year in review',
 });
 
-// Rendered on every request (the header reads the session), so the page opens and closes with the Rewind period
+// The page opens and closes with the Rewind period, one hour late at most
+async function getPeriod() {
+  'use cache';
+  cacheLife('minutes');
+  return { open: isRewindOpen(), thisYear: new Date().getUTCFullYear() };
+}
+
 export default async function Rewind() {
+  const { open, thisYear } = await getPeriod();
   return (
     <>
       <JsonLd data={breadcrumbJsonLd('Trailhead Rewind', '/rewind')} />
-      {isRewindOpen() ? (
-        <SnowGlobePage
-          count={await getGenerationCount('rewinds', REWIND_YEAR)}
-          username={(await getCurrentProfile())?.username ?? ''}
-        />
+      {open ? (
+        <FreshVisit>
+          <SnowGlobePage
+            count={await getGenerationCount('rewinds', REWIND_YEAR)}
+            accountUsername={getLateProfile((profile) => profile.username)}
+          />
+        </FreshVisit>
       ) : (
         // closed from February to November: the next edition is this year's
-        <RewindClosed nextYear={new Date().getUTCFullYear()} />
+        <RewindClosed nextYear={thisYear} />
       )}
     </>
   );

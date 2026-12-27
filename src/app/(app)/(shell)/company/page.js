@@ -1,5 +1,7 @@
 import CompanyGenerator from '@/components/app/generator/CompanyGenerator';
+import { LateFavoritesProvider } from '@/components/app/generator/FavoritesContext';
 import GeneratorPage from '@/components/app/generator/GeneratorPage';
+import { getLateProfile } from '@/utils/account/profile';
 import { getGenerationCount } from '@/utils/bannerCountUtils';
 import { pageMetadata } from '@/utils/seoUtils';
 
@@ -17,7 +19,9 @@ export default async function CompanyPage() {
       title="Your team's banner"
       subtitle='The certifications, superbadges and Agentblazer levels of your team.'
     >
-      <CompanyGenerator count={await getGenerationCount('company_banners')} />
+      <LateFavoritesProvider favorites={getLateProfile((profile) => profile.favorites)}>
+        <CompanyGenerator count={await getGenerationCount('company_banners')} />
+      </LateFavoritesProvider>
     </GeneratorPage>
   );
 }

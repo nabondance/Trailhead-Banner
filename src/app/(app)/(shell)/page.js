@@ -1,7 +1,9 @@
+import { Suspense } from 'react';
 import { after } from 'next/server';
 import { warmBannerData } from '@/banner/api/warmBannerData';
 import Announcements, { Bar } from '@/components/app/generator/Announcements';
 import BannerGenerator from '@/components/app/generator/BannerGenerator';
+import { FavoritesProvider } from '@/components/app/generator/FavoritesContext';
 import GeneratorPage from '@/components/app/generator/GeneratorPage';
 import { KeptBackgroundsProvider } from '@/components/app/generator/KeptBackgroundsContext';
 import SponsorsSection from '@/components/app/generator/SponsorsSection';
@@ -9,7 +11,7 @@ import { getHomeNotice } from '@/utils/account/outdatedBanner';
 import { getBannerCount, getGenerationCount, formatBannerCount } from '@/utils/bannerCountUtils';
 import { setupToRequest } from '@/utils/bannerSetup';
 import { APP_ENV } from '@/utils/envUtils';
-import { getGeneratorStart } from '@/utils/generatorStart';
+import { SIGNED_OUT_START, getGeneratorStart } from '@/utils/generatorStart';
 import { SITE_URL, pageMetadata } from '@/utils/seoUtils';
 
 const title = 'Trailhead Banner – LinkedIn Banner for Trailblazers';
@@ -36,11 +38,22 @@ const PreviewBar = () => (
   </Bar>
 );
 
-export default async function Home({ searchParams }) {
+async function PersonalGenerator({ searchParams, count }) {
   const start = await getGeneratorStart(await searchParams);
   // Not awaited: the page is sent first
   const warmed = start.username ? warmBannerData(setupToRequest(start.setup, start.username)) : null;
   if (warmed) after(() => warmed);
+  return (
+    <FavoritesProvider favorites={start.favorites}>
+      <KeptBackgroundsProvider kept={start.kept}>
+        <BannerGenerator count={count} start={start} outdated={warmed && getHomeNotice(warmed)} />
+      </KeptBackgroundsProvider>
+    </FavoritesProvider>
+  );
+}
+
+export default async function Home({ searchParams }) {
+  const count = await getGenerationCount('banners');
   return (
     <GeneratorPage
       title='Generate your LinkedIn banner'
@@ -53,13 +66,16 @@ export default async function Home({ searchParams }) {
       }
       after={<SponsorsSection />}
     >
-      <KeptBackgroundsProvider kept={start.kept}>
-        <BannerGenerator
-          count={await getGenerationCount('banners')}
-          start={start}
-          outdated={warmed && getHomeNotice(warmed)}
-        />
-      </KeptBackgroundsProvider>
+      <Suspense
+        fallback={
+          // Inert: what is typed here would be lost when the real form takes its place
+          <div inert>
+            <BannerGenerator count={count} start={SIGNED_OUT_START} />
+          </div>
+        }
+      >
+        <PersonalGenerator searchParams={searchParams} count={count} />
+      </Suspense>
     </GeneratorPage>
   );
 }

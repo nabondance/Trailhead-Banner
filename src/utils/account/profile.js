@@ -42,3 +42,10 @@ export async function getCurrentProfile() {
   const user = await getCurrentUser();
   return user ? getProfile(user.id) : null;
 }
+
+/** Something of that profile for a prerendered page: a promise to pass to a client component, which never rejects. */
+export const getLateProfile = (pick) =>
+  getCurrentProfile().then(
+    (profile) => profile && pick(profile),
+    () => null
+  );

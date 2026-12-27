@@ -3,6 +3,9 @@ import { SignOutForm } from '@/components/app/AccountMenu';
 import { PhoneNav, SidebarNav } from '@/components/app/account/AccountNav';
 import { getCurrentUser } from '@/utils/auth/currentUser';
 
+// Nothing to show before the session is read: signed-out visitors are redirected. Each page repeats it: Next checks them one by one
+export const instant = false;
+
 export default async function AccountLayout({ children }) {
   // The page sends signed-out visitors to /login: only the page knows its own URL to come back to
   if (!(await getCurrentUser())) return children;

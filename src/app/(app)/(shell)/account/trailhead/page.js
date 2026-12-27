@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { BadgeCheck } from 'lucide-react';
 import AccountHeader from '@/components/app/account/AccountHeader';
+import FreshVisit from '@/components/app/FreshVisit';
 import Panel from '@/components/app/account/Panel';
 import TrailheadSnapshot, { ProfileUnavailable, SnapshotSkeleton } from '@/components/app/account/TrailheadSnapshot';
 import UsernameForm from '@/components/app/account/UsernameForm';
@@ -34,12 +35,14 @@ const readPendingCode = (userId, thUserId) =>
     return null;
   });
 
+export const instant = false;
+
 export default async function TrailheadProfilePage() {
   const user = await requireUser('/account/trailhead');
   const profile = await getProfile(user.id);
   const pendingCode = profile?.thUserId && !profile.verified ? await readPendingCode(user.id, profile.thUserId) : null;
   return (
-    <>
+    <FreshVisit>
       <AccountHeader title='Trailhead profile' />
       <div className='grid grid-cols-[minmax(0,1fr)] items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
         {profile ? (
@@ -60,6 +63,6 @@ export default async function TrailheadProfilePage() {
           </Suspense>
         )}
       </div>
-    </>
+    </FreshVisit>
   );
 }

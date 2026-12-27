@@ -81,3 +81,12 @@ export const validateUsernameWithApi = async (username) => {
 // lowercase letters, digits, dot, underscore and dash. The API only saves
 // globes under names that pass, so every saved globe has a working link.
 export const REWIND_LINK_USERNAME = /^[a-z0-9._-]{1,64}$/;
+
+/** The username in the address of a personal link, as typed: it may still have capitals or be invalid. */
+export const readLinkUsername = (segment) => {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+};
