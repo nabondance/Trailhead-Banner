@@ -27,7 +27,7 @@ export default function SiteHeader() {
   return (
     <header className='sticky top-0 z-40 border-b bg-background/85 font-brand backdrop-blur'>
       <div className='mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 max-sm:gap-2'>
-        <Link href='/' className='flex items-center gap-3'>
+        <Link href='/' prefetch={false} className='flex items-center gap-3'>
           <Image
             src='/assets/logos/trailhead-banner-logo.svg'
             alt=''
