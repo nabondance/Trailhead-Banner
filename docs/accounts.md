@@ -27,6 +27,7 @@ Without a user, `requireApiUser()` has already sent the response: `401`, `429` o
 
 `src/proxy.js` (Next 16 renamed Middleware to Proxy) refreshes an expired session before a page renders, because Server Components cannot write cookies.
 
+- `/account…` without a session cookie is redirected to `/login` here, and a Rewind link with capitals or an invalid name is redirected or answered 404: a page starts with its prerendered part, so what it finds out itself comes inside a `200` (see [Prerendered pages](#prerendered-pages)).
 - Matcher: pages only. API routes, `/auth/signout`, `_next` files and static assets are excluded.
 - Visitors without an `sb-<project-ref>-auth-token` cookie return straight away, with no Supabase call.
 - With a session, the proxy only contacts Supabase Auth when the access token expires within 90 seconds or already did: `getClaims()` then refreshes it. Otherwise the page checks the user itself (`getUser()`), so a signed-in page load makes one call to Supabase Auth.
@@ -67,6 +68,19 @@ The account routes that take a body accept 16 KB at most, except the backgrounds
 The account pages (`/account`, `/account/banner`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` (`pageMetadata({ noindex: true })`) and stay out of the sitemap.
 
 `next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. The providers they accept are `PROVIDER_IDS` (`src/utils/auth/providers.js`). A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
+
+## Prerendered pages
+
+With Cache Components (`cacheComponents` in `next.config.mjs`), the pages are prerendered and served from the CDN; only what depends on the visitor is rendered on each request:
+
+- **Header**: the account slot (`AccountSlot`, in `Suspense`, in a space as wide as "Sign in")
+- **Home**: the form (`PersonalGenerator`), over an inert copy of the signed-out one
+- **Company, Gallery, Rewind**: favorites or username, as a promise that the client component reads with `useSettled()`
+- **Account pages, login, personal Rewind links**: the whole page (`instant = false`)
+
+Never read the session in a `'use cache'` function: its result is shared between visitors.
+
+Next keeps the last pages of a tab with their state. `FreshVisit` makes a page start over on each visit: put it around any page with a form or a generated image.
 
 ## Two sign-in methods, one account
 

@@ -125,6 +125,8 @@ When creating a new page or editing an existing one, always add or update its me
 
 See any existing page (e.g. `src/app/(app)/(shell)/gallery/page.js`) as a reference.
 
+Pages are prerendered (Cache Components): read cookies, `searchParams` or uncached data inside `Suspense`, and the clock in a `'use cache'` function. See "Prerendered pages" in `docs/accounts.md`.
+
 When **adding** a new page, also update:
 
 1. `src/app/sitemap.js` — add an entry with appropriate `priority` and `changeFrequency`

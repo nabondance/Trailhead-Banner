@@ -1,4 +1,5 @@
 import AccountHeader from '@/components/app/account/AccountHeader';
+import FreshVisit from '@/components/app/FreshVisit';
 import Panel from '@/components/app/account/Panel';
 import SetupEditor from '@/components/app/account/SetupEditor';
 import { ProfileUnavailable } from '@/components/app/account/TrailheadSnapshot';
@@ -19,6 +20,8 @@ export const metadata = pageMetadata({
   noindex: true,
 });
 
+export const instant = false;
+
 export default async function MyBannerPage({ searchParams }) {
   const user = await requireUser('/account/banner');
   const { edit } = await searchParams;
@@ -28,7 +31,7 @@ export default async function MyBannerPage({ searchParams }) {
   const latest = edit === 'latest' && profile ? await getLastOwnBanner(user.id, profile.thUserId) : null;
   const setup = latest ? readSetup(latest.thb_options) : (profile?.setup ?? DEFAULT_SETUP);
   return (
-    <>
+    <FreshVisit>
       <AccountHeader title='My banner' />
       {!profile ? (
         <ProfileUnavailable />
@@ -48,6 +51,6 @@ export default async function MyBannerPage({ searchParams }) {
           <UsernameForm />
         </Panel>
       )}
-    </>
+    </FreshVisit>
   );
 }

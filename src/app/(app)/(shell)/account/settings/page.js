@@ -2,6 +2,7 @@ import { after } from 'next/server';
 import { Check, LogOut, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AccountHeader from '@/components/app/account/AccountHeader';
+import FreshVisit from '@/components/app/FreshVisit';
 import DeleteAccount from '@/components/app/account/DeleteAccount';
 import Panel from '@/components/app/account/Panel';
 import StarCheck from '@/components/app/account/StarCheck';
@@ -39,6 +40,8 @@ function starStatus({ githubUsername, hasStarred, starCheckedAt }) {
   return `${starCheckedAt ? 'Not starred. ' : ''}Star the project to get more from some features.`;
 }
 
+export const instant = false;
+
 export default async function SettingsPage({ searchParams }) {
   const user = await requireUser('/account/settings');
   const shown = displayUser(user);
@@ -50,7 +53,7 @@ export default async function SettingsPage({ searchParams }) {
   const missing = PROVIDERS.find(([provider]) => provider === tried && !isConnected(provider));
   const problem = missing && Object.hasOwn(LINK_PROBLEMS, link) && LINK_PROBLEMS[link](missing[1]);
   return (
-    <>
+    <FreshVisit>
       <AccountHeader title='Settings' />
       <div className='grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4'>
         <section className='flex items-center gap-3 rounded-xl border bg-card p-5 lg:hidden'>
@@ -121,6 +124,6 @@ export default async function SettingsPage({ searchParams }) {
           <DeleteAccount />
         </Panel>
       </div>
-    </>
+    </FreshVisit>
   );
 }
