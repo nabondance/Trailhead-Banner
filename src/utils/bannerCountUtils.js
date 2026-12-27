@@ -1,5 +1,5 @@
 import { cache } from 'react';
-import { unstable_cache } from 'next/cache';
+import { cacheLife, unstable_cache } from 'next/cache';
 import { supabase } from './supabaseUtils';
 import { fetchGenerationCount } from './generationCountUtils';
 
@@ -17,6 +17,20 @@ const fetchCount = async (table, year) => {
 // A failure throws, so it is never kept
 const cachedCount = unstable_cache(fetchCount, ['generation-count'], { revalidate: 300 });
 
+// Here a failure is cached, briefly: Next can't prerender a page whose data isn't cached, and the build would fail
+async function countOrNull(table, year) {
+  'use cache';
+  try {
+    const count = await cachedCount(table, year);
+    cacheLife({ revalidate: 300 });
+    return count;
+  } catch (error) {
+    console.error(`Error fetching ${table} count:`, error);
+    cacheLife({ revalidate: 60 });
+    return null;
+  }
+}
+
 /**
  * Server-side generation total for a table: metadata, JSON-LD, llms.txt, and the first value of the visible
  * counter (CountLine). Kept for 5 minutes, because the redesigned pages render on every request.
@@ -24,15 +38,7 @@ const cachedCount = unstable_cache(fetchCount, ['generation-count'], { revalidat
  * @param {number} [year] - count only that Rewind edition (rewinds only)
  * @returns {Promise<number|null>} null when the count can't be fetched
  */
-export const getGenerationCount = cache(async (table, year) => {
-  if (!supabase) return null;
-  try {
-    return await cachedCount(table, year);
-  } catch (error) {
-    console.error(`Error fetching ${table} count:`, error);
-    return null;
-  }
-});
+export const getGenerationCount = cache(async (table, year) => (supabase ? countOrNull(table, year) : null));
 
 /**
  * Server-side total of generated banners.

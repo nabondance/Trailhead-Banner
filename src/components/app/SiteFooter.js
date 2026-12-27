@@ -1,3 +1,4 @@
+import { cacheLife } from 'next/cache';
 import Image from 'next/image';
 import { Star } from 'lucide-react';
 import { REPO, REPO_URL } from '@/utils/account/repo';
@@ -33,15 +34,21 @@ const COLUMNS = [
   ],
 ];
 
+// A failure is cached too, briefly: Next can't prerender a page whose data isn't cached, and the build would fail
 async function getStars() {
+  'use cache';
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}`, {
       headers: { ...(process.env.GITHUB_TOKEN && { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }) },
       next: { revalidate: 3600 },
       signal: AbortSignal.timeout(2000),
     });
-    return res.ok ? ((await res.json()).stargazers_count ?? null) : null;
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    const { stargazers_count: stars = null } = await res.json();
+    cacheLife({ revalidate: 3600 });
+    return stars;
   } catch {
+    cacheLife({ revalidate: 60 });
     return null;
   }
 }

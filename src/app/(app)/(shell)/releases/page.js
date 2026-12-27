@@ -1,3 +1,4 @@
+import { cacheLife } from 'next/cache';
 import JsonLd from '@/components/JsonLd';
 import { GitHubMark } from '@/components/app/BrandMarks';
 import ContentPage, { PageHeader } from '@/components/app/ContentPage';
@@ -14,7 +15,9 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
 });
 
+// A failure is cached too, briefly: Next can't prerender a page whose data isn't cached, and the build would fail
 async function getReleases() {
+  'use cache';
   try {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
       headers: {
@@ -30,9 +33,12 @@ async function getReleases() {
       throw new Error('API response is not an array');
     }
 
-    return filterReleases(releasesData);
+    const releases = filterReleases(releasesData);
+    cacheLife({ revalidate: 3600 });
+    return releases;
   } catch (error) {
     console.error('Error fetching releases:', error);
+    cacheLife({ revalidate: 60 });
     return null;
   }
 }
