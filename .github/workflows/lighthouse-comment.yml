@@ -20,7 +20,7 @@ concurrency:
 jobs:
   comment:
     name: Post Lighthouse Comment
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 10
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
