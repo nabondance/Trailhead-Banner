@@ -4,12 +4,6 @@
       "startServerCommand": "pnpm start",
       "startServerReadyPattern": "Ready",
       "startServerReadyTimeout": 60000,
-      "url": [
-        "http://localhost:3000/",
-        "http://localhost:3000/gallery",
-        "http://localhost:3000/company",
-        "http://localhost:3000/rewind"
-      ],
       "numberOfRuns": 3,
       "settings": {
         "throttlingMethod": "devtools",
