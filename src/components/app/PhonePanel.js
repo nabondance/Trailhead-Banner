@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense, use } from 'react';
 import { usePathname } from 'next/navigation';
 import { Moon, Sun, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -32,8 +33,30 @@ const SectionLabel = ({ className = '', children }) => (
   </span>
 );
 
+function AccountLinks({ account }) {
+  const user = use(account);
+  return (
+    user && (
+      <div className='mt-4 border-t pt-2'>
+        <SectionLabel className='block truncate pt-2'>{user.name}</SectionLabel>
+        <MenuLink href='/account' className='text-base'>
+          Your account
+        </MenuLink>
+        <SignOutForm>
+          <button
+            type='submit'
+            className='flex h-12 w-full items-center rounded-md px-3 text-base text-muted-foreground hover:text-foreground'
+          >
+            Sign out
+          </button>
+        </SignOutForm>
+      </div>
+    )
+  );
+}
+
 /** The phone's side panel, loaded late by HeaderActions.js. `button`: a ref to the button that opens it. */
-export default function PhonePanel({ user, open, onOpenChange, button }) {
+export default function PhonePanel({ account, open, onOpenChange, button }) {
   const { dark, toggle } = useThemeToggle();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -63,22 +86,9 @@ export default function PhonePanel({ user, open, onOpenChange, button }) {
             </MenuLink>
           ))}
         </nav>
-        {user && (
-          <div className='mt-4 border-t pt-2'>
-            <SectionLabel className='block truncate pt-2'>{user.name}</SectionLabel>
-            <MenuLink href='/account' className='text-base'>
-              Your account
-            </MenuLink>
-            <SignOutForm>
-              <button
-                type='submit'
-                className='flex h-12 w-full items-center rounded-md px-3 text-base text-muted-foreground hover:text-foreground'
-              >
-                Sign out
-              </button>
-            </SignOutForm>
-          </div>
-        )}
+        <Suspense>
+          <AccountLinks account={account} />
+        </Suspense>
         <div className='mt-auto border-t pt-2'>
           <button
             type='button'

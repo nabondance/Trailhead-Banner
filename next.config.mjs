@@ -8,6 +8,9 @@ const nextConfig = {
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean),
+  cacheComponents: true,
+  // true makes most page views prefetch the home page with the session, a function call each, and pages 10 KB heavier
+  partialPrefetching: false,
   experimental: {
     globalNotFound: true,
   },

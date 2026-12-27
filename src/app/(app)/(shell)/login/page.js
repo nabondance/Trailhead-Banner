@@ -16,6 +16,9 @@ export const metadata = pageMetadata({
   noindex: true,
 });
 
+// Nothing to show before the session is read: a signed-in visitor is redirected
+export const instant = false;
+
 export default async function LoginPage({ searchParams }) {
   const params = await searchParams;
   const next = safeNextPath(params.next);

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { cookies } from 'next/headers';
+import { connection } from 'next/server';
 import { authCookieOptions, isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
 
 /**
@@ -9,6 +10,8 @@ import { authCookieOptions, isAuthConfigured, supabaseAnonKey, supabaseUrl } fro
  */
 export async function createSupabaseServerClient() {
   if (!isAuthConfigured) return null;
+  // supabase-js compares the session with the clock, which Next only allows while answering a request
+  await connection();
   const cookieStore = await cookies();
   return createServerClient(supabaseUrl, supabaseAnonKey, {
     cookieOptions: authCookieOptions,

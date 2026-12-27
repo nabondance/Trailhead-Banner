@@ -16,10 +16,22 @@ function setupFromLink({ bg, procedural, preset }, base) {
   return example ? readSetup({ ...examples.defaultOptions, ...example.options }) : null;
 }
 
+/** How the generator opens for everyone else: also what the prerendered page shows until the visitor is known. */
+export const SIGNED_OUT_START = {
+  signedIn: false,
+  username: '',
+  canSaveUsername: false,
+  savedSetup: undefined,
+  setup: DEFAULT_SETUP,
+  kept: null,
+  favorites: null,
+  customizing: false,
+};
+
 /**
  * How the personal generator opens: with the account's username and saved setup when signed in, and with what the link
  * asks for. `savedSetup` is null when the account has none, undefined when it could not be read. `kept`: the account's own
- * background images (see getKeptBackgrounds), null when signed out.
+ * background images (see getKeptBackgrounds), null when signed out. `favorites`: its favorite backgrounds.
  */
 export async function getGeneratorStart(searchParams) {
   const user = await getCurrentUser();
@@ -36,6 +48,7 @@ export async function getGeneratorStart(searchParams) {
     savedSetup: profile?.setup,
     setup: asked ?? base,
     kept,
+    favorites: profile?.favorites,
     customizing: Boolean(asked),
   };
 }

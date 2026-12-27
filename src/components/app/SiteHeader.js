@@ -7,17 +7,23 @@ import { DesktopActions, PhoneActions } from './HeaderActions';
 
 const navLink = 'text-foreground decoration-brand decoration-2 underline-offset-8 hover:underline';
 
-// Rendered on the server with the session, so the account slot is right on first paint
-export default async function SiteHeader() {
+async function getAccount() {
   const account = await getCurrentUser();
-  const user = account && {
-    ...displayUser(account),
-    // Not awaited: the page doesn't wait for a line of the closed menu
-    username: getProfile(account.id).then(
-      (profile) => profile?.username ?? null,
-      () => null
-    ),
-  };
+  return (
+    account && {
+      ...displayUser(account),
+      // Not awaited: the account slot doesn't wait for a line of the closed menu
+      username: getProfile(account.id).then(
+        (profile) => profile?.username ?? null,
+        () => null
+      ),
+    }
+  );
+}
+
+// Prerendered, except the account slot: `account` is a promise, sent when the page is requested
+export default function SiteHeader() {
+  const account = getAccount();
   return (
     <header className='sticky top-0 z-40 border-b bg-background/85 font-brand backdrop-blur'>
       <div className='mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 max-sm:gap-2'>
@@ -41,8 +47,8 @@ export default async function SiteHeader() {
             Gallery
           </a>
         </nav>
-        <PhoneActions user={user} />
-        <DesktopActions user={user} />
+        <PhoneActions account={account} />
+        <DesktopActions account={account} />
       </div>
     </header>
   );
