@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_IDS } from '../../../utils/auth/providers';
 import { createSupabaseServerClient } from '../../../utils/auth/serverClient';
 import { loginErrorUrl, safeNextPath } from '../../../utils/auth/safeNextPath';
-
-const PROVIDERS = new Set(['google', 'github']);
 
 // GET /auth/login?provider=google|github&next=/path
 export async function GET(request) {
   const { searchParams, origin } = new URL(request.url);
   const provider = searchParams.get('provider');
-  if (!PROVIDERS.has(provider)) {
+  if (!PROVIDER_IDS.has(provider)) {
     return NextResponse.json({ error: 'Unknown provider' }, { status: 400 });
   }
 

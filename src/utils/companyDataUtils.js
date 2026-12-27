@@ -1,30 +1,14 @@
 import { getHighestAgentblazerRankPerYear } from './dataUtils.js';
+import { padTrailheadDate } from './trailheadDate.js';
 
 const CTA_CERT_TITLE = 'Salesforce Certified Technical Architect';
-
-// Agentblazer level display order (highest prestige first).
-// API numbering: Legend=3, Innovator=2, Champion=1 — Champion is the ENTRY level.
-const AGENTBLAZER_LEVELS = ['Legend', 'Innovator', 'Champion'];
 
 // sfdx-hardis training badge levels display order (highest first)
 const SFDX_HARDIS_LEVELS = [3, 2, 1];
 
 /**
- * Zero-pad a Trailhead date ("2025-2-5" → "2025-02-05") so string order is
- * chronological. Anything after the date part (time) is kept as-is.
- * @param {string} value
- * @returns {string}
- */
-function toSortableDate(value) {
-  return String(value).replace(
-    /^(\d{4})-(\d{1,2})-(\d{1,2})/,
-    (_, y, m, d) => `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`
-  );
-}
-
-/**
  * Determine the agentblazer level for a user given their raw agentblazer data and display mode.
- * @param {Object} agentblazerData - Raw agentblazer data from GraphQL
+ * @param {Object} agentblazerData - What holds learnerStatusLevels (the user's rankData)
  * @param {string} displayMode - 'current' or 'allTimeHigh'
  * @returns {string|null} Level title or null
  */
@@ -75,7 +59,7 @@ function certPassesTypeFilter(cert, options) {
 /**
  * Aggregate data from multiple users into a company data object.
  *
- * @param {Array} usersData - Array of { username, rankData, certificationsData, superbadgesData, mvpData, agentblazerData }
+ * @param {Array} usersData - Array of { username, rankData, certificationsData, superbadgesData, mvpData, sfdxHardisLevel }
  * @param {Object} options - Banner options
  * @returns {Object} Aggregated company data
  */
@@ -87,7 +71,7 @@ export function aggregateCompanyData(usersData, options = {}) {
   // Map: cert title → { cert object, holders: [{ username, dateCompleted, expired }] }
   const certMap = new Map();
   // All cert titles for the CSV columns: unlike certMap, never filtered by the
-  // includeExpiredCertifications display option — the CSV exports full truth
+  // display options (certification families, expired) — the CSV exports full truth
   const csvCertTitleSet = new Set();
 
   // --- Superbadge aggregation ---
@@ -103,8 +87,6 @@ export function aggregateCompanyData(usersData, options = {}) {
 
   // --- Agentblazer ---
   const agentblazerCounts = { Innovator: 0, Champion: 0, Legend: 0 };
-  const agentblazerCurrentLevels = []; // for CSV: current level per user
-  const agentblazerAllTimeLevels = []; // for CSV: all-time high per user
 
   // --- sfdx-hardis training badges (highest level per user) ---
   const sfdxHardisCounts = { 3: 0, 2: 0, 1: 0 };
@@ -113,7 +95,7 @@ export function aggregateCompanyData(usersData, options = {}) {
   const perUserData = [];
 
   for (const user of usersData) {
-    const { username, rankData, certificationsData, superbadgesData, mvpData, agentblazerData, sfdxHardisLevel } = user;
+    const { username, rankData, certificationsData, superbadgesData, mvpData, sfdxHardisLevel } = user;
 
     // Badges
     totalBadges += rankData?.earnedBadgesCount || 0;
@@ -137,14 +119,13 @@ export function aggregateCompanyData(usersData, options = {}) {
     let hasCta = false;
 
     for (const cert of certs) {
-      if (!certPassesTypeFilter(cert, options)) continue;
-
       const isExpired = cert.status?.expired === true;
       const isRetired = cert.status?.title === 'Retired';
 
-      // Per-user truth (feeds the CSV): count every cert regardless of the
-      // includeExpiredCertifications display option — the CSV is an audit
-      // artifact, banner options are cosmetic. Active excludes retired.
+      // Per-user truth (feeds the CSV, the CTA counter and the maintenance notice):
+      // count every cert regardless of the display options (certification families,
+      // expired) — the CSV is an audit artifact, banner options are cosmetic.
+      // Active excludes retired.
       userTotalCerts++;
       if (isExpired) {
         userExpiredCerts++;
@@ -157,7 +138,8 @@ export function aggregateCompanyData(usersData, options = {}) {
 
       if (cert.title === CTA_CERT_TITLE && !isExpired && !isRetired) hasCta = true;
 
-      // Banner display: skip expired if option says active only
+      // Banner display: skip a hidden certification family, and expired if option says active only
+      if (!certPassesTypeFilter(cert, options)) continue;
       if (!includeExpired && isExpired) continue;
 
       // Add to cert map
@@ -193,11 +175,8 @@ export function aggregateCompanyData(usersData, options = {}) {
     }
 
     // Agentblazer
-    const currentLevel = getUserAgentblazerLevel(agentblazerData, 'current');
-    const allTimeHighLevel = getUserAgentblazerLevel(agentblazerData, 'allTimeHigh');
-
-    agentblazerCurrentLevels.push({ username, level: currentLevel });
-    agentblazerAllTimeLevels.push({ username, level: allTimeHighLevel });
+    const currentLevel = getUserAgentblazerLevel(rankData, 'current');
+    const allTimeHighLevel = getUserAgentblazerLevel(rankData, 'allTimeHigh');
 
     // Count for banner using selected display mode
     const levelForBanner = agentblazerDisplayMode === 'allTimeHigh' ? allTimeHighLevel : currentLevel;
@@ -205,8 +184,7 @@ export function aggregateCompanyData(usersData, options = {}) {
       agentblazerCounts[levelForBanner]++;
     }
 
-    // sfdx-hardis — the chunked flow sends user data back from the client, so
-    // only trust a known level
+    // sfdx-hardis: only count a known level
     const userSfdxHardisLevel = SFDX_HARDIS_LEVELS.includes(sfdxHardisLevel) ? sfdxHardisLevel : null;
     if (userSfdxHardisLevel) sfdxHardisCounts[userSfdxHardisLevel]++;
 
@@ -224,7 +202,7 @@ export function aggregateCompanyData(usersData, options = {}) {
       agentblazer_alltime_high: allTimeHighLevel || 'none',
       sfdx_hardis_level: userSfdxHardisLevel || 'none',
       cta: hasCta,
-      certs: certs.filter((c) => certPassesTypeFilter(c, options)),
+      certs,
     });
   }
 
@@ -242,7 +220,7 @@ export function aggregateCompanyData(usersData, options = {}) {
       holders
         .map((h) => h.dateCompleted)
         .filter(Boolean)
-        .sort((a, b) => toSortableDate(a).localeCompare(toSortableDate(b)))[0] || null;
+        .sort((a, b) => padTrailheadDate(a).localeCompare(padTrailheadDate(b)))[0] || null;
 
     // For the banner: show as active unless everyone has it expired
     const displayExpired = allExpired && !isRetired;
@@ -303,13 +281,6 @@ export function aggregateCompanyData(usersData, options = {}) {
     // For CSV — cert columns come from the unfiltered title set so the export
     // is complete even when display options hide certs from the banner
     perUserData,
-    agentblazerCurrentLevels,
-    agentblazerAllTimeLevels,
     allCertTitles: [...csvCertTitleSet],
-
-    // Metadata
-    agentblazerLevels: AGENTBLAZER_LEVELS,
   };
 }
-
-export { CTA_CERT_TITLE, AGENTBLAZER_LEVELS, SFDX_HARDIS_LEVELS };

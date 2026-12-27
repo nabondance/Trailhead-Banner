@@ -36,10 +36,9 @@ export const QUERY_MAP = {
   GET_USER_CERTIFICATIONS: {
     query: GET_USER_CERTIFICATIONS,
     url: 'https://profile.api.trailhead.com/graphql',
-    buildVariables: (username, params) => ({
+    buildVariables: (username) => ({
       slug: username,
       hasSlug: true,
-      count: params.count || 100,
     }),
   },
   GET_TRAILHEAD_BADGES: {
@@ -155,13 +154,13 @@ export function buildRewindQueries(username) {
     {
       name: 'GET_USER_CERTIFICATIONS',
       query: QUERY_MAP.GET_USER_CERTIFICATIONS.query,
-      variables: QUERY_MAP.GET_USER_CERTIFICATIONS.buildVariables(username, { count: 100 }),
+      variables: QUERY_MAP.GET_USER_CERTIFICATIONS.buildVariables(username),
       url: QUERY_MAP.GET_USER_CERTIFICATIONS.url,
     },
     {
       name: 'GET_STAMPS',
       query: QUERY_MAP.GET_STAMPS.query,
-      variables: QUERY_MAP.GET_STAMPS.buildVariables(username, { first: 50 }),
+      variables: QUERY_MAP.GET_STAMPS.buildVariables(username, { first: 100 }),
       url: QUERY_MAP.GET_STAMPS.url,
     },
     {

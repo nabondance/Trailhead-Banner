@@ -1,6 +1,5 @@
 import { SERVER_ENV } from '../utils/envUtils';
-
-const noIndexPaths = [];
+import { SITE_URL } from '../utils/seoUtils';
 
 export default function robots() {
   if (SERVER_ENV !== 'production') {
@@ -8,7 +7,7 @@ export default function robots() {
       rules: [
         {
           userAgent: '*',
-          disallow: '*',
+          disallow: '/',
         },
       ],
     };
@@ -21,9 +20,9 @@ export default function robots() {
       {
         userAgent: '*',
         allow: '/',
-        disallow: ['/api/', ...noIndexPaths],
+        disallow: ['/api/', '/auth/'],
       },
     ],
-    sitemap: 'https://thb.nabondance.me/sitemap.xml',
+    sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

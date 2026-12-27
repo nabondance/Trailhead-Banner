@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { validateUsernameWithApi } from '@/utils/usernameValidation';
+import { MAX_USERNAME_LENGTH, validateUsernameWithApi } from '@/utils/usernameValidation';
 
 const PARALLEL_CHECKS = 4;
 
 const stateOf = ({ state, unavailable }) => (unavailable ? 'unchecked' : state);
 // Statuses of /api/banner/company; the others (timeout, rate limit) say nothing about the username
 const FAILED_STATES = { private: 'private', not_found: 'invalid' };
+
+const isTooLong = (username) => username.length > MAX_USERNAME_LENGTH;
+/** The usernames to ask for: one that is too long stays in the list as invalid, but the API would drop it unreported. */
+export const usernamesOf = (team) => team.map((m) => m.username).filter((username) => !isTooLong(username));
 
 /**
  * The company team: [{ username, state }], state being 'checking', 'ok', 'private', 'invalid' or 'unchecked'.
@@ -57,11 +61,14 @@ export default function useTeam() {
       return true;
     });
     if (added.length > 0) {
-      update((members) => [...members, ...added.map((username) => ({ username, state: 'checking' }))]);
-      queue.current.push(...added);
+      update((members) => [
+        ...members,
+        ...added.map((username) => ({ username, state: isTooLong(username) ? 'invalid' : 'checking' })),
+      ]);
+      queue.current.push(...added.filter((username) => !isTooLong(username)));
       for (let i = 0; i < Math.min(PARALLEL_CHECKS, added.length); i++) check();
     }
-    return current.current.map((m) => m.username);
+    return usernamesOf(current.current);
   };
 
   const remove = (username) => {

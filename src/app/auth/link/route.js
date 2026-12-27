@@ -1,14 +1,13 @@
 import { NextResponse } from 'next/server';
+import { PROVIDER_IDS } from '../../../utils/auth/providers';
 import { linkResultUrl } from '../../../utils/auth/safeNextPath';
 import { createSupabaseServerClient } from '../../../utils/auth/serverClient';
-
-const PROVIDERS = new Set(['google', 'github']);
 
 // POST (form field `provider`): add Google or GitHub as a sign-in method of the signed-in account. POST only: a link or a prefetch must not start it
 export async function POST(request) {
   const { origin } = new URL(request.url);
   const provider = (await request.formData().catch(() => null))?.get('provider');
-  if (!PROVIDERS.has(provider)) {
+  if (!PROVIDER_IDS.has(provider)) {
     return NextResponse.json({ error: 'Unknown provider' }, { status: 400 });
   }
 

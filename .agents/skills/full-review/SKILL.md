@@ -1,6 +1,6 @@
 ---
 name: full-review
-description: Review a PR or the current branch two ways at once — a zero-context code-goldfish (as in /cold-review) running in the background while this session reviews with full project context, plus the security-reviewer when the diff touches API routes or URL/image handling — then merge the findings into one report, marking where the reviews agree or disagree. Read-only. Use when the user asks for a full, thorough or complete review of a PR or branch.
+description: Review a PR or the current branch two ways at once — a zero-context code-goldfish (as in /cold-review) running in the background while this session reviews with full project context, plus the security-reviewer when the diff touches API routes, auth or account code, or URL/image handling — then merge the findings into one report, marking where the reviews agree or disagree. Read-only. Use when the user asks for a full, thorough or complete review of a PR or branch.
 argument-hint: '[pr number | pr url] [--goal "<what the change should do>"]'
 ---
 
@@ -16,13 +16,16 @@ Read-only. The report goes to chat; nothing is written to the repo or GitHub.
    those three things. Do not wait for it.
 
 2. **Security side, only if the diff touches** `src/pages/api/`,
-   `src/banner/api/`, `src/utils/urlSafety.js`, `src/utils/imageSafety.js`,
-   `src/utils/imageValidation.js`, `src/utils/usernameValidation.js` or
-   `src/utils/rateLimit.js`: spawn the `security-reviewer` agent in the same
-   message. Its prompt gives the diff path and the tree path, and says to
-   review only the changes in that diff, to read and cite files under the tree
-   only (never the current checkout, which is another branch), and to return
-   at most 5 findings in the `file:line — trigger → what goes wrong → fix`
+   `src/app/auth/`, `src/proxy.js`, `src/banner/api/`, `src/utils/auth/`,
+   `src/utils/account/`, `src/utils/supabaseUtils.js`,
+   `src/utils/urlSafety.js`, `src/utils/imageSafety.js`,
+   `src/utils/cacheUtils.js`, `src/utils/usernameValidation.js`,
+   `src/utils/rateLimit.js`, `src/banner/components/companyLogo.js` or
+   `src/banner/components/background.js`: spawn the `security-reviewer` agent
+   in the same message. Its prompt gives the diff path and the tree path, and
+   says to review only the changes in that diff, to read and cite files under
+   the tree only (never the current checkout, which is another branch), and to
+   return at most 5 findings in the `file:line — trigger → what goes wrong → fix`
    form. Otherwise skip it.
 
 3. **Context side, in this session, while they run.** Read the diff file and the
@@ -30,7 +33,7 @@ Read-only. The report goes to chat; nothing is written to the repo or GitHub.
    review must stand on its own. Check:
    - Defects: wrong result, crash, data loss, a broken caller.
    - Project rules from `AGENTS.md`: banner component contract (`prepare*`,
-     `render*`, `get*Warnings`, `get*Timings`), the Common Pitfalls list, page
+     `render*`, `get*Warnings`), the Common Pitfalls list, page
      `metadata` plus `sitemap.js` and `llms.js` updates for new pages, Redis
      caching of new Trailhead queries, `docs/banner-components.md` for banner
      code.

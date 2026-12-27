@@ -23,14 +23,20 @@ async function loadLogoBuffer(logoInput) {
   if (logoInput.startsWith('data:')) {
     return decodeImageDataUrl(logoInput, MAX_LOGO_BYTES);
   }
-  return safeFetchBuffer(logoInput, { maxBytes: MAX_LOGO_BYTES });
+  try {
+    return await safeFetchBuffer(logoInput, { maxBytes: MAX_LOGO_BYTES });
+  } catch (error) {
+    // Generic text: the raw error can reveal network details (what a name resolves to, which ports answer)
+    console.error('Company logo download failed:', error);
+    throw new Error('the logo URL could not be loaded');
+  }
 }
 
 /**
  * Prepare company logo for rendering.
  * @param {Object} options - Component options
  * @param {string|null} options.companyLogoUrl - Logo URL or base64 data URL
- * @param {number} canvasHeight - Canvas height for slot size calculation
+ * @param {number} slotHeight - Available height for the logo slot
  * @param {number} slotWidth - Available width for the logo slot
  * @returns {Promise<Object>} Prepared logo data
  */
@@ -51,7 +57,7 @@ async function prepareCompanyLogo(options = {}, slotHeight, slotWidth) {
     if (!validation.valid) throw new Error(validation.error);
     const image = await loadImage(buffer);
 
-    // Scale to fill slot (with 2% padding) while maintaining aspect ratio
+    // Scale to fill slot (with 10% padding) while maintaining aspect ratio
     const maxWidth = slotWidth * 0.9;
     const maxHeight = slotHeight * 0.9;
     const imageAspect = image.width / image.height;
@@ -109,14 +115,4 @@ function getCompanyLogoWarnings(prepared) {
   return prepared?.warnings || [];
 }
 
-/**
- * Get the effective slot width used by the logo (0 if not rendered).
- * For layout: returns the full slot width if a logo is shown, 0 if not.
- * @param {Object} prepared
- * @returns {number}
- */
-function getCompanyLogoSlotWidth(prepared) {
-  return prepared?.shouldRender ? (prepared.slotWidth ?? 0) : 0;
-}
-
-export { prepareCompanyLogo, renderCompanyLogo, getCompanyLogoWarnings, getCompanyLogoSlotWidth };
+export { prepareCompanyLogo, renderCompanyLogo, getCompanyLogoWarnings };

@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { Check, CircleAlert, Lock, X } from 'lucide-react';
 import { Spinner } from '@/components/ui/spinner';
-import { parseUsernames } from '@/utils/companyBannerClient';
+import { splitUsernames } from '@/utils/companyLimits';
 import { pastedProfileText } from '@/utils/usernameValidation';
 import { LINK } from './controls';
 
@@ -55,7 +55,7 @@ export default function TeamInput({ team, onAdd, onRemove, draft, onDraftChange 
   const hidden = folded.filter(Boolean).length;
 
   const add = (text) => {
-    onAdd(parseUsernames(text));
+    onAdd(splitUsernames(text));
     onDraftChange('');
   };
 

@@ -39,13 +39,12 @@ const QUERY_DEPENDENCIES = {
     ],
     requiredWhenCounter: ['certification'],
     requiredWhenBackgroundKind: ['proceduralStats'],
-    params: { count: 100 },
+    params: {},
   },
 
   GET_TRAILHEAD_BADGES: {
-    // Fetch general badges (non-superbadge)
-    // Also carries the superbadge count used by procedural backgrounds
-    requiredWhenCounter: ['badge'],
+    // Carries the superbadge count used by procedural backgrounds
+    // (the 'badge' counter reads its count from GET_TRAILBLAZER_RANK)
     requiredWhenBackgroundKind: ['proceduralStats'],
     params: { count: 5, filter: null },
   },
@@ -106,7 +105,6 @@ const QUERY_DEPENDENCIES = {
  * });
  * // Returns: [
  * //   { name: 'GET_TRAILBLAZER_RANK', params: {} },
- * //   { name: 'GET_TRAILHEAD_BADGES', params: { count: 5, filter: null } },
  * //   { name: 'GET_MVP_STATUS', params: {} }
  * // ]
  *
@@ -194,13 +192,4 @@ function getAllQueries() {
   }));
 }
 
-/**
- * Get the dependency map (useful for debugging/testing)
- *
- * @returns {Object} The QUERY_DEPENDENCIES map
- */
-function getQueryDependencies() {
-  return QUERY_DEPENDENCIES;
-}
-
-export { calculateRequiredQueries, getQueryDependencies, QUERY_DEPENDENCIES };
+export { calculateRequiredQueries };

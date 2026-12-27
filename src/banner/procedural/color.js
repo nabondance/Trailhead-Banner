@@ -53,3 +53,26 @@ const EXTRA_CERT_COLORS = ['#FF5D2D', '#45C65A', '#B07CFF', '#F38303', '#FF538A'
 export function familyColor(product) {
   return PRODUCT_COLORS[product] || EXTRA_CERT_COLORS[cyrb128(product)[0] % EXTRA_CERT_COLORS.length];
 }
+
+// Accent color used ONLY for background elements (lines / waves / dots / geometry).
+export function rankAccentColor(rank) {
+  const rankAccentMap = {
+    // Basic ranks - warm progression: gold → amber → orange → coral → red
+    Scout: '#F7C948', // warm gold (entry level, welcoming)
+    Hiker: '#F5A623', // amber/orange (matches badge's warm tones)
+    Explorer: '#F26B50', // coral red (compass face, sunset)
+    Adventurer: '#E84D30', // flame red-orange (campfire intensity)
+    Mountaineer: '#D93B4A', // rich crimson (peak achievement pre-ranger)
+    Expeditioner: '#C42E5C', // deep rose (transition toward ranger premium)
+
+    // Ranger family - cool premium progression: cyan → blue → indigo → violet → purple → magenta
+    Ranger: '#2196E8', // bright azure (fresh start as ranger)
+    'Double Star Ranger': '#3D6BDB', // royal blue (growing prestige)
+    'Triple Star Ranger': '#5347C4', // indigo (deepening expertise)
+    'Four Star Ranger': '#7142B8', // violet (approaching elite)
+    'Five Star Ranger': '#9234A8', // purple-magenta (premium territory)
+    'All Star Ranger': '#B5278F', // rich magenta (ultimate prestige)
+  };
+
+  return rankAccentMap[rank] || '#22C3B5'; // fallback teal
+}

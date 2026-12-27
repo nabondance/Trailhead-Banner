@@ -1,5 +1,4 @@
 import { createCanvas } from '@napi-rs/canvas';
-import crypto from 'crypto';
 import { Background, Counters, Certifications, Superbadges, Watermark } from '../components/index.js';
 import * as CompanyLogo from '../components/companyLogo.js';
 import * as CompanyAgentblazer from '../components/companyAgentblazer.js';
@@ -18,9 +17,14 @@ import { encodePng } from '../../utils/pngUtils.js';
  * Bottom area: Certification grid with optional ×N count badges
  */
 
-const { width: CANVAS_WIDTH, height: CANVAS_HEIGHT, fit: BACKGROUND_FIT, fadeZones: FADE_ZONES } = BANNER_SIZES.company;
+const {
+  width: CANVAS_WIDTH,
+  height: CANVAS_HEIGHT,
+  fit: BACKGROUND_FIT,
+  fadeZones: FADE_ZONES,
+  maxCounters: MAX_COUNTERS, // shared with the company form
+} = BANNER_SIZES.company;
 const TOP_PART_RATIO = 1 / 4; // top bar used for agentblazer/superbadge sizing
-const BOTTOM_PART_RATIO = 3 / 4; // cert area
 
 // The banner is very wide and short (≈5.9:1), so the top-bar elements are
 // compressed compared to the personal banner. Positions/sizes below are tuned
@@ -34,7 +38,6 @@ const AGENTBLAZER_SUPERBADGE_GAP = 8;
 const AGENTBLAZER_LOGO_HEIGHT = SUPERBADGE_LOGO_HEIGHT + 4; // Match superbadge size (slightly larger)
 const CERT_TOP_Y = 56; // Where the certification grid begins (kept high so certs get more space)
 const COUNTER_TOP_Y = 6; // Where the counter stack begins
-const MAX_COUNTERS = 2; // Show at most 2 counters on this compact banner
 const MAX_COUNTER_SCALE = 0.7; // Upper bound for the compact counter badges
 const WATERMARK_SCALE = 0.65; // Smaller watermark for this compact banner
 
@@ -66,7 +69,7 @@ function buildSuperbadgeData(companySuperbadges, options) {
  * @param {Object} aggregated - Output from companyDataUtils.aggregateCompanyData()
  * @param {Object} options - Generation options
  * @param {string} [teamHash] - Stable team identifier, seeds the procedural background
- * @returns {Promise<Object>} { bannerUrl, warnings, hash, timings }
+ * @returns {Promise<Object>} { bannerUrl, warnings, timings }
  */
 async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const startTime = Date.now();
@@ -96,6 +99,34 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const superbadgesData = buildSuperbadgeData(aggregated.superbadgesData, options);
 
   const certifYPosition = CERT_TOP_Y; // where the cert grid starts (= logo slot bottom)
+
+  const certLayout = {
+    availableWidth: CANVAS_WIDTH,
+    availableHeight: CANVAS_HEIGHT - certifYPosition - 6,
+    spacing: 5,
+  };
+  const certOptions = {
+    ...options,
+    showCertCount: true,
+    certificationSort: options.certificationSort ?? 'count',
+    // Most-held / most recent first unless the caller asks otherwise
+    certificationSortOrder: options.certificationSortOrder ?? 'descendant',
+    // A limit keeps the top of the sort (most-held first by default)
+    certificationLimitKeep: 'first',
+    // Match aggregation: retired certs are counted, so draw them (faded, per
+    // convention), and expired ones are included unless the option is off
+    includeRetiredCertifications: true,
+    includeExpiredCertifications: options.includeExpiredCertifications ?? true,
+  };
+  // Awaited with the superbadges below: their logos are downloaded while the other components load
+  const certificationsPromise = Certifications.prepareCertifications(
+    aggregated.certificationsData,
+    certOptions,
+    certLayout
+  );
+  // If another component fails first, a later failure here must not be an unhandled rejection
+  certificationsPromise.catch(() => {});
+
   const [backgroundPrep, companyLogoPrep, companyAgentblazerPrep, companySfdxHardisPrep, watermarkPrep] =
     await Promise.all([
       Background.prepareBackground(
@@ -126,33 +157,6 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const countersPrep = await Counters.prepareCounters(countersData, countersOptions);
   timings.counters_prepare_ms = countersPrep.timings?.prepare_ms;
 
-  const certLayout = {
-    availableWidth: CANVAS_WIDTH,
-    availableHeight: CANVAS_HEIGHT - certifYPosition - 6,
-    spacing: 5,
-  };
-  const certOptions = {
-    ...options,
-    showCertCount: true,
-    certificationSort: options.certificationSort ?? 'count',
-    // Most-held / most recent first unless the caller asks otherwise
-    certificationSortOrder: options.certificationSortOrder ?? 'descendant',
-    // A limit keeps the top of the sort (most-held first by default)
-    certificationLimitKeep: 'first',
-    // Match aggregation: retired certs are counted, so draw them (faded, per
-    // convention), and expired ones are included unless the option is off
-    includeRetiredCertifications: true,
-    includeExpiredCertifications: options.includeExpiredCertifications ?? true,
-  };
-  const certificationsPrep = await Certifications.prepareCertifications(
-    aggregated.certificationsData,
-    certOptions,
-    certLayout
-  );
-  timings.certifications_download_ms = certificationsPrep.timings?.download_ms;
-  timings.certifications_prep_ms = certificationsPrep.timings?.prep_ms;
-  timings.certifications_count = certificationsPrep.counts.displayed;
-
   // Top band: sfdx-hardis badges follow the agentblazer icons, superbadges take
   // the rest up to the canvas right edge
   const agentblazerWidth = CompanyAgentblazer.getCompanyAgentblazerWidth(companyAgentblazerPrep);
@@ -167,12 +171,18 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
     availableWidth: superbadgeAvailableWidth,
     logoHeight: SUPERBADGE_LOGO_HEIGHT,
   };
-  const superbadgesPrep = await Superbadges.prepareSuperbadges(
-    superbadgesData,
-    // Deduplicated superbadges are sorted most-held first: a limit keeps the top ones
-    { ...options, superbadgeLimitKeep: options.superbadgeDeduplicate ? 'first' : 'last' },
-    superbadgeLayout
-  );
+  const [certificationsPrep, superbadgesPrep] = await Promise.all([
+    certificationsPromise,
+    Superbadges.prepareSuperbadges(
+      superbadgesData,
+      // Deduplicated superbadges are sorted most-held first: a limit keeps the top ones
+      { ...options, superbadgeLimitKeep: options.superbadgeDeduplicate ? 'first' : 'last' },
+      superbadgeLayout
+    ),
+  ]);
+  timings.certifications_download_ms = certificationsPrep.timings?.download_ms;
+  timings.certifications_prep_ms = certificationsPrep.timings?.prep_ms;
+  timings.certifications_count = certificationsPrep.counts.displayed;
   timings.superbadges_download_ms = superbadgesPrep.timings?.download_ms;
 
   timings.preparation_total_ms = Date.now() - prepareStartTime;
@@ -192,13 +202,7 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   await CompanyLogo.renderCompanyLogo(ctx, companyLogoPrep, 0, 0);
 
   // 3. Counters (fixed position, after logo slot)
-  const countersRenderTiming = await Counters.renderCounters(
-    ctx,
-    countersPrep,
-    COUNTER_START_X,
-    COUNTER_TOP_Y,
-    options.badgeLabelColor
-  );
+  const countersRenderTiming = await Counters.renderCounters(ctx, countersPrep, COUNTER_START_X, COUNTER_TOP_Y);
   timings.counters_draw_ms = countersRenderTiming?.render_ms;
 
   // 4. Agentblazer icons (after counters zone)
@@ -241,15 +245,13 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const buffer = await encodePng(canvas);
   const bannerUrl = `data:image/png;base64,${buffer.toString('base64')}`;
   timings.canvas_encoding_ms = Date.now() - encodeStart;
-
-  const hash = crypto.createHash('sha256').update(buffer).digest('hex');
   timings.total_ms = Date.now() - startTime;
 
   console.log('Company banner generation complete.');
   console.log('Warnings:', warnings);
   console.log('Timings:', JSON.stringify(timings, null, 2));
 
-  return { bannerUrl, warnings, hash, timings };
+  return { bannerUrl, warnings, timings };
 }
 
-export { generateCompanyBanner, CANVAS_WIDTH, CANVAS_HEIGHT };
+export { generateCompanyBanner };

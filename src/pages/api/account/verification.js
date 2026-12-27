@@ -1,5 +1,4 @@
-import { enforceRateLimit } from '../../../utils/rateLimit';
-import { requireApiUser } from '../../../utils/auth/apiClient';
+import { requireAccountRequest } from '../../../utils/auth/apiClient';
 import { addPastProgress } from '../../../utils/account/pastProgress';
 import {
   findCode,
@@ -10,6 +9,7 @@ import {
   saveVerified,
 } from '../../../utils/account/verification';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
+import { TRAILHEAD_NOT_ANSWERING } from '../../../utils/usernameValidation';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
 
@@ -25,7 +25,7 @@ async function check(res, { userId, thUserId, username, code }) {
     answer = await findCode({ username, thUserId, code });
   } catch (error) {
     console.error('[Account] Verification check failed:', error.message);
-    return res.status(503).json({ error: "Trailhead isn't answering right now. Please try again in a few minutes." });
+    return res.status(503).json({ error: TRAILHEAD_NOT_ANSWERING });
   }
   if (answer !== 'found') return res.status(422).json({ error: REFUSED[answer] });
 
@@ -38,18 +38,7 @@ async function check(res, { userId, thUserId, username, code }) {
 
 // POST: get a code to add to the claimed Trailhead profile. PUT: look for it there
 export default async function handler(req, res) {
-  if (req.method !== 'POST' && req.method !== 'PUT') {
-    res.setHeader('Allow', 'POST, PUT');
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-  // JSON only: a cross-origin JSON POST needs a CORS preflight, which a plain HTML form cannot send
-  if (!req.headers['content-type']?.startsWith('application/json')) {
-    return res.status(415).json({ error: 'Send JSON' });
-  }
-  if (!(await enforceRateLimit(req, res, 'account'))) return;
-
-  res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await requireApiUser(req, res);
+  const { supabase, user } = await requireAccountRequest(req, res, ['POST', 'PUT']);
   if (!user) return;
   if (!serviceClient) return res.status(503).json({ error: 'Accounts are not available' });
 

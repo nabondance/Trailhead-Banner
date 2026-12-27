@@ -4,26 +4,14 @@ import Panel from '@/components/app/account/Panel';
 import banners from '@/data/banners.json';
 import { requireUser } from '@/utils/auth/currentUser';
 import { getProfile } from '@/utils/account/profile';
+import { pageMetadata } from '@/utils/seoUtils';
 
-const title = 'Favorite backgrounds | Trailhead Banner';
-const description = 'The banner backgrounds you kept in your Trailhead Banner account.';
-const url = 'https://thb.nabondance.me/account/favorites';
-
-export const metadata = {
-  title,
-  description,
-  alternates: { canonical: url },
-  robots: { index: false, follow: true },
-  openGraph: {
-    title,
-    description,
-    url,
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Trailhead Banner' }],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
-};
+export const metadata = pageMetadata({
+  title: 'Favorite backgrounds | Trailhead Banner',
+  description: 'The banner backgrounds you kept in your Trailhead Banner account.',
+  path: '/account/favorites',
+  noindex: true,
+});
 
 export default async function FavoritesPage() {
   const user = await requireUser('/account/favorites');

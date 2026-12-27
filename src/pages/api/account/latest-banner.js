@@ -1,9 +1,9 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import { findLatestBanner } from '../../../utils/account/latestBannerImage';
-import { requireApiUser } from '../../../utils/auth/apiClient';
-import { enforceRateLimit } from '../../../utils/rateLimit';
+import { requireAccountRequest } from '../../../utils/auth/apiClient';
 
 const WEBP_QUALITY = 85;
+const DOWNLOAD_MS = 8000;
 
 async function toWebp(png, maxWidth) {
   const image = await loadImage(png);
@@ -19,26 +19,22 @@ async function toWebp(png, maxWidth) {
 // GET: the image kept for the signed-in account (PNG), or with `?w=` a lighter WebP of that width, to show on the page.
 // `?v=` only changes the address when the banner does
 export default async function handler(req, res) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-  if (!(await enforceRateLimit(req, res, 'account'))) return;
-
-  res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await requireApiUser(req, res);
+  const { supabase, user } = await requireAccountRequest(req, res, ['GET']);
   if (!user) return;
 
   const { data: profile } = await supabase.from('profiles').select('th_user_id').eq('id', user.id).maybeSingle();
   const banner = await findLatestBanner(user.id, profile?.th_user_id);
   if (!banner) return res.status(404).json({ error: 'No banner kept' });
 
-  const image = await fetch(banner.url).catch(() => null);
-  if (!image?.ok) {
-    console.error('[Account] Latest banner download failed:', image?.status);
+  let png;
+  try {
+    const image = await fetch(banner.url, { signal: AbortSignal.timeout(DOWNLOAD_MS) });
+    if (!image.ok) throw new Error(`Blob answered ${image.status}`);
+    png = Buffer.from(await image.arrayBuffer());
+  } catch (error) {
+    console.error('[Account] Latest banner download failed:', error.message);
     return res.status(502).json({ error: 'Your banner could not be loaded' });
   }
-  const png = Buffer.from(await image.arrayBuffer());
   const width = /^[1-9]\d{1,3}$/.test(req.query.w) ? Number(req.query.w) : null;
   const webp =
     width &&

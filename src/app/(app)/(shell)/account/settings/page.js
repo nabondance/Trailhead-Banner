@@ -12,26 +12,14 @@ import { checkStar, isStarOutdated } from '@/utils/account/githubStar';
 import { getProfile } from '@/utils/account/profile';
 import { REPO, REPO_URL } from '@/utils/account/repo';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
+import { pageMetadata } from '@/utils/seoUtils';
 
-const title = 'Account settings | Trailhead Banner';
-const description = 'How you sign in to your Trailhead Banner account.';
-const url = 'https://thb.nabondance.me/account/settings';
-
-export const metadata = {
-  title,
-  description,
-  alternates: { canonical: url },
-  robots: { index: false, follow: true },
-  openGraph: {
-    title,
-    description,
-    url,
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Trailhead Banner' }],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
-};
+export const metadata = pageMetadata({
+  title: 'Account settings | Trailhead Banner',
+  description: 'How you sign in to your Trailhead Banner account.',
+  path: '/account/settings',
+  noindex: true,
+});
 
 const PROVIDERS = [
   ['google', 'Google', GoogleMark],

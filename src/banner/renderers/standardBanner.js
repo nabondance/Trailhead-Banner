@@ -81,6 +81,17 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   // If another component fails first, a later failure here must not be an unhandled rejection
   certificationsPromise.catch(() => {});
 
+  // Same for the superbadge logos: their layout needs the stamps, so it is handed over once known
+  let setSuperbadgeLayout;
+  const superbadgesPromise = Superbadges.prepareSuperbadges(
+    data.superbadgesData,
+    options,
+    new Promise((resolve) => {
+      setSuperbadgeLayout = resolve;
+    })
+  );
+  superbadgesPromise.catch(() => {});
+
   const [backgroundPrep, rankLogoPrep, agentblazerPrep, mvpRibbonPrep, watermarkPrep, stampsPrep, sfdxHardisPrep] =
     await Promise.all([
       Background.prepareBackground(options, data, { preview }),
@@ -136,15 +147,8 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
     superbadgeAvailableWidth = Math.max(topBandAvailable - stampsAllocatedWidth, 0);
   }
 
-  // Prepare superbadges (needs layout constraints)
-  const superbadgeLayout = {
-    availableWidth: superbadgeAvailableWidth,
-    logoHeight: topLogoHeight,
-  };
-  const [certificationsPrep, superbadgesPrep] = await Promise.all([
-    certificationsPromise,
-    Superbadges.prepareSuperbadges(data.superbadgesData, options, superbadgeLayout),
-  ]);
+  setSuperbadgeLayout({ availableWidth: superbadgeAvailableWidth, logoHeight: topLogoHeight });
+  const [certificationsPrep, superbadgesPrep] = await Promise.all([certificationsPromise, superbadgesPromise]);
   timings.certifications_download_ms = certificationsPrep.timings?.download_ms;
   timings.certifications_prep_ms = certificationsPrep.timings?.prep_ms;
   timings.certifications_count = certificationsPrep.counts.displayed;
@@ -170,13 +174,7 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   // 3. Counters (fixed position in top area)
   const counterStartX = 160;
   const counterStartY = 5;
-  const countersRenderTiming = await Counters.renderCounters(
-    ctx,
-    countersPrep,
-    counterStartX,
-    counterStartY,
-    options.badgeLabelColor
-  );
+  const countersRenderTiming = await Counters.renderCounters(ctx, countersPrep, counterStartX, counterStartY);
   timings.counters_draw_ms = countersRenderTiming?.render_ms;
 
   // 4. Agentblazer (top area, fixed position)
@@ -202,7 +200,7 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   timings.certifications_render_ms = certificationsRenderTiming?.render_ms;
 
   // 6. Superbadges (top-right area)
-  const superbadgeAbsoluteX = CANVAS_WIDTH - superbadgeLayout.availableWidth;
+  const superbadgeAbsoluteX = CANVAS_WIDTH - superbadgeAvailableWidth;
   const superbadgeY = 10;
   const superbadgesRenderTiming = await Superbadges.renderSuperbadges(
     ctx,
@@ -255,4 +253,4 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   return { bannerUrl, warnings, hash, timings };
 }
 
-export { generateStandardBanner, CANVAS_WIDTH, CANVAS_HEIGHT };
+export { generateStandardBanner };

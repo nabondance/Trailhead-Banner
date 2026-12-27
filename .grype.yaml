@@ -8,7 +8,7 @@
 #   - Dependencies present in the PRODUCTION tree (verified with
 #     `pnpm why --prod <pkg>`) are remediated for real by updating direct
 #     dependencies and the lockfile. Use package.json > pnpm.overrides only
-#     while upstream ranges cannot resolve a patched version (currently: none).
+#     while upstream ranges cannot resolve a patched version.
 #   - Advisories in build/lint-time-only transitive deps (absent from the
 #     production tree, so not shipped or executed by the deployed app) are
 #     ignored here by their advisory ID, with the affected package noted.

@@ -7,6 +7,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import BackgroundCard, { FavoriteButton, FavoritesError, heartClass, UseButton, generatorLink } from './BackgroundCard';
 import useFavorites from './useFavorites';
 import useLateModule from './useLateModule';
+import useLateTrigger from './useLateTrigger';
 import usePageLoaded from './usePageLoaded';
 
 // The examples on a phone's first screen. Only the first is preloaded: React preloads every `loading='eager'` image, and
@@ -42,7 +43,7 @@ const tabClass =
 const filterClass =
   'px-3! data-pressed:bg-primary/20 data-pressed:font-medium data-pressed:text-foreground max-sm:h-10';
 
-export default function Gallery({ examples, backgrounds, proceduralStyles, signedIn, savedFavorites }) {
+export default function Gallery({ examples, backgrounds, proceduralStyles, previews, signedIn, savedFavorites }) {
   // null until hydrated: the server never sees the hash (.gallery-loading in app.css covers the wait)
   const tab = useSyncExternalStore(subscribeToHash, readTab, () => null);
   const pageLoaded = usePageLoaded();
@@ -50,27 +51,29 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
   const [viewerOpen, setViewerOpen] = useState(false);
   const viewedImage = useRef(null);
   const [viewer, wantViewer] = useLateModule(loadViewer);
-  const [signIn, wantSignIn] = useLateModule(loadSignIn);
+  const { module: signIn, pressed: pressedHeart, focused: focusedHeart, early } = useLateTrigger(loadSignIn);
   const { favorites, setFavorite, error } = useFavorites(savedFavorites);
   // The favorites when the filter was turned on, so a card stays there after its heart is removed by mistake
   const [filtered, setFiltered] = useState(null);
   const shown = filtered ? backgrounds.filter(({ src }) => filtered.includes(src)) : backgrounds;
   const heartFor = ({ src, alt }) => {
     if (!signedIn) {
+      const id = `heart-${src}`;
       const heart = {
+        id,
         'aria-label': `Add ${alt} to favorites`,
         className: heartClass,
         children: <Heart className='size-4' />,
       };
-      if (signIn) return <signIn.SignInTrigger {...heart} />;
-      return (
-        <button type='button' aria-haspopup='dialog' onPointerEnter={wantSignIn} onFocus={wantSignIn} {...heart} />
-      );
+      if (signIn) return <signIn.SignInTrigger autoFocus={focusedHeart === id} {...heart} />;
+      return <button aria-haspopup='dialog' {...early(id)} {...heart} />;
     }
     // Signed in but the favorites could not be read: no heart rather than a wrong one
     if (!savedFavorites) return null;
     return <FavoriteButton name={alt} on={favorites.includes(src)} onChange={(on) => setFavorite(src, on)} />;
   };
+  // Not in the page the server sends: 40 more inline images would weigh on the examples, which show first
+  const backgroundPreview = (src) => (tab === 'backgrounds' ? previews[src] : undefined);
   const view = (item, image) => {
     viewedImage.current = image;
     setViewed(item);
@@ -106,7 +109,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
 
         <Tabs.Panel {...panel('examples')}>
           <div className='grid gap-4 md:grid-cols-2'>
-            {examples.map(({ id, description, preview }, index) => (
+            {examples.map(({ id, description }, index) => (
               <BackgroundCard
                 key={id}
                 src={`/assets/examples/${id}.webp`}
@@ -115,7 +118,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                 use={generatorLink.example(id)}
                 sizes={EXAMPLE_SIZES}
                 preload={index === 0}
-                preview={preview}
+                preview={previews[`/assets/examples/${id}.webp`]}
                 hold={index >= FIRST_SCREEN && !pageLoaded}
                 onOpen={view}
               />
@@ -171,6 +174,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                   credit={credit}
                   use={generatorLink.background(src)}
                   sizes={BACKGROUND_SIZES}
+                  preview={backgroundPreview(src)}
                   heart={heartFor({ src, alt })}
                   onOpen={view}
                 />
@@ -194,6 +198,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
                       name={name}
                       use={generatorLink.procedural(id)}
                       sizes={PROCEDURAL_SIZES}
+                      preview={backgroundPreview(`/assets/procedural/${id}.webp`)}
                       onOpen={view}
                     />
                   ))}
@@ -206,7 +211,7 @@ export default function Gallery({ examples, backgrounds, proceduralStyles, signe
 
       <FavoritesError>{error}</FavoritesError>
 
-      {signIn && <signIn.default />}
+      {signIn && <signIn.default openedBy={pressedHeart} />}
 
       {viewer && (
         <viewer.default

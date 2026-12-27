@@ -3,6 +3,7 @@ import { getImage } from '../../utils/cacheUtils.js';
 import { uploadImage } from '../../utils/blobUtils.js';
 import { selectStampsToDisplay, getStampFileName, whiteKeyStampImage } from '../../utils/stampUtils.js';
 import { generatePlusXStampsImage } from '../../utils/drawUtils.js';
+import { encodePng } from '../../utils/pngUtils.js';
 import { Timer } from '../../utils/timerUtils.js';
 
 /**
@@ -31,17 +32,14 @@ async function loadStampImage(stamp) {
   const rawImage = await loadImage(originalBuffer);
 
   const isJpeg = originalBuffer[0] === 0xff && originalBuffer[1] === 0xd8;
-  const image = isJpeg ? whiteKeyStampImage(rawImage) : rawImage;
+  const keyedBuffer = isJpeg ? await encodePng(whiteKeyStampImage(rawImage)) : originalBuffer;
+  // Drawn from an image, never a canvas: only images are scaled down smoothly
+  const image = isJpeg ? await loadImage(keyedBuffer) : rawImage;
 
   // Cache the processed version so future generations hit stamps_keyed directly (non-blocking)
-  try {
-    const keyedBuffer = isJpeg ? image.toBuffer('image/png') : originalBuffer;
-    uploadImage(keyedBuffer, getStampFileName(stamp.iconUrl), 'stamps_keyed').catch((err) =>
-      console.error(`Failed to cache keyed stamp ${stamp.apiName}:`, err)
-    );
-  } catch (cacheError) {
-    console.error(`Error caching keyed stamp ${stamp.apiName}:`, cacheError);
-  }
+  uploadImage(keyedBuffer, getStampFileName(stamp.iconUrl), 'stamps_keyed').catch((err) =>
+    console.error(`Failed to cache keyed stamp ${stamp.apiName}:`, err)
+  );
 
   return { image, keyedCacheHit: false };
 }
@@ -196,13 +194,4 @@ function getStampsCounts(prepared) {
   return prepared?.counts || { total: 0, displayed: 0, hidden: 0 };
 }
 
-/**
- * Get performance metrics
- * @param {Object} prepared - Prepared stamps data
- * @returns {Object} Timings
- */
-function getStampsTimings(prepared) {
-  return prepared?.timings || {};
-}
-
-export { prepareStamps, renderStamps, getStampsWarnings, getStampsCounts, getStampsTimings };
+export { prepareStamps, renderStamps, getStampsWarnings, getStampsCounts };

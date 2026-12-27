@@ -205,6 +205,7 @@ const errorCount = allResults.length - successCount;
 
 // The 2nd call repeats the 1st one, so every GraphQL query should be served from Redis
 const hasCacheMiss = (r) => r.cache_hits != null && r.cache_total != null && r.cache_hits < r.cache_total;
+const userSuccessCount = results.filter((r) => r.status === 200).length;
 const cacheMissCount = results.filter((r) => r.status === 200 && hasCacheMiss(r)).length;
 // Expected on forks, a real problem otherwise
 const cacheFailed = cacheMissCount > 0 && !isFork;
@@ -287,7 +288,7 @@ ${tableRows.join('\n')}
 if (cacheMissCount > 0) {
   body += isFork
     ? `\n> [!NOTE]\n> This pull request comes from a fork, so the preview ran without the Redis and Blob credentials. Missing cache hits and slower calls are expected here and are not caused by the changes.\n`
-    : `\n> [!WARNING]\n> ${cacheMissCount}/${successCount} banners were not fully served from the Redis cache on the 2nd call. Check the cache credentials and the changes touching the GraphQL cache.\n`;
+    : `\n> [!WARNING]\n> ${cacheMissCount}/${userSuccessCount} banners were not fully served from the Redis cache on the 2nd call. Check the cache credentials and the changes touching the GraphQL cache.\n`;
 }
 
 if (imageSections.length > 0) {

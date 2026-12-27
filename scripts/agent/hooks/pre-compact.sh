@@ -4,7 +4,7 @@
 
 BRANCH=$(git branch --show-current 2> /dev/null || echo 'unknown')
 CHANGES=$(git status --short 2> /dev/null)
-CHANGE_COUNT=$(echo "$CHANGES" | grep -c . 2> /dev/null || echo 0)
+CHANGE_COUNT=$(printf '%s' "$CHANGES" | grep -c . || true)
 
 echo "=== Pre-Compaction Work State ==="
 echo "Branch: $BRANCH"

@@ -1,5 +1,5 @@
 import { loadImage } from '@napi-rs/canvas';
-import { generatePlusXSuperbadgesSvg, generateCountBadgeSvg } from '../../utils/drawUtils.js';
+import { generatePlusXSuperbadgesSvg, generateCountBadgeSvg, loadSvgImage } from '../../utils/drawUtils.js';
 import { getImage } from '../../utils/cacheUtils.js';
 import { Timer } from '../../utils/timerUtils.js';
 
@@ -7,6 +7,9 @@ import { Timer } from '../../utils/timerUtils.js';
  * Superbadges Component
  * Renders superbadge icons in a horizontal row with alignment
  */
+
+const earnedWithIcon = (superbadgesData) =>
+  superbadgesData?.earnedAwards?.edges?.filter((edge) => edge.node.award?.icon) || [];
 
 /**
  * Prepare superbadges for rendering
@@ -16,7 +19,8 @@ import { Timer } from '../../utils/timerUtils.js';
  * @param {boolean} options.displayLastXSuperbadges - Limit to last X superbadges
  * @param {number} options.lastXSuperbadges - Number of last superbadges to display
  * @param {string} options.superbadgeAlignment - Alignment: left|center|right
- * @param {Object} layout - Layout constraints { availableWidth, logoHeight }
+ * @param {Object|Promise<Object>} layout - Layout constraints { availableWidth, logoHeight }, or a promise of
+ *   them: the logos are downloaded without waiting for it
  * @returns {Promise<Object>} Prepared superbadge data
  */
 async function prepareSuperbadges(superbadgesData, options, layout) {
@@ -33,15 +37,12 @@ async function prepareSuperbadges(superbadgesData, options, layout) {
     };
   }
 
-  const totalSuperbadges =
-    superbadgesData?.earnedAwards?.edges?.filter((edge) => edge.node.award && edge.node.award.icon).length || 0;
+  const earned = earnedWithIcon(superbadgesData);
+  const totalSuperbadges = earned.length;
 
   // Keep each superbadge's icon URL together with its `count` (how many team members
   // earned it — only present on deduplicated company data; defaults to 1 otherwise).
-  let superbadgeEntries =
-    superbadgesData?.earnedAwards?.edges
-      ?.filter((edge) => edge.node.award && edge.node.award.icon)
-      .map((edge) => ({ icon: edge.node.award.icon, count: edge.node.award.count ?? 1 })) || [];
+  let superbadgeEntries = earned.map((edge) => ({ icon: edge.node.award.icon, count: edge.node.award.count ?? 1 }));
 
   if (options.displayLastXSuperbadges && options.lastXSuperbadges) {
     // Standard banner keeps the most recent (end of list); the company banner
@@ -89,8 +90,7 @@ async function prepareSuperbadges(superbadgesData, options, layout) {
     await Promise.all(
       superbadgeLogosImages.map(async (entry) => {
         if (entry && entry.count > 1) {
-          const svg = generateCountBadgeSvg(entry.count, '#8a00c4');
-          entry.countBadgeImage = await loadImage(`data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`);
+          entry.countBadgeImage = await loadSvgImage(generateCountBadgeSvg(entry.count, '#8a00c4'));
         }
       })
     );
@@ -98,10 +98,7 @@ async function prepareSuperbadges(superbadgesData, options, layout) {
 
   // Add "+X" badge if superbadges are hidden
   if (hiddenSuperbadges > 0) {
-    const plusXBadgeSvg = generatePlusXSuperbadgesSvg(hiddenSuperbadges);
-    const plusXBadgeImage = await loadImage(
-      `data:image/svg+xml;base64,${Buffer.from(plusXBadgeSvg).toString('base64')}`
-    );
+    const plusXBadgeImage = await loadSvgImage(generatePlusXSuperbadgesSvg(hiddenSuperbadges));
     superbadgeLogosImages.push({ logo: plusXBadgeImage, count: 1 });
   }
 
@@ -126,10 +123,9 @@ async function prepareSuperbadges(superbadgesData, options, layout) {
   }
 
   // Calculate superbadge layout with overlapping (matching old behavior)
-  const superbadgeLogoHeight = layout.logoHeight;
+  const { logoHeight: superbadgeLogoHeight, availableWidth: superbadgeAvailableWidth } = await layout;
   const superbadgeLogoWidth = superbadgeLogoHeight; // Assuming square logos
   let superbadgeSpacing = 10; // Default spacing
-  const superbadgeAvailableWidth = layout.availableWidth;
 
   // Calculate total width required for superbadges
   const totalSuperbadgeWidth = validImages.length * superbadgeLogoWidth + (validImages.length - 1) * superbadgeSpacing;
@@ -259,8 +255,7 @@ function getSuperbadgesNaturalWidth(superbadgesData, options, logoHeight) {
     return 0;
   }
 
-  const total =
-    superbadgesData?.earnedAwards?.edges?.filter((edge) => edge.node.award && edge.node.award.icon).length || 0;
+  const total = earnedWithIcon(superbadgesData).length;
 
   let displayed = total;
   if (options.displayLastXSuperbadges && options.lastXSuperbadges) {

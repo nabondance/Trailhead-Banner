@@ -1,5 +1,6 @@
 import { validateUsername } from '../../banner/api/validators';
 import { checkRateLimit } from '../../utils/rateLimit';
+import { TRAILHEAD_NOT_ANSWERING } from '../../utils/usernameValidation';
 
 export default async function handler(req, res) {
   const { allowed, retryAfterSeconds } = await checkRateLimit(req, 'validateUsername');
@@ -18,7 +19,7 @@ export default async function handler(req, res) {
   const validationResult = await validateUsername(username);
 
   const statusCode =
-    validationResult.state === 'invalid' && validationResult.message === 'Internal server error' ? 500 : 200;
+    validationResult.state === 'invalid' && validationResult.message === TRAILHEAD_NOT_ANSWERING ? 500 : 200;
 
   const { thUserId, ...publicResult } = validationResult;
   return res.status(statusCode).json(publicResult);

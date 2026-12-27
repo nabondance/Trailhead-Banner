@@ -5,37 +5,15 @@ import JsonLd from '@/components/JsonLd';
 import ContentPage, { PageHeader } from '@/components/app/ContentPage';
 import PoweredByCard from '@/components/app/PoweredByCard';
 import sponsors from '@/data/sponsors.json';
-import { breadcrumbJsonLd } from '@/utils/seoUtils';
+import { breadcrumbJsonLd, pageMetadata } from '@/utils/seoUtils';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'Sponsors – Trailhead Banner',
   description:
     'Trailhead Banner is free and open source. Meet the sponsors and supporters who help keep the project running.',
-  alternates: { canonical: 'https://thb.nabondance.me/sponsors' },
-  openGraph: {
-    title: 'Sponsors – Trailhead Banner',
-    description:
-      'Trailhead Banner is free and open source. Meet the sponsors and supporters who help keep the project running.',
-    url: 'https://thb.nabondance.me/sponsors',
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Sponsors – Trailhead Banner',
-    description:
-      'Trailhead Banner is free and open source. Meet the sponsors and supporters who help keep the project running.',
-    images: ['/og-image.png'],
-  },
-};
+  path: '/sponsors',
+  imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
+});
 
 const SPONSOR_URL = 'https://github.com/sponsors/nabondance';
 

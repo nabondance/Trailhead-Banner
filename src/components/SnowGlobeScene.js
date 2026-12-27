@@ -218,6 +218,8 @@ export default function SnowGlobeScene({
     const isTyping = (target) => target?.closest?.('input, textarea, select, [contenteditable="true"]');
     const onKeyDown = (e) => {
       if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || isTyping(e.target)) return;
+      // plain arrows only: with a modifier they are browser shortcuts (Alt or Cmd + arrow: back, forward)
+      if (e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.defaultPrevented) return;
       e.preventDefault(); // no horizontal page scroll
       if (!e.repeat) countMoveRef.current(e.key === 'ArrowLeft' ? -1 : 1);
       held.add(e.key);
@@ -229,11 +231,19 @@ export default function SnowGlobeScene({
       if (!held.delete(e.key) || held.size) return;
       endDragRef.current();
     };
+    // the keyup never comes when the window loses focus with an arrow held
+    const onBlur = () => {
+      if (!held.size) return;
+      held.clear();
+      endDragRef.current();
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
   }, []);
 

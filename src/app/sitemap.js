@@ -1,6 +1,6 @@
-export default async function sitemap() {
-  const baseUrl = 'https://thb.nabondance.me';
+import { SITE_URL } from '@/utils/seoUtils';
 
+export default async function sitemap() {
   const routes = [
     { path: '', priority: 1.0, changeFrequency: 'daily' },
     { path: '/gallery', priority: 0.9, changeFrequency: 'weekly' },
@@ -13,7 +13,7 @@ export default async function sitemap() {
   ];
 
   return routes.map(({ path, priority, changeFrequency }) => ({
-    url: `${baseUrl}${path}`,
+    url: `${SITE_URL}${path}`,
     changeFrequency,
     priority,
   }));

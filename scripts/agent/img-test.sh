@@ -21,30 +21,11 @@ if ! dev_server_exists || ! curl -s "$BASE_URL" > /dev/null 2>&1; then
   exit 1
 fi
 
-# Build minimal request payload with required options
-PAYLOAD=$(
-  cat << EOF
-{
-  "username": "$USERNAME",
-  "backgroundColor": "#5badd6",
-  "displayBadgeCount": true,
-  "displaySuperbadgeCount": true,
-  "displayCertificationCount": true,
-  "displayTrailCount": false,
-  "displayPointCount": false,
-  "displayStampCount": false,
-  "displayRankLogo": true,
-  "displaySuperbadges": false,
-  "includeExpiredCertifications": false,
-  "includeRetiredCertifications": false,
-  "textColor": "#000000",
-  "badgeLabelColor": "#555555",
-  "badgeMessageColor": "#1F80C0",
-  "backgroundKind": "color",
-  "backgroundImageUrl": ""
-}
-EOF
-)
+# The website defaults, so the test fetches and draws what a real banner does
+PAYLOAD=$(node -e '
+  const { defaultOptions } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+  console.log(JSON.stringify({ ...defaultOptions, username: process.argv[2] }));
+' "$(dirname "$0")/../../src/data/examples.json" "$USERNAME")
 
 # Call the API and capture response
 START=$(date +%s)

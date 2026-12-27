@@ -1,6 +1,5 @@
 import { buildStandardQueries } from '@/banner/api/queryBuilder';
 import { getCurrentUser } from '@/utils/auth/currentUser';
-import { createSupabaseServerClient } from '@/utils/auth/serverClient';
 import { repeatRequest } from '@/utils/bannerSetup';
 import RedisCacheUtils from '@/utils/redisCacheUtils';
 import { getLastOwnBanner, getTrailheadAnswers } from './accountData';
@@ -38,17 +37,10 @@ function readFigures(answers) {
   };
 }
 
-async function getDismissed(userId) {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from('profiles').select('preferences').eq('id', userId).maybeSingle();
-  if (error) console.error('[Account] Dismissed notice read failed:', error.message);
-  return data?.preferences?.dismissedNotice;
-}
-
 async function noticeOf(userId, banner, answers) {
   const news = newsSince(banner, readFigures(answers));
   if (!hasNews(news)) return null;
-  const dismissed = await getDismissed(userId);
+  const dismissed = (await getProfile(userId))?.dismissedNotice;
   if (dismissed?.banner === banner.created_at && !hasNews(news, readNews(dismissed.seen))) return null;
   return { banner: banner.created_at, news };
 }

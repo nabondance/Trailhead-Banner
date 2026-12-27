@@ -71,6 +71,8 @@ export function drawBauhaus(ctx, art) {
     ctx.restore();
   };
 
+  // 12 x 3 tiles of 132 px: the standard banner. Kept on the smaller company canvas, where a grid
+  // sized from W and H would draw fewer tiles and change every existing background
   for (let j = 0; j < 3; j++) {
     for (let i = 0; i < 12; i++) {
       const x = i * C;

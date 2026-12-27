@@ -1,28 +1,16 @@
-import { enforceRateLimit } from '../../../utils/rateLimit';
-import { requireApiUser } from '../../../utils/auth/apiClient';
+import { requireAccountRequest } from '../../../utils/auth/apiClient';
 import { isLibraryBackground, knownFavorites } from '../../../utils/account/favorites';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
 
 // POST { background, favorite: true | false }: keep a library background in the signed-in account, or drop it
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    res.setHeader('Allow', 'POST');
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-  // JSON only: a cross-origin JSON POST needs a CORS preflight, which a plain HTML form cannot send
-  if (!req.headers['content-type']?.startsWith('application/json')) {
-    return res.status(415).json({ error: 'Send JSON' });
-  }
+  const { supabase, user } = await requireAccountRequest(req, res);
+  if (!user) return;
   const { background, favorite } = req.body ?? {};
   if (!isLibraryBackground(background) || typeof favorite !== 'boolean') {
     return res.status(400).json({ error: 'Unknown background' });
   }
-  if (!(await enforceRateLimit(req, res, 'account'))) return;
-
-  res.setHeader('Cache-Control', 'private, no-store');
-  const { supabase, user } = await requireApiUser(req, res);
-  if (!user) return;
 
   // The user's own session: RLS limits both calls to their row
   const { data: profile, error: readError } = await supabase

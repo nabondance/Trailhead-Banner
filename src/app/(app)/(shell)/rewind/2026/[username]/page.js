@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import SnowGlobePage from '@/components/app/rewind/SnowGlobePage';
 import SupabaseUtils from '@/utils/supabaseUtils';
 import { REWIND_YEAR, isRewindOpen } from '@/utils/rewindPeriod';
+import { pageMetadata } from '@/utils/seoUtils';
 import { REWIND_LINK_USERNAME } from '@/utils/usernameValidation';
 
 async function linkUsername(params) {
@@ -15,37 +16,14 @@ async function linkUsername(params) {
 
 export async function generateMetadata({ params }) {
   const username = (await linkUsername(params)).toLowerCase();
-  const url = `https://thb.nabondance.me/rewind/${REWIND_YEAR}/${encodeURIComponent(username)}`;
-  const title = `${username}'s ${REWIND_YEAR} Trailhead Rewind`;
-  const description = `${username}'s ${REWIND_YEAR} Trailhead achievements in a 3D snow globe. Shake it, then make your own.`;
-  return {
-    title,
-    description,
+  return pageMetadata({
+    title: `${username}'s ${REWIND_YEAR} Trailhead Rewind`,
+    description: `${username}'s ${REWIND_YEAR} Trailhead achievements in a 3D snow globe. Shake it, then make your own.`,
+    path: `/rewind/${REWIND_YEAR}/${encodeURIComponent(username)}`,
     // personal pages stay out of search results
-    robots: { index: false, follow: true },
-    alternates: { canonical: url },
-    openGraph: {
-      title,
-      description,
-      url,
-      siteName: 'Trailhead Banner',
-      type: 'website',
-      images: [
-        {
-          url: '/og-image-rewind.png',
-          width: 1200,
-          height: 630,
-          alt: 'Trailhead Rewind – your Trailhead year in review',
-        },
-      ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      images: ['/og-image-rewind.png'],
-    },
-  };
+    noindex: true,
+    imageAlt: 'Trailhead Rewind – your Trailhead year in review',
+  });
 }
 
 export default async function PersonalRewind({ params }) {

@@ -9,26 +9,14 @@ import { requireUser } from '@/utils/auth/currentUser';
 import { getProfile } from '@/utils/account/profile';
 import { readCode } from '@/utils/account/verification';
 import { within } from '@/utils/account/within';
+import { pageMetadata } from '@/utils/seoUtils';
 
-const title = 'Trailhead profile | Trailhead Banner';
-const description = 'The Trailhead username linked to your Trailhead Banner account.';
-const url = 'https://thb.nabondance.me/account/trailhead';
-
-export const metadata = {
-  title,
-  description,
-  alternates: { canonical: url },
-  robots: { index: false, follow: true },
-  openGraph: {
-    title,
-    description,
-    url,
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Trailhead Banner' }],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
-};
+export const metadata = pageMetadata({
+  title: 'Trailhead profile | Trailhead Banner',
+  description: 'The Trailhead username linked to your Trailhead Banner account.',
+  path: '/account/trailhead',
+  noindex: true,
+});
 
 function Verified() {
   return (
@@ -68,7 +56,7 @@ export default async function TrailheadProfilePage() {
         )}
         {profile?.username && (
           <Suspense key={profile.username} fallback={<SnapshotSkeleton />}>
-            <TrailheadSnapshot userId={user.id} profile={profile} />
+            <TrailheadSnapshot profile={profile} />
           </Suspense>
         )}
       </div>

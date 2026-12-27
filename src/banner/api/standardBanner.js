@@ -27,9 +27,10 @@ function getCommunityWarnings(failedQueries = []) {
  *
  * @param {Object} options - Request body of the banner API, `username` included
  * @param {Object} context
- * @param {ReturnType<import('./shared').createTimingTracker>} context.timings
+ * @param {import('../../utils/timerUtils').Timer} context.timings
  * @param {boolean} [context.preview] - Half-size image, for the live preview
- * @returns {Promise<Object>} `{ invalid }` (a message) when the username can't be used, else the banner and its data
+ * @returns {Promise<Object>} `{ invalid, unavailable }` when the username can't be used (`invalid`: the message,
+ *   `unavailable`: Trailhead gave no verdict), else the banner and its data
  */
 export async function drawStandardBanner(options, { timings, preview = false }) {
   // Username validation
@@ -38,7 +39,7 @@ export async function drawStandardBanner(options, { timings, preview = false }) 
   timings.end('username_validation');
 
   if (!validation.valid) {
-    return { invalid: validation.message };
+    return { invalid: validation.message, unavailable: validation.unavailable === true };
   }
 
   // Build and fetch GraphQL queries
@@ -51,11 +52,11 @@ export async function drawStandardBanner(options, { timings, preview = false }) 
   ]);
   const { responseMap, failedQueries, cacheSummary, timingBreakdown, totalTime } = userData;
   const sfdxHardisBadgesData = sfdxHardisBadgeBundle?.badgesData || null;
-  timings.add('graphql_queries_ms', totalTime);
-  timings.add('graphql_breakdown', timingBreakdown);
-  timings.add('cache_summary', cacheSummary);
-  timings.add('sfdx_hardis_badge_ms', sfdxHardisBadgeBundle?.elapsedMs);
-  timings.add('sfdx_hardis_badge_timed_out', sfdxHardisBadgeBundle?.timedOut || false);
+  timings.set('graphql_queries_ms', totalTime);
+  timings.set('graphql_breakdown', timingBreakdown);
+  timings.set('cache_summary', cacheSummary);
+  timings.set('sfdx_hardis_badge_ms', sfdxHardisBadgeBundle?.elapsedMs);
+  timings.set('sfdx_hardis_badge_timed_out', sfdxHardisBadgeBundle?.timedOut || false);
 
   // Extract data from GraphQL responses (with fallbacks for queries that weren't executed)
   const rankData = responseMap.GET_TRAILBLAZER_RANK?.data?.data?.profile?.trailheadStats || {};
@@ -66,7 +67,9 @@ export async function drawStandardBanner(options, { timings, preview = false }) 
     ...responseMap.GET_TRAILBLAZER_RANK?.data?.data?.profile,
   };
   const certificationsData = responseMap.GET_USER_CERTIFICATIONS?.data?.data?.profile?.credential || {};
-  const badgesData = responseMap.GET_TRAILHEAD_BADGES?.data?.data?.profile || {};
+  // The badges query is only made for procedural backgrounds: without it, the badge counter takes its count from the
+  // rank answer, which holds the same trailheadStats.earnedBadgesCount
+  const badgesData = responseMap.GET_TRAILHEAD_BADGES?.data?.data?.profile || { trailheadStats: rankData };
   const superbadgesData = responseMap.GET_TRAILHEAD_BADGES_SUPERBADGE?.data?.data?.profile || {};
   const mvpData = responseMap.GET_MVP_STATUS?.data?.data?.profileData || {};
   const stampsData = responseMap.GET_STAMPS?.data?.data?.earnedStamps || {};
@@ -91,7 +94,7 @@ export async function drawStandardBanner(options, { timings, preview = false }) 
     { preview }
   );
   timings.end('image_generation');
-  timings.add('image_generation_breakdown', result.timings);
+  timings.set('image_generation_breakdown', result.timings);
 
   return {
     imageUrl: result.bannerUrl,

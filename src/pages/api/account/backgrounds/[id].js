@@ -1,6 +1,5 @@
 import { waitUntil } from '@vercel/functions';
-import { enforceRateLimit } from '../../../../utils/rateLimit';
-import { requireApiUser } from '../../../../utils/auth/apiClient';
+import { requireAccountRequest } from '../../../../utils/auth/apiClient';
 import {
   canKeepBackgrounds,
   deleteKeptBackground,
@@ -9,10 +8,10 @@ import {
   readUploadedBackground,
   replaceKeptBackground,
 } from '../../../../utils/account/keptBackgroundFiles';
+import { UUID } from '../../../../utils/bannerSetup';
 
 export const config = { api: { bodyParser: { sizeLimit: '2mb' } } };
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const GONE = 'This image is no longer in your account.';
 
 async function show(req, res, user, id) {
@@ -30,9 +29,6 @@ async function show(req, res, user, id) {
 }
 
 async function replace(req, res, user, id) {
-  if (!req.headers['content-type']?.startsWith('application/json')) {
-    return res.status(415).json({ error: 'Send JSON' });
-  }
   let image;
   try {
     image = await readUploadedBackground(req.body?.image);
@@ -66,19 +62,11 @@ const ACTIONS = { GET: show, PUT: replace, DELETE: remove };
 
 // One background image kept in the signed-in account: GET (JPEG), PUT { image } (another image, same id), DELETE
 export default async function handler(req, res) {
-  const action = Object.hasOwn(ACTIONS, req.method) && ACTIONS[req.method];
-  if (!action) {
-    res.setHeader('Allow', Object.keys(ACTIONS).join(', '));
-    return res.status(405).json({ error: 'Method not allowed' });
-  }
-  if (!(await enforceRateLimit(req, res, 'account'))) return;
-
-  res.setHeader('Cache-Control', 'private, no-store');
-  const { user } = await requireApiUser(req, res);
+  const { user } = await requireAccountRequest(req, res, Object.keys(ACTIONS));
   if (!user) return;
   if (!canKeepBackgrounds()) return res.status(503).json({ error: 'Images are not available' });
 
   const { id } = req.query;
   if (!UUID.test(id)) return res.status(404).json({ error: GONE });
-  return action(req, res, user, id);
+  return ACTIONS[req.method](req, res, user, id);
 }

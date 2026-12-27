@@ -1,8 +1,8 @@
 import { waitUntil } from '@vercel/functions';
 import SupabaseUtils from '../../../utils/supabaseUtils';
 import { getMaintenanceInfoMessages } from '../../../utils/certificationMaintenanceUtils';
-import { validateContentLength } from '../../../banner/api/validators';
-import { createTimingTracker, handleBannerError } from '../../../banner/api/shared';
+import { normalizeStandardOptions } from '../../../banner/api/validators';
+import { createTimingTracker, handleBannerError, sendInvalidUsername } from '../../../banner/api/shared';
 import { drawStandardBanner } from '../../../banner/api/standardBanner';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import { keepLatestBanner } from '../../../utils/account/latestBannerImage';
@@ -25,16 +25,9 @@ export default async function handler(req, res) {
 
   if (!(await enforceRateLimit(req, res, 'standard'))) return;
 
-  // Validate content length
-  const contentLength = parseInt(req.headers['content-length'] || '0');
-  const contentValidation = validateContentLength(contentLength);
-  if (!contentValidation.valid) {
-    return res.status(413).json({ error: contentValidation.error });
-  }
-
   const startTime = Date.now();
   const timings = createTimingTracker();
-  const options = req.body || {};
+  const options = normalizeStandardOptions(req.body);
 
   try {
     // Validate required fields
@@ -45,15 +38,15 @@ export default async function handler(req, res) {
       });
     }
 
-    const { invalid, imageUrl, imageHash, warnings, failedQueries, cacheSummary, profileData, ...data } =
+    const { invalid, unavailable, imageUrl, imageHash, warnings, failedQueries, cacheSummary, profileData, ...data } =
       await drawStandardBanner(options, { timings });
-    if (invalid) return res.status(400).json({ error: invalid, validationError: true });
+    if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
 
     // Collect info messages
     const infoMessages = getMaintenanceInfoMessages(data.certificationsData.certifications || []);
 
     // Calculate total timing
-    const allTimings = timings.getAll();
+    const allTimings = timings.get();
     allTimings.total_ms = Date.now() - startTime;
     allTimings.other_ms =
       allTimings.total_ms -
@@ -102,11 +95,12 @@ export default async function handler(req, res) {
 
     // Send response
     return res.status(200).json({
-      ...data,
       imageUrl,
       warnings,
       infoMessages,
       timings: allTimings,
+      // read by the banner preview check in CI
+      sfdxHardisBadgesData: data.sfdxHardisBadgesData,
     });
   } catch (error) {
     return handleBannerError(error, res, 'standard banner', { username: options?.username });

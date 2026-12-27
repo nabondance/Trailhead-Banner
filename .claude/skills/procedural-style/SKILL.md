@@ -42,7 +42,7 @@ export function drawExample(ctx, art) {
 1. Write `src/banner/procedural/<id>.js` with `export function draw<Name>(ctx, art)`
 2. Register it in `DRAWERS` (`index.js`) and `PROCEDURAL_STYLES` (`styles.js`), same id
 3. New data → add the field to `ProceduralArt` and both builders in `data.js`; a new Trailhead query also goes in `src/utils/queryDependencyCalculator.js` (`proceduralStats`)
-4. `node scripts/agent/procedural-samples.mjs` regenerates the form samples (`public/assets/procedural/<id>.webp`)
+4. `node scripts/agent/procedural-samples.mjs` regenerates the form samples (`public/assets/procedural/<id>.webp`), then `node scripts/agent/gallery-previews.mjs` their blurred previews
 
 ## Check
 

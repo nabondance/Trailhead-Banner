@@ -18,7 +18,8 @@ Reference guide for user accounts: Supabase Auth with Google and GitHub, cookie 
 | Client Components (public data)   | `supabaseBrowser` (`src/utils/supabaseBrowserClient.js`) | anon         | always anonymous           |
 | Server analytics writes           | `src/utils/supabaseUtils.js`                             | service role | bypasses RLS (server only) |
 
-The auth helpers live in `src/utils/auth/`. `getUser()` and `requireApiUser()` return `{ supabase, user }` and check the session against Supabase Auth: never trust the cookie alone. They return a null client and user when the Supabase env vars are missing. Without a user, `requireApiUser()` has already sent the response (`401`, or `429` over the `auth` limit below).
+The auth helpers live in `src/utils/auth/`. `getUser()` and `requireApiUser()` return `{ supabase, user }` and check the session against Supabase Auth: never trust the cookie alone. They return a null client and user when the Supabase env vars are missing.
+Without a user, `requireApiUser()` has already sent the response: `401`, `429` over the `auth` limit below, or `503` when Supabase Auth is down or rate limiting (that says nothing about the session, so the browser keeps it).
 
 `supabaseBrowser` stays a separate, anonymous client so the `announcement` and `generation_count` policies keep applying to signed-in users.
 
@@ -28,15 +29,17 @@ The auth helpers live in `src/utils/auth/`. `getUser()` and `requireApiUser()` r
 
 - Matcher: pages only. API routes, `/auth/signout`, `_next` files and static assets are excluded.
 - Visitors without an `sb-<project-ref>-auth-token` cookie return straight away, with no Supabase call.
-- With a session, `getClaims()` refreshes it if needed. The project still uses the legacy symmetric JWT secret, so this is a call to Supabase Auth on each page request of a signed-in user. Moving the project to asymmetric JWT signing keys makes it a local check.
+- With a session, the proxy only contacts Supabase Auth when the access token expires within 90 seconds or already did: `getClaims()` then refreshes it. Otherwise the page checks the user itself (`getUser()`), so a signed-in page load makes one call to Supabase Auth.
+- A session revoked elsewhere (signed out on another device, account deleted) therefore keeps its cookies in the browser until the access token is about to expire. The pages show the visitor signed out in the meantime.
 - Refreshes, here and in the API routes, share the `auth` rate limit (30/min/IP) with `/auth/callback`: Supabase Auth limits its token endpoint per IP, and every visitor reaches it through Vercel's. Over the limit, the page renders signed out and the browser keeps its cookies.
 
 The session cookies are `HttpOnly` (and `Secure` in production): the session is only read on the server.
 
-An API route that needs the user reads and refreshes the session itself with `requireApiUser(req, res)`.
+An API route that needs the user reads and refreshes the session itself with `requireApiUser(req, res)`. The account routes start with `requireAccountRequest(req, res, methods)` (`src/utils/auth/apiClient.js`), which checks in this order: the method (`405`), JSON for `POST` and `PUT` (`415`), the `account` rate limit, then the session.
+The body is checked after, so a signed-out caller with an invalid body gets `401`, not `400`.
 
 Work done after the response is sent (`waitUntil`) uses `getRequestUserIdWithoutRefresh(req)` instead: it verifies the access token from the cookie and never refreshes it. A refresh there would use up the single-use refresh token without being able to send the new cookies, signing the user out.
-An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator or "My banner" is open, and before "Regenerate banner".
+An expired access token gives `null`: the banner is then not linked to the account. The browser prevents it by calling `/api/account/me`, which renews the session (`src/components/app/renewSession.js`): shortly before it expires while the generator or "My banner" is open, and before "Regenerate banner". Only a `401` stops the renewal; after any other failure it tries again 60 seconds later.
 
 ## Auth routes
 
@@ -53,7 +56,7 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles`, `progress_snapshots` and `account_backgrounds` rows; its `banners` rows stay, with `user_id` set to null. Its latest banner and its background images are deleted from Blob. Clears the session cookies. Rate limit `account` |
 | `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                                                                                                                                       |
 | `POST /api/account/setup`                       | Keeps a banner setup in place of the previous one (JSON `{ setup }`), `null` clears it. The other `preferences` stay. Returns the setup as saved. Rate limit `account`                                                                                                                                                                             |
-| `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept. Rate limit `account`                                                                                                                                                                                                                                      |
+| `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept, `502` when Blob does not give it (8 seconds at most). Rate limit `account`                                                                                                                                                                                |
 | `POST /api/account/notice`                      | Hides the out of date notice (JSON `{ banner, seen }`: the date of the last banner and the changes shown) until there is more to say. `400` invalid. Rate limit `account`                                                                                                                                                                          |
 | `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
 | `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
@@ -61,9 +64,9 @@ An expired access token gives `null`: the banner is then not linked to the accou
 
 The account routes that take a body accept 16 KB at most, except the backgrounds ones: 2 MB, for the image.
 
-The account pages (`/account`, `/account/banner`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` and stay out of the sitemap.
+The account pages (`/account`, `/account/banner`, `/account/favorites`, `/account/trailhead`, `/account/settings`) live in `src/app/(app)/(shell)/account/`. Each one calls `requireUser(path)`, which sends signed-out visitors to `/login` and back to that page; the layout can't, since it doesn't know the URL. They are `noindex` (`pageMetadata({ noindex: true })`) and stay out of the sitemap.
 
-`next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
+`next` only accepts a same-site path (`safeNextPath`), so the auth routes cannot become an open redirect. The providers they accept are `PROVIDER_IDS` (`src/utils/auth/providers.js`). A failed or cancelled login lands on `/login?error=1` (with `next` kept), which shows an error above the sign-in buttons.
 
 ## Two sign-in methods, one account
 
@@ -120,7 +123,8 @@ Usernames are never updated automatically: the Trailhead API only looks profiles
 
 Analytics row per generated banner (service role writes). `th_user_id` is the Trailhead user ID of the banner's profile. `user_id` (nullable, FK `auth.users`, set null on delete) is the THB account that generated the banner: filled by `/api/banner/standard` when the request carries a valid, unexpired session, null otherwise.
 
-The account overview reads this table with the service role (`src/utils/account/accountData.js`), always filtered on the session's user ID: the total, the days with banners, and the last banner of the claimed profile. Only banners made while signed in are counted. Banners of other profiles (a colleague's) are ignored.
+The account overview reads this table with the service role (`src/utils/account/accountData.js`), always filtered on the session's user ID: the total, the days with banners, and the last banner of the claimed profile. Only banners made while signed in, on the same environment (`source_env`), are counted.
+The total and the days include banners made for other profiles (a colleague's); the last banner is the one of the claimed profile only.
 
 ### `progress_snapshots`
 
@@ -160,7 +164,7 @@ RLS, owner only: a user can read their own rows except `url` (column grants), an
 
 Anyone can claim any username. On `/account/trailhead`, a user can prove the profile is theirs: Trailhead has no login for other sites, so they add a code to the company name of their profile, one of the few fields it shows publicly (`VerifyProfile`, `src/utils/account/verification.js`).
 
-- `POST /api/account/verification` gives the code. It is kept in Redis for 15 minutes, tied to the account and to `th_user_id`; asking again gives the same one. Without Redis, profiles can't be verified
+- `POST /api/account/verification` gives the code. It is kept in Redis until 15 minutes after it was last shown or checked (`/account/trailhead` page load, "Get a code", "Check"), tied to the account and to `th_user_id`; asking again gives the same one. Without Redis, profiles can't be verified
 - `PUT` reads the profile from Trailhead, never from the cache, and checks that its `id` is still `th_user_id` and that the company name contains the code. An edit shows there within seconds. One check at a time per account, 3 seconds apart, on top of the `account` limit
 - Then the past banners are added to the progress, `th_verified_at` is set, and the code is deleted. A failure on the way leaves the code valid, to check again
 - One verified owner per Trailhead profile: a new proof takes it from the previous account, which keeps the progress it has
@@ -201,7 +205,7 @@ The preview comes from `POST /api/banner/preview`, for signed-in users only: sam
 
 When a signed-in user generates a banner of the claimed profile (or has not claimed one yet), its image is kept after the response, in Vercel Blob (`src/utils/account/latestBannerImage.js`): `account-banners/<account>-<environment>-<th_user_id>-<random>.<preview>.png`.
 The preview is a copy of about 100 bytes, shown blurred while the image loads.
-Each new one deletes the previous, so there is one per account (and per environment). It expires after 90 days. Previews, company banners and banners of someone else's profile are not kept.
+Each new one deletes the previous, so there is one per account (and per environment). It expires after 90 days. Each step (upload, cleanup) gives up on Blob after 8 seconds. Previews, company banners and banners of someone else's profile are not kept.
 
 The Blob store is public, so the file name has a random part and the URL never leaves the server: the browser gets the image from `/api/account/latest-banner`, which checks the session: the PNG for the download and the full-screen view, or a lighter WebP (`?w=`) for the page.
 

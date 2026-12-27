@@ -1,11 +1,14 @@
 import axios from 'axios';
 import RedisCacheUtils from '../../utils/redisCacheUtils.js';
 import { buildStandardQueries, QUERY_MAP } from './queryBuilder.js';
-import { isUnusableErrorBody } from '../../utils/graphqlUtils.js';
+import { cacheGraphqlResponse, isUnusableErrorBody } from '../../utils/graphqlUtils.js';
+import { MAX_USERNAME_LENGTH, TRAILHEAD_NOT_ANSWERING } from '../../utils/usernameValidation.js';
 
 const VALIDATION_CACHE_TTL = 3600; // 1 hour
-const VALIDATION_TIMEOUT_MS = 15000; // same as the banner's required queries
+const VALIDATION_TIMEOUT_MS = 8000; // one rank query; must fit validate-username's 10 s function
 const RANK_QUERY = QUERY_MAP.GET_TRAILBLAZER_RANK;
+// The most counters a banner lays out (getCountersConfig); the form offers fewer
+const MAX_REQUEST_COUNTERS = 6;
 
 const validationKey = (username) => `validation:v2:${username}`; // v2: valid results carry thUserId
 
@@ -15,6 +18,7 @@ const validationKey = (username) => `validation:v2:${username}`; // v2: valid re
  */
 export async function isStandardDataCached(options) {
   const { username } = options;
+  if (typeof username !== 'string' || username.length > MAX_USERNAME_LENGTH) return false;
   const queries = buildStandardQueries(username, options).filter(({ optional }) => !optional);
   return RedisCacheUtils.hasAll([
     validationKey(username),
@@ -23,8 +27,22 @@ export async function isStandardDataCached(options) {
 }
 
 /**
+ * The body of a standard banner request with a `counterOrder` that is safe to read: a list of strings, cut to what a
+ * banner can lay out (each entry costs a drawing). `{}` when the body is not an object.
+ */
+export function normalizeStandardOptions(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return {};
+  return {
+    ...body,
+    counterOrder: Array.isArray(body.counterOrder)
+      ? body.counterOrder.filter((id) => typeof id === 'string').slice(0, MAX_REQUEST_COUNTERS)
+      : [],
+  };
+}
+
+/**
  * Validate username against the Trailhead GraphQL API, with Redis caching.
- * Cache key: validation:{username}, TTL: 1h (only on valid results).
+ * Cache key: validation:v2:{username}, TTL: 1h (only on valid results).
  * A valid profile's rank response also seeds the GET_TRAILBLAZER_RANK query cache.
  *
  * @param {string} username
@@ -38,6 +56,9 @@ export async function validateUsername(username, { fresh = false } = {}) {
   if (!username || typeof username !== 'string') {
     return { valid: false, state: 'invalid', message: 'Username is required' };
   }
+  if (username.length > MAX_USERNAME_LENGTH) {
+    return { valid: false, state: 'invalid', message: 'Username is too long' };
+  }
 
   const cacheKey = validationKey(username);
   const cached = fresh ? null : await RedisCacheUtils.getCachedQuery(cacheKey);
@@ -48,6 +69,7 @@ export async function validateUsername(username, { fresh = false } = {}) {
   console.log('Validating username via GraphQL:', username);
 
   let result;
+  let rankSeed;
   try {
     const variables = RANK_QUERY.buildVariables(username, {});
     const response = await axios.post(
@@ -81,38 +103,20 @@ export async function validateUsername(username, { fresh = false } = {}) {
       };
     } else {
       result = { valid: true, state: 'ok', message: 'Username is valid', thUserId: responseData.data.profile.id };
-      // Same entry performQueriesWithCache reads, so the banner's rank fetch that follows is a cache hit
-      RedisCacheUtils.setSlidingCachedQuery(RedisCacheUtils.generateCacheKey(username, RANK_QUERY.query, variables), {
-        data: responseData,
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers,
-      }).catch(() => {});
+      // The banner's rank fetch that follows is then a cache hit
+      rankSeed = cacheGraphqlResponse(username, RANK_QUERY.query, variables, responseData).catch(() => {});
     }
   } catch (error) {
     console.error('Error validating username:', error);
     // no answer, a timeout or an HTTP error: Trailhead's problem, not the
     // username's (a missing profile is a normal answer with a NOT_FOUND code)
-    result = { valid: false, state: 'invalid', message: 'Internal server error', unavailable: true };
+    result = { valid: false, state: 'invalid', message: TRAILHEAD_NOT_ANSWERING, unavailable: true };
   }
 
   if (result.valid) {
-    await RedisCacheUtils.setCachedQuery(cacheKey, result, VALIDATION_CACHE_TTL);
+    // Awaited so the rank entry is there when the banner reads it; both writes share one round trip
+    await Promise.all([rankSeed, RedisCacheUtils.setCachedQuery(cacheKey, result, VALIDATION_CACHE_TTL)]);
   }
 
   return result;
-}
-
-/**
- * Validate request content length.
- *
- * @param {number} contentLength - Content-Length header value in bytes
- * @param {number} maxBytes - Maximum allowed size (default: 5MB)
- * @returns {{valid: boolean, error?: string}}
- */
-export function validateContentLength(contentLength, maxBytes = 5 * 1024 * 1024) {
-  if (contentLength > maxBytes) {
-    return { valid: false, error: 'Request entity too large. Maximum payload size is 5MB' };
-  }
-  return { valid: true };
 }

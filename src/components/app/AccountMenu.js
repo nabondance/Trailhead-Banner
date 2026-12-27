@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { ChevronDown } from 'lucide-react';
-import useLateModule from './useLateModule';
+import LateMenu from './LateMenu';
 
 const loadDropdown = () => import('./AccountDropdown');
 
@@ -40,8 +40,6 @@ export function SignOutForm({ children }) {
 }
 
 export default function AccountMenu({ user, className = '' }) {
-  const [dropdown, want] = useLateModule(loadDropdown);
-  const Dropdown = dropdown?.default;
   const button = {
     className: `flex items-center gap-1.5 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring ${className}`,
     'aria-label': 'Account menu',
@@ -52,9 +50,5 @@ export default function AccountMenu({ user, className = '' }) {
       </>
     ),
   };
-  return Dropdown ? (
-    <Dropdown user={user} button={button} />
-  ) : (
-    <button type='button' aria-haspopup='menu' onPointerEnter={want} onFocus={want} {...button} />
-  );
+  return <LateMenu load={loadDropdown} user={user} button={button} />;
 }

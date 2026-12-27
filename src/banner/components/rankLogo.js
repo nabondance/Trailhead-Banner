@@ -119,18 +119,4 @@ function getRankLogoWarnings(prepared) {
   return prepared?.warnings || [];
 }
 
-/**
- * Get rank logo dimensions for layout calculations
- * @param {Object} prepared - Prepared rank logo data
- * @returns {Object} Width and height (scaled)
- */
-function getRankLogoDimensions(prepared) {
-  return {
-    width: prepared.width * prepared.scalingFactor,
-    height: prepared.height * prepared.scalingFactor,
-    unscaledWidth: prepared.width,
-    unscaledHeight: prepared.height,
-  };
-}
-
-export { prepareRankLogo, renderRankLogo, getRankLogoWarnings, getRankLogoDimensions };
+export { prepareRankLogo, renderRankLogo, getRankLogoWarnings };

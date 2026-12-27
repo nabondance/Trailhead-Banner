@@ -1,7 +1,10 @@
-import { getCountersConfig, formatCounterValue } from '../../utils/imageUtils.js';
+import { getCountersConfig, formatCounterValue, isCountedCertification } from '../../utils/imageUtils.js';
 import { drawBadgeCounter } from '../../utils/drawUtils.js';
 import { getHighestFdeLevel, getImplementationReadyCount, getEventStampCount } from '../../utils/stampUtils.js';
 import { Timer } from '../../utils/timerUtils.js';
+import COUNTERS from '../../data/counters.json';
+
+const COUNTER_COLORS = Object.fromEntries(COUNTERS.map(({ id, color }) => [id, color]));
 
 /**
  * Counter Badges Component
@@ -22,7 +25,6 @@ import { Timer } from '../../utils/timerUtils.js';
  * @param {Array<string>} options.counterOrder - Order of counters to display
  * @param {boolean} options.includeExpiredCertifications - Include expired certs in count
  * @param {boolean} options.includeRetiredCertifications - Include retired certs in count
- * @param {string} options.badgeLabelColor - Label color for counter badges
  * @returns {Promise<Object>} Prepared counter data
  */
 async function prepareCounters(data, options = {}) {
@@ -40,10 +42,11 @@ async function prepareCounters(data, options = {}) {
   const certificationCount =
     cc.certification ??
     (
-      data.certificationsData?.certifications?.filter(
-        (cert) =>
-          (options.includeExpiredCertifications || cert.status.expired === false) &&
-          (options.includeRetiredCertifications || cert.status.title !== 'Retired')
+      data.certificationsData?.certifications?.filter((cert) =>
+        isCountedCertification(cert, {
+          includeExpired: options.includeExpiredCertifications,
+          includeRetired: options.includeRetiredCertifications,
+        })
       ) || []
     ).length;
   const trailCount = data.rankData?.completedTrailCount || 0;
@@ -59,33 +62,32 @@ async function prepareCounters(data, options = {}) {
   const followingCount = data.communityData?.communityConnections?.following?.totalCount || 0;
   const groupCount = data.communityData?.communityConnections?.groups?.totalCount || 0;
 
-  // Define counter mapping
+  // Banner labels; the colors come from counters.json, shared with the forms
   const COUNTER_MAP = {
-    badge: { data: badgeCount, label: 'Badge', color: '#1f80c0' },
-    superbadge: { data: superbadgeCount, label: 'Superbadge', color: '#f9a825' },
-    certification: { data: certificationCount, label: 'Certification', color: '#8a00c4' },
-    trail: { data: trailCount, label: 'Trail', color: '#06482A' },
-    point: { data: pointCount, label: 'Point', color: '#18477D' },
-    stamp: { data: stampCount, label: 'Stamp', color: '#00B3A4' },
-    'event-stamp': { data: eventStampCount, label: 'Event Stamp', color: '#008A7D' },
-    'fde-level': { data: fdeLevel, label: 'FDE Level', color: '#0B5CAB', pluralize: false },
+    badge: { data: badgeCount, label: 'Badge' },
+    superbadge: { data: superbadgeCount, label: 'Superbadge' },
+    certification: { data: certificationCount, label: 'Certification' },
+    trail: { data: trailCount, label: 'Trail' },
+    point: { data: pointCount, label: 'Point' },
+    stamp: { data: stampCount, label: 'Stamp' },
+    'event-stamp': { data: eventStampCount, label: 'Event Stamp' },
+    'fde-level': { data: fdeLevel, label: 'FDE Level', pluralize: false },
     'implementation-ready': {
       data: implementationReadyCount,
       label: 'Impl. Ready', // kept short so it stays legible in the fixed-width badge
-      color: '#032D60',
       pluralize: false,
     },
-    answer: { data: answerCount, label: 'Answer', color: '#C88000' },
-    'best-answer': { data: bestAnswerCount, label: 'Best Answer', color: '#F0B800' },
-    question: { data: questionCount, label: 'Question', color: '#9A6200' },
-    follower: { data: followerCount, label: 'Follower', color: '#E0357A' },
-    following: { data: followingCount, label: 'Following', color: '#B02860' },
-    group: { data: groupCount, label: 'Group', color: '#801D48' },
+    answer: { data: answerCount, label: 'Answer' },
+    'best-answer': { data: bestAnswerCount, label: 'Best Answer' },
+    question: { data: questionCount, label: 'Question' },
+    follower: { data: followerCount, label: 'Follower' },
+    following: { data: followingCount, label: 'Following' },
+    group: { data: groupCount, label: 'Group' },
     // Company-only counters
-    people: { data: cc.people || 0, label: 'Trailblazer', color: '#1f80c0' },
-    ranger: { data: cc.ranger || 0, label: 'Ranger', color: '#06482A' },
-    mvp: { data: cc.mvp || 0, label: 'MVP', color: '#E0357A' },
-    cta: { data: cc.cta || 0, label: 'CTA', color: '#C23934' },
+    people: { data: cc.people || 0, label: 'Trailblazer' },
+    ranger: { data: cc.ranger || 0, label: 'Ranger' },
+    mvp: { data: cc.mvp || 0, label: 'MVP' },
+    cta: { data: cc.cta || 0, label: 'CTA' },
   };
 
   // Get counter configuration (scale and spacing)
@@ -93,7 +95,7 @@ async function prepareCounters(data, options = {}) {
 
   // Build list of counters to display
   const countersToDisplay = [];
-  const counterOrder = options.counterOrder || [];
+  const counterOrder = [...new Set(Array.isArray(options.counterOrder) ? options.counterOrder : [])];
 
   for (const counterId of counterOrder) {
     const counter = COUNTER_MAP[counterId];
@@ -107,7 +109,7 @@ async function prepareCounters(data, options = {}) {
         label: counter.pluralize !== false && counter.data > 1 ? `${counter.label}s` : counter.label,
         // All counters share the same abbreviation rule (exact < 10k, then k/M/B)
         value: formatCounterValue(counter.data),
-        color: counter.color,
+        color: COUNTER_COLORS[counterId],
       });
     }
   }
@@ -126,9 +128,8 @@ async function prepareCounters(data, options = {}) {
  * @param {Object} prepared - Prepared counter data from prepareCounters()
  * @param {number} startX - Starting X position
  * @param {number} startY - Starting Y position
- * @param {string} badgeLabelColor - Label color for badges
  */
-async function renderCounters(ctx, prepared, startX, startY, badgeLabelColor) {
+async function renderCounters(ctx, prepared, startX, startY) {
   const timer = new Timer();
   timer.start('render');
 
@@ -145,16 +146,7 @@ async function renderCounters(ctx, prepared, startX, startY, badgeLabelColor) {
 
   for (const counter of counters) {
     try {
-      await drawBadgeCounter(
-        ctx,
-        counter.label,
-        counter.value,
-        startX,
-        currentY,
-        badgeScale,
-        badgeLabelColor,
-        counter.color
-      );
+      await drawBadgeCounter(ctx, counter.label, counter.value, startX, currentY, badgeScale, counter.color);
       currentY += yDelta;
     } catch (error) {
       console.error(`Error drawing ${counter.label} counter:`, error);
@@ -174,22 +166,4 @@ function getCountersWarnings(prepared) {
   return prepared?.warnings || [];
 }
 
-/**
- * Get counter layout info for positioning other components
- * @param {Object} prepared - Prepared counter data
- * @returns {Object} Layout information
- */
-function getCountersLayout(prepared) {
-  const { config, counters } = prepared;
-  const count = counters?.length || 0;
-  const yDelta = config?.badgeCounterYDelta || 0;
-  const totalHeight = count > 0 ? count * yDelta : 0;
-
-  return {
-    count,
-    totalHeight,
-    yDelta,
-  };
-}
-
-export { prepareCounters, renderCounters, getCountersWarnings, getCountersLayout };
+export { prepareCounters, renderCounters, getCountersWarnings };

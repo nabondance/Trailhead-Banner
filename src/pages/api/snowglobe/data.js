@@ -7,11 +7,11 @@ import {
   getAgentblazerRankForYear,
   getMonthlyBreakdown,
   getMostActiveMonth,
+  parseTrailheadDate,
 } from '../../../utils/rewindUtils';
 import { waitUntil } from '@vercel/functions';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import SupabaseUtils from '../../../utils/supabaseUtils';
-import { isUnusableErrorBody } from '../../../utils/graphqlUtils';
 import { certFamilies } from '../../../banner/procedural/data.js';
 import { getCertificationFileName, getImage } from '../../../utils/cacheUtils';
 import { blobExists } from '../../../utils/blobUtils';
@@ -23,8 +23,9 @@ import { REWIND_YEAR as year, isRewindOpen } from '../../../utils/rewindPeriod';
 
 const MAX_ITEMS = 24;
 const SAVE_AGAIN_AFTER_MINUTES = 10;
-// queries a globe can't be built without (the others only add details)
-const REQUIRED_QUERIES = ['GET_TRAILBLAZER_RANK', 'GET_USER_CERTIFICATIONS', 'GET_STAMPS', 'GET_AGENTBLAZER_RANK'];
+// All the artwork together gets this long: validation and the queries can already take most of the function's 30 s, and
+// a slow Blob store would otherwise hold the globe until the function is killed
+const ARTWORK_DEADLINE_MS = 8000;
 
 /* Progress (0..1) from the current Trailhead rank toward the next one. A rank
    needs both its points and its badges, so progress is the lesser of the two.
@@ -47,7 +48,7 @@ function rankProgress(stats) {
    gave us, so it can be trusted) and returns the read-only proxy path the
    browser loads it from. Without a path the item is left out of the globe;
    `permanent` then says whether trying again later could bring it back. */
-async function cachedArtworkPath(logoUrl, folder) {
+async function cachedArtworkPath(logoUrl, folder, signal) {
   let file;
   try {
     file = folder === 'certifications' ? getCertificationFileName(logoUrl) : getStampFileName(logoUrl);
@@ -56,7 +57,8 @@ async function cachedArtworkPath(logoUrl, folder) {
     return { path: null, permanent: true };
   }
   try {
-    const { buffer, cacheHit } = await getImage(logoUrl, folder);
+    // the globe needs the cached copy itself, so it waits for the write as long as its own deadline allows
+    const { buffer, cacheHit } = await getImage(logoUrl, folder, { signal, cacheWriteWaitMs: ARTWORK_DEADLINE_MS });
     // the proxy serves raster images only (an SVG logo would 404 there)
     if (!ARTWORK_CONTENT_TYPES[getImageInfo(Buffer.from(buffer))?.format]) {
       console.error(`[Snowglobe] Artwork is not a raster image: ${logoUrl}`);
@@ -142,14 +144,11 @@ export default async function handler(req, res) {
         optional: true,
       },
     ];
+    // Rejects when Trailhead answers a required query with only an error inside
+    // (rate limit, service unavailable): that is not "nothing earned", and
+    // nothing is built rather than an empty, quiet-year globe saved to the
+    // personal link
     const { responseMap, failedQueries } = await fetchUserData(queries, username);
-
-    // Trailhead can answer 200 with only an error inside (rate limit, service
-    // unavailable): that is not "nothing earned". Build nothing rather than
-    // save an empty, quiet-year globe to the personal link.
-    if (REQUIRED_QUERIES.some((name) => isUnusableErrorBody(responseMap[name].data))) {
-      return res.status(503).json({ error: 'Trailhead is temporarily unavailable' });
-    }
 
     const rankData = responseMap.GET_TRAILBLAZER_RANK.data?.data?.profile?.trailheadStats || {};
     const certificationsData = responseMap.GET_USER_CERTIFICATIONS?.data?.data?.profile?.credential || {};
@@ -164,14 +163,21 @@ export default async function handler(req, res) {
       ...(certificationsData.certifications || []).map((cert) => cert.dateCompleted),
       ...(stampsData.edges || []).map((edge) => edge.node?.eventDate),
     ]
-      .map((date) => new Date(date).getUTCFullYear())
+      .map((date) => parseTrailheadDate(date).getUTCFullYear())
       .filter((y) => Number.isFinite(y) && y >= 2010 && y <= year);
     const firstAchievementYear = achievementYears.length ? Math.min(...achievementYears) : null;
     // items Trailhead gives no logo for are left out
     const items = getCombinedAchievements(yearlyData)
       .filter((a) => a.logoUrl)
       .slice(0, MAX_ITEMS);
-    const artwork = await Promise.all(items.map((a) => cachedArtworkPath(a.logoUrl, a.folder)));
+    // past the deadline the globe goes out without the items still loading, and isn't saved (see `complete`)
+    const deadline = AbortSignal.timeout(ARTWORK_DEADLINE_MS);
+    const timedOut = new Promise((resolve) => {
+      deadline.addEventListener('abort', () => resolve({ path: null, permanent: false }), { once: true });
+    });
+    const artwork = await Promise.all(
+      items.map((a) => Promise.race([cachedArtworkPath(a.logoUrl, a.folder, deadline), timedOut]))
+    );
     const achievements = items
       .map((a, i) => ({ type: a.type, name: a.name, logoUrl: artwork[i].path }))
       .filter((a) => a.logoUrl);
@@ -195,12 +201,14 @@ export default async function handler(req, res) {
     }
 
     // Rank artwork: repo-stored high-res PNG, filename derived from the API
-    // imageUrl the same way rankLogo.js does; remote URL as fallback
+    // imageUrl the same way rankLogo.js does. No remote fallback: the globe
+    // only loads same-origin artwork
     const rankFileName = rankData.rank?.imageUrl?.split('/').pop();
     const rankLogoUrl =
       rankFileName && RANK_NAME_PATTERN.test(rankFileName)
         ? `/api/snowglobe/local-image?type=Rank&name=${encodeURIComponent(rankFileName)}`
-        : rankData.rank?.imageUrl || null;
+        : null;
+    if (rankFileName && !rankLogoUrl) console.error('[Snowglobe] No local rank artwork for', rankFileName);
 
     const globe = {
       username,

@@ -19,10 +19,11 @@ List every entry. Note the **key** (package name + optional version range) and *
 
 ### 2 — Check what pnpm would resolve without the pin
 
-For each pinned package, temporarily check what version pnpm actually installs:
+For each pinned package, set `PKG` to its name and check what version pnpm actually installs:
 
 ```bash
-pnpm why < package-name > 2 > /dev/null | grep -E "└──|├──" | grep "<package-name>"
+PKG=zod
+pnpm why "$PKG" 2> /dev/null | grep -E "└──|├──"
 ```
 
 This shows the resolved version(s) in the current lockfile (which includes the pin).
@@ -30,13 +31,14 @@ This shows the resolved version(s) in the current lockfile (which includes the p
 ### 3 — Check latest published version on npm
 
 ```bash
-pnpm info < package-name > version 2> /dev/null
+pnpm info "$PKG" version
 ```
 
-Or for a specific range:
+Or for a specific range, with `RANGE` set to the range the dependents ask for:
 
 ```bash
-pnpm info version < package-name > @"<range>" 2> /dev/null
+RANGE='^4'
+pnpm info "$PKG@$RANGE" version
 ```
 
 ### 4 — Determine if the pin is still needed

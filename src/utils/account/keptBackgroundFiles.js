@@ -5,7 +5,7 @@ import { BANNER_SIZES } from '@/banner/bannerSizes';
 import { decodeImageDataUrl, validateImageBuffer } from '@/utils/imageSafety';
 import { supabase as serviceClient } from '@/utils/supabaseUtils';
 import { hasStarPerks } from './githubStar';
-import { BASE_LIMIT, keptBackgroundLimit, STARRED_LIMIT } from './keptBackgroundLimit';
+import { BASE_LIMIT, imageVersion, keptBackgroundLimit, STARRED_LIMIT } from './keptBackgroundLimit';
 import { within } from './within';
 
 // account-backgrounds/<account>-<random>.jpg, one file per `account_backgrounds` row. Blob URLs are public: the random
@@ -26,7 +26,6 @@ export const canKeepBackgrounds = () => Boolean(serviceClient && isBlobConfigure
 
 // Service role, since users can't write these rows or read `url`: always filter on the session's user ID
 const rowsOf = (userId, columns) => serviceClient.from('account_backgrounds').select(columns).eq('user_id', userId);
-const version = (updatedAt) => Date.parse(updatedAt);
 
 /**
  * The image to keep, from what the browser sent: a picture of exactly the banner's size, drawn again so that nothing
@@ -97,7 +96,7 @@ export async function addKeptBackground(user, image) {
       const { error } = await serviceClient
         .from('account_backgrounds')
         .insert({ id, user_id: user.id, slot, url, updated_at });
-      if (!error) return { id, version: version(updated_at) };
+      if (!error) return { id, version: imageVersion(updated_at) };
       if (error.code !== SLOT_TAKEN) throw new Error(error.message);
       // Another upload of this account took the slot: the limit may be reached now
       slot = await findFreeSlot(user);
@@ -134,7 +133,7 @@ export async function replaceKeptBackground(userId, id, image) {
   // When that fails too, both stay until deleteLostFiles()
   const saved = error ? (await findRow(userId, id))?.url === url : Boolean(data);
   await removeFile(saved ? before.url : url);
-  if (saved) return { id, version: version(updated_at) };
+  if (saved) return { id, version: imageVersion(updated_at) };
   if (error) throw new Error(error.message);
   return null;
 }
@@ -167,7 +166,7 @@ export async function loadKeptBackgroundFile(userId, id) {
   const response = await fetch(row.url, { cache: 'no-store', signal: AbortSignal.timeout(BLOB_MS) });
   if (response.status === 404) return null;
   if (!response.ok) throw new Error(`Blob answered ${response.status}`);
-  return { version: version(row.updated_at), image: Buffer.from(await response.arrayBuffer()) };
+  return { version: imageVersion(row.updated_at), image: Buffer.from(await response.arrayBuffer()) };
 }
 
 /**

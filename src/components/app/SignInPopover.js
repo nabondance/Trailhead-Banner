@@ -12,10 +12,10 @@ export function SignInTrigger(heart) {
   return <PopoverTrigger handle={popover} {...heart} />;
 }
 
-/** "Sign in to keep your favorites", loaded late by Gallery.js. */
-export default function SignInPopover() {
+/** "Sign in to keep your favorites", loaded late by Gallery.js. `openedBy`: id of the heart pressed before that, or null. */
+export default function SignInPopover({ openedBy }) {
   return (
-    <Popover handle={popover}>
+    <Popover handle={popover} defaultOpen={openedBy !== null} defaultTriggerId={openedBy}>
       <PopoverContent className='w-64 items-start gap-3 p-4'>
         <PopoverTitle>Sign in to keep your favorites</PopoverTitle>
         <Button

@@ -1,5 +1,4 @@
-import { getRankAccentColor } from '../../utils/drawUtils.js';
-import { familyColor } from './color.js';
+import { familyColor, rankAccentColor } from './color.js';
 
 /**
  * What every procedural style draws from.
@@ -55,7 +54,7 @@ export function buildProceduralData(username, data = {}) {
   return {
     seed: username || 'default',
     rank,
-    rankColor: getRankAccentColor(rank),
+    rankColor: rankAccentColor(rank),
     badges: rankData?.earnedBadgesCount ?? badgesData?.trailheadStats?.earnedBadgesCount ?? 0,
     superbadges: badgesData?.trailheadStats?.superbadgeCount ?? superbadgesData?.trailheadStats?.superbadgeCount ?? 0,
     trails: rankData?.completedTrailCount ?? 0,
@@ -68,7 +67,10 @@ export function buildProceduralData(username, data = {}) {
 /** @returns {ProceduralArt} */
 export function buildCompanyProceduralData(aggregated = {}, teamHash = 'company') {
   const members = aggregated.perUserData ?? [];
-  const certifications = aggregated.certificationsData?.certifications ?? [];
+  // Sorted copy: the aggregate lists certifications in the order teammates were fetched, which changes between runs
+  const certifications = [...(aggregated.certificationsData?.certifications ?? [])].sort((a, b) =>
+    a.title < b.title ? -1 : a.title > b.title ? 1 : 0
+  );
   const rankCounts = new Map();
   for (const { rank } of members) {
     if (rank) rankCounts.set(rank, (rankCounts.get(rank) || 0) + 1);
@@ -77,7 +79,7 @@ export function buildCompanyProceduralData(aggregated = {}, teamHash = 'company'
   return {
     seed: teamHash,
     rank,
-    rankColor: getRankAccentColor(rank),
+    rankColor: rankAccentColor(rank),
     badges: aggregated.counters?.badge ?? 0,
     superbadges: aggregated.counters?.superbadge ?? 0,
     // Mountains adds a row per 20 trails; for a team, one row per teammate reads better

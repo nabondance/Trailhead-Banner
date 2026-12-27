@@ -14,7 +14,7 @@
   },
   {
     "question": "Can I use my own background image?",
-    "answer": "Yes. Pick one of the built-in backgrounds in the library, use a solid color, paste an image URL, or upload and crop your own image.",
+    "answer": "Yes. Paste an image URL, or upload and crop your own image. You can also pick a background from the library, a procedural style generated from your profile, or a solid color.",
     "link": { "href": "/gallery#backgrounds", "label": "Browse the background library" }
   },
   {

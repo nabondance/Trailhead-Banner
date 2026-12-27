@@ -42,15 +42,23 @@ export async function keepLatestBanner({ userId, thUserId, imageUrl, makePreview
   });
   // Blob URLs are public: the random part keeps them from being guessed, and they never leave the server
   const name = [randomUUID(), preview?.toString('base64url'), 'png'].filter(Boolean).join('.');
-  await put(`${environmentPrefix(userId)}${thUserId}-${name}`, png, {
-    access: 'public',
-    contentType: 'image/png',
-    cacheControlMaxAge: 60,
-    ttlDays: KEEP_DAYS,
+  await within(DELETION_MS, (abortSignal) =>
+    put(`${environmentPrefix(userId)}${thUserId}-${name}`, png, {
+      access: 'public',
+      contentType: 'image/png',
+      cacheControlMaxAge: 60,
+      ttlDays: KEEP_DAYS,
+      abortSignal,
+    })
+  );
+  await within(DELETION_MS, async (abortSignal) => {
+    const { blobs } = await list({ prefix: environmentPrefix(userId), abortSignal });
+    const urls = blobs
+      .sort(newestFirst)
+      .slice(1)
+      .map(({ url }) => url);
+    if (urls.length > 0) await del(urls, { abortSignal });
   });
-  const { blobs } = await list({ prefix: environmentPrefix(userId) });
-  const previous = blobs.sort(newestFirst).slice(1);
-  if (previous.length > 0) await del(previous.map(({ url }) => url));
   // Account deleted in the meantime: its deletion may have missed this image
   if (!(await readProfile(userId))) await deleteLatestBanners(userId);
 }

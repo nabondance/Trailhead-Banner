@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { loadImage, squeezeImage } from '@/utils/cropUtils';
+import { missingBackground } from '@/utils/backgroundUtils';
+import { bannerSizedImage, loadImage, squeezeImage } from '@/utils/cropUtils';
 import { withKeptImage } from './keptBackgroundImage';
 
 const PAUSE_MS = 400;
@@ -7,16 +8,16 @@ const FAILED = "The preview couldn't be drawn. Change an option to try again.";
 const NONE = { src: null, pending: false, problem: '' };
 
 export const sameOptions = (a, b) =>
-  Object.keys(a).every((key) => Object.is(a[key], b[key]) || JSON.stringify(a[key]) === JSON.stringify(b[key]));
+  Object.keys(a).every(
+    (key) =>
+      Object.is(a[key], b[key]) || (typeof a[key] === 'object' && JSON.stringify(a[key]) === JSON.stringify(b[key]))
+  );
 
 /** What to say when there is no image to draw: nothing uploaded, or an address still being typed or no longer valid. */
-async function backgroundProblem({ backgroundKind, backgroundImageUrl, keptBackgroundId, customBackgroundImageUrl }) {
-  if (!['upload', 'customUrl'].includes(backgroundKind)) return '';
-  if (!(backgroundKind === 'upload' ? backgroundImageUrl || keptBackgroundId : customBackgroundImageUrl)) {
-    return 'Add a background image to see the preview.';
-  }
-  if (backgroundKind === 'upload') return '';
-  return loadImage(customBackgroundImageUrl).then(
+async function backgroundProblem(options) {
+  if (missingBackground(options)) return 'Add a background image to see the preview.';
+  if (options.backgroundKind !== 'customUrl') return '';
+  return loadImage(options.customBackgroundImageUrl).then(
     () => '',
     () => "The background image can't be loaded."
   );
@@ -42,9 +43,18 @@ export default function useLivePreview({ enabled, username, drawn, options, toRe
       const missing = await backgroundProblem(options);
       if (missing || signal.aborted) return update({ pending: false, problem: missing });
       update({ pending: true, problem: '' });
-      const request = await withKeptImage(await toRequest(username, options));
-      if (request.backgroundKind === 'upload') {
-        const half = { width: size.width / 2, height: size.height / 2 };
+      const half = { width: size.width / 2, height: size.height / 2 };
+      const fresh = options.backgroundKind === 'upload' && options.backgroundImageUrl;
+      // A fresh upload is cropped straight to the preview's size; `skipped` makes optionsForApi send it as it is
+      const sized = fresh
+        ? {
+            ...options,
+            backgroundImageUrl: await bannerSizedImage(options.backgroundImageUrl, options.crop, half),
+            crop: { ...options.crop, skipped: true },
+          }
+        : options;
+      const request = await withKeptImage(await toRequest(username, sized));
+      if (!fresh && request.backgroundKind === 'upload') {
         request.backgroundImageUrl = await squeezeImage(request.backgroundImageUrl, half);
       }
       const response = await fetch('/api/banner/preview', {

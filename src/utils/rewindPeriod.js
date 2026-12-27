@@ -1,6 +1,7 @@
 import { SERVER_ENV } from './envUtils';
 
-// The snow globe is the 2026 Rewind
+// The snow globe is the 2026 Rewind. Its personal pages live in src/app/(app)/(shell)/rewind/2026/:
+// rename that folder with the year
 export const REWIND_YEAR = 2026;
 
 /**
@@ -17,8 +18,7 @@ export function isRewindOpen(now = new Date()) {
 
 /**
  * Whether the date falls in the Rewind period (December of the Rewind year
- * and the January after, in UTC), whatever the environment. Safe in the
- * browser: the header shows the Rewind link with the same rule as the page.
+ * and the January after, in UTC), whatever the environment.
  * @param {Date} [now]
  * @returns {boolean}
  */

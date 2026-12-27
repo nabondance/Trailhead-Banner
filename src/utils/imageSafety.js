@@ -173,6 +173,34 @@ function getJpegInfo(buffer) {
   return null;
 }
 
+/**
+ * The decoder sizes a GIF as its logical screen extended to hold the first
+ * frame, so the screen size alone can hide a much larger image. Files without
+ * a frame, or with anything unexpected before it, are refused.
+ */
+function getGifInfo(buffer) {
+  const screenWidth = buffer.readUInt16LE(6);
+  const screenHeight = buffer.readUInt16LE(8);
+  const flags = buffer[10];
+  let offset = 13 + (flags & 0x80 ? 3 * 2 ** ((flags & 7) + 1) : 0);
+  while (offset < buffer.length) {
+    if (buffer[offset] === 0x2c) {
+      // Image descriptor: left, top, width, height (out-of-range reads throw, see getImageInfo)
+      return {
+        format: 'gif',
+        width: Math.max(screenWidth, buffer.readUInt16LE(offset + 1) + buffer.readUInt16LE(offset + 5)),
+        height: Math.max(screenHeight, buffer.readUInt16LE(offset + 3) + buffer.readUInt16LE(offset + 7)),
+      };
+    }
+    if (buffer[offset] !== 0x21) return null;
+    // Extension: introducer, label, then sub-blocks up to an empty one
+    offset += 2;
+    while (offset < buffer.length && buffer[offset] !== 0) offset += 1 + buffer[offset];
+    offset += 1;
+  }
+  return null;
+}
+
 function getWebpInfo(buffer) {
   const chunk = buffer.toString('ascii', 12, 16);
   if (chunk === 'VP8X') {
@@ -200,9 +228,7 @@ export function getImageInfo(buffer) {
       return { format: 'png', width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
     }
     if (buffer[0] === 0xff && buffer[1] === 0xd8) return getJpegInfo(buffer);
-    if (buffer.toString('ascii', 0, 3) === 'GIF') {
-      return { format: 'gif', width: buffer.readUInt16LE(6), height: buffer.readUInt16LE(8) };
-    }
+    if (buffer.toString('ascii', 0, 3) === 'GIF') return getGifInfo(buffer);
     if (buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') {
       return getWebpInfo(buffer);
     }

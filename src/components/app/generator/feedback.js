@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { AlertTriangle, Bell, ChevronDown, CircleAlert } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Spinner } from '@/components/ui/spinner';
+import { REPO_URL } from '@/utils/account/repo';
 import { generateIssueBody, generateIssueTitle } from '@/utils/issueUtils';
 import packageJson from '../../../../package.json';
 import { LINK } from './controls';
@@ -70,7 +71,7 @@ export function IssueLink({ error = null, warnings = [], options = {} }) {
   const body = generateIssueBody(error, warnings, forIssue(options), packageJson.version);
   return (
     <a
-      href={`https://github.com/nabondance/Trailhead-Banner/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`}
+      href={`${REPO_URL}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`}
       target='_blank'
       rel='noopener noreferrer'
       className={LINK}

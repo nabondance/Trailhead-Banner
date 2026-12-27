@@ -1,4 +1,5 @@
 import { useContext, useMemo, useState } from 'react';
+import { forgetRevealed } from '@/components/BannerReveal';
 import { saveSetup } from '@/components/app/savedSetup';
 import { formToSetup, sameSetup, withKeptBackground } from '@/utils/bannerSetup';
 import { BannerPlaceholder, TimedLines } from './feedback';
@@ -57,6 +58,7 @@ export default function useStandardBanner({
       request = await checkedRequest(username, options);
       setPhase('drawing');
       onDrawing();
+      forgetRevealed();
       const { imageUrl, warnings, infoMessages } = await requestBanner(request);
       setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request, options });
     } catch (error) {

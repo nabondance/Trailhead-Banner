@@ -5,8 +5,6 @@
 
 import { getCertificationsNeedingMaintenance } from './certificationMaintenanceUtils.js';
 
-const CTA_CERT_TITLE = 'Salesforce Certified Technical Architect';
-
 /**
  * Normalise a maintenance due date to zero-padded YYYY-MM-DD for spreadsheet use.
  *
@@ -102,14 +100,10 @@ function buildRow(values) {
  * @returns {string} CSV content
  */
 export function generateCompanyCsv(aggregated, failedUsers = []) {
-  const { perUserData, allCertTitles, agentblazerCurrentLevels, agentblazerAllTimeLevels } = aggregated;
+  const { perUserData, allCertTitles } = aggregated;
 
   // Build cert column headers (one per unique cert)
   const certHeaders = allCertTitles.map(formatCertColumnHeader);
-
-  // Build agentblazer lookup maps for CSV columns
-  const currentLevelMap = new Map(agentblazerCurrentLevels.map(({ username, level }) => [username, level || 'none']));
-  const allTimeLevelMap = new Map(agentblazerAllTimeLevels.map(({ username, level }) => [username, level || 'none']));
 
   // --- Header row ---
   const fixedHeaders = [
@@ -147,9 +141,6 @@ export function generateCompanyCsv(aggregated, failedUsers = []) {
 
   // --- Per-user rows ---
   for (const user of perUserData) {
-    const agentblazerCurrent = currentLevelMap.get(user.username) || 'none';
-    const agentblazerAllTime = allTimeLevelMap.get(user.username) || 'none';
-
     // Build cert status map for this user (expired wins over retired)
     const userCertMap = new Map();
     for (const cert of user.certs || []) {
@@ -157,8 +148,6 @@ export function generateCompanyCsv(aggregated, failedUsers = []) {
       const isRetired = cert.status?.title === 'Retired';
       userCertMap.set(cert.title, isExpired ? 'expired' : isRetired ? 'retired' : 'active');
     }
-
-    const hasCta = userCertMap.has(CTA_CERT_TITLE) && userCertMap.get(CTA_CERT_TITLE) === 'active';
 
     const certValues = allCertTitles.map((title, idx) => {
       const status = userCertMap.get(title) || 'none';
@@ -186,10 +175,10 @@ export function generateCompanyCsv(aggregated, failedUsers = []) {
       user.certifications_expired,
       user.certifications_retired || 0,
       user.mvp ? 'true' : 'false',
-      agentblazerCurrent,
-      agentblazerAllTime,
+      user.agentblazer_current,
+      user.agentblazer_alltime_high,
       user.sfdx_hardis_level || 'none',
-      hasCta ? 'true' : 'false',
+      user.cta ? 'true' : 'false',
     ];
 
     rows.push(buildRow([...fixedValues, ...certValues]));

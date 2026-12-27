@@ -1,7 +1,9 @@
 import { fetchUserData } from '../banner/api/shared.js';
 import { QUERY_MAP } from '../banner/api/queryBuilder.js';
 import { fetchSfdxHardisBadges, getHighestSfdxHardisBadge } from './sfdxHardisBadgeUtils.js';
-import { extractUsernameFromUrl } from './usernameValidation.js';
+import { extractUsernameFromUrl, MAX_USERNAME_LENGTH } from './usernameValidation.js';
+import { splitUsernames } from './companyLimits.js';
+import { isUnusableErrorBody } from './graphqlUtils.js';
 
 // Trailhead's APIs rate-limit per IP by request count (~200/min observed).
 // With the combined profile query a user costs 1-2 requests, so 10 concurrent
@@ -14,17 +16,6 @@ const RATE_LIMIT_BASE_DELAY_MS = 1500;
 // full fetch of a big team takes minutes — cache longer than the standard
 // banner's 15min default.
 const COMPANY_CACHE_TTL_SECONDS = 1800;
-
-// Max usernames accepted per /api/banner/company-fetch call. The client chunks
-// its list to this size; keep the two in sync via this export.
-export const FETCH_CHUNK_SIZE = 25;
-// Max team size for a company banner (chunked flow). Keep in sync with the form.
-export const MAX_COMPANY_USERS = 500;
-// The direct flow fetches everything inside one /api/banner/company call
-// (60s limit), so it only suits small teams — CI and API callers.
-export const MAX_DIRECT_USERS = 50;
-// Usernames are slugs; anything longer is not a real Trailhead username
-const MAX_USERNAME_LENGTH = 80;
 
 function isRateLimitError(error) {
   return (
@@ -117,6 +108,9 @@ function buildCompanyQueries(username, needs) {
  * @returns {Promise<{success: boolean, username: string, data?: Object, status?: string, error?: string}>}
  */
 async function fetchSingleUser(username, needs, deadline = Infinity) {
+  // Trailhead answers a name with an accent or a "%" with an error, not NOT_FOUND: retrying it never works
+  if (/[^\x21-\x7E]|%/.test(username)) return { success: false, username, status: 'not_found' };
+
   const queries = buildCompanyQueries(username, needs);
 
   for (let attempt = 0; ; attempt++) {
@@ -169,6 +163,11 @@ async function fetchSingleUserOnce(queries, username, needs) {
     return { success: false, username, status: 'not_found' };
   }
 
+  // Any other error body without data (service unavailable...) says nothing about the username
+  if (isUnusableErrorBody(profileBody)) {
+    throw new Error(`Trailhead error for ${username}: ${profileBody.errors[0]?.message || 'no data'}`);
+  }
+
   const profile = profileBody?.data?.profile;
 
   if (profile?.__typename === 'PrivateProfile') {
@@ -187,13 +186,10 @@ async function fetchSingleUserOnce(queries, username, needs) {
       username,
       rankData,
       certificationsData: profile.credential || {},
-      // aggregateCompanyData reads superbadgesData.earnedAwards.edges
-      superbadgesData: profile,
+      superbadgesData: { earnedAwards: profile.earnedAwards },
       mvpData: responseMap.GET_MVP_STATUS?.data?.data?.profileData || {},
       // The community API failed, so MVP status is unknown (not "not an MVP")
       mvpUnavailable: failedQueries.includes('GET_MVP_STATUS'),
-      // aggregateCompanyData reads agentblazerData.learnerStatusLevels
-      agentblazerData: rankData,
       // Highest verified sfdx-hardis training badge level (1-3), null when none
       sfdxHardisLevel: getHighestSfdxHardisBadge(sfdxHardisBadgesData)?.level ?? null,
     },
@@ -225,14 +221,14 @@ export function normalizeUsernames(list) {
 
 /**
  * Parse and deduplicate a username list from a textarea string.
- * Supports newline, comma, pipe and space separators.
+ * Same separators as the form: whitespace, comma, semicolon and pipe.
  *
  * @param {string} raw - Raw textarea content
  * @returns {string[]} Cleaned, unique usernames
  */
 export function parseUsernames(raw) {
   if (!raw || typeof raw !== 'string') return [];
-  return normalizeUsernames(raw.split(/[\n,| ]+/));
+  return normalizeUsernames(splitUsernames(raw));
 }
 
 /**

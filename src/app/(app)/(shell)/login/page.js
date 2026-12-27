@@ -5,28 +5,16 @@ import { SideDots } from '@/components/app/Dots';
 import { SignInButtons } from '@/components/app/ProviderButtons';
 import { getCurrentUser } from '@/utils/auth/currentUser';
 import { safeNextPath } from '@/utils/auth/safeNextPath';
+import { pageMetadata } from '@/utils/seoUtils';
 
-const title = 'Sign in | Trailhead Banner';
-const description =
-  'Sign in to Trailhead Banner with Google or GitHub to keep your Trailhead username and banner setup for next time.';
-const url = 'https://thb.nabondance.me/login';
-
-export const metadata = {
-  title,
-  description,
-  alternates: { canonical: url },
+export const metadata = pageMetadata({
+  title: 'Sign in | Trailhead Banner',
+  description:
+    'Sign in to Trailhead Banner with Google or GitHub to keep your Trailhead username and banner setup for next time.',
+  path: '/login',
   // Nothing to find here from a search engine: the page stays out of the index and the sitemap
-  robots: { index: false, follow: true },
-  openGraph: {
-    title,
-    description,
-    url,
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Trailhead Banner' }],
-  },
-  twitter: { card: 'summary_large_image', title, description, images: ['/og-image.png'] },
-};
+  noindex: true,
+});
 
 export default async function LoginPage({ searchParams }) {
   const params = await searchParams;

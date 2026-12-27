@@ -7,34 +7,15 @@ import DocLayout from '@/components/app/DocLayout';
 import { LinkedInAppSteps, LinkedInComputerSteps } from '@/components/app/LinkedInSteps';
 import JsonLd from '@/components/JsonLd';
 import faq from '@/data/faq.json';
-import { breadcrumbJsonLd, faqJsonLd } from '@/utils/seoUtils';
+import { REPO_URL } from '@/utils/account/repo';
+import { breadcrumbJsonLd, faqJsonLd, pageMetadata } from '@/utils/seoUtils';
 
-export const metadata = {
+export const metadata = pageMetadata({
   title: 'How to Add Trailhead Badges to Your LinkedIn Banner',
   description: 'Step-by-step guide to generating and applying your custom Trailhead LinkedIn banner in minutes.',
-  alternates: { canonical: 'https://thb.nabondance.me/how-to' },
-  openGraph: {
-    title: 'How to Add Trailhead Badges to Your LinkedIn Banner',
-    description: 'Step-by-step guide to generating and applying your custom Trailhead LinkedIn banner in minutes.',
-    url: 'https://thb.nabondance.me/how-to',
-    siteName: 'Trailhead Banner',
-    type: 'website',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'How to Add Trailhead Badges to Your LinkedIn Banner',
-    description: 'Step-by-step guide to generating and applying your custom Trailhead LinkedIn banner in minutes.',
-    images: ['/og-image.png'],
-  },
-};
+  path: '/how-to',
+  imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
+});
 
 const MAIN_STEPS = [
   ['Find your username', 'find-username'],
@@ -335,7 +316,7 @@ export default function HowToPage() {
               variant='outline'
               className='max-sm:h-11 max-sm:w-full'
               nativeButton={false}
-              render={<a href='https://github.com/nabondance/Trailhead-Banner/issues/new' {...ext} />}
+              render={<a href={`${REPO_URL}/issues/new`} {...ext} />}
             >
               Open an issue
             </Button>

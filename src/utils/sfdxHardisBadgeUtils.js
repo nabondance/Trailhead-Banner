@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { getImage } from './cacheUtils.js';
+import { isOptionalEndpointSkipped, recordOptionalEndpointResult } from './graphqlUtils.js';
 import RedisCacheUtils from './redisCacheUtils.js';
 
 const SFDX_HARDIS_TRAINING_ORIGIN = 'https://sfdx-hardis-training.cloudity.com';
@@ -134,7 +135,8 @@ function getHighestSfdxHardisBadge(record) {
 /**
  * Fetch a learner's public sfdx-hardis training badges. The integration is
  * deliberately fail-open: missing badges and upstream failures both result in
- * no badge, never a failed Trailhead Banner generation.
+ * no badge, never a failed Trailhead Banner generation. After several failures
+ * in a row the site is skipped for a minute (cached badges are still returned).
  *
  * @param {string} username
  * @param {Object} dependencies test seams for the HTTP client and cache
@@ -157,6 +159,8 @@ async function fetchSfdxHardisBadges(username, dependencies = {}) {
     console.warn(`[sfdx-hardis badges] Cache read failed for ${normalizedUsername}:`, error.message);
   }
 
+  if (isOptionalEndpointSkipped(SFDX_HARDIS_BADGES_URL)) return null;
+
   try {
     const response = await httpClient.get(url, {
       timeout: 4000,
@@ -164,6 +168,7 @@ async function fetchSfdxHardisBadges(username, dependencies = {}) {
       headers: { Accept: 'application/json' },
       validateStatus: (status) => status === 200 || status === 404,
     });
+    recordOptionalEndpointResult(SFDX_HARDIS_BADGES_URL, true);
 
     if (response.status === 404) {
       cache
@@ -183,6 +188,7 @@ async function fetchSfdxHardisBadges(username, dependencies = {}) {
       .catch((error) => console.warn('[sfdx-hardis badges] Cache write failed:', error.message));
     return data;
   } catch (error) {
+    recordOptionalEndpointResult(SFDX_HARDIS_BADGES_URL, false);
     console.warn(`[sfdx-hardis badges] Unable to read badges for ${normalizedUsername}:`, error.message);
     return null;
   }

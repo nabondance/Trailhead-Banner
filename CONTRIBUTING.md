@@ -1,7 +1,5 @@
 # Contributing to Trailhead-Banner
 
-`<!-- markdown-link-check-disable -->`
-
 We love your input! We want to make contributing to this project as easy and transparent as possible, whether it's:
 
 - Reporting a bug
@@ -19,11 +17,10 @@ We use GitHub to host code, track issues, and feature requests, as well as accep
 Pull requests are the best way to propose changes to the codebase. We actively welcome your pull requests:
 
 1. Fork the repository and create your branch from `main`.
-2. If you've added code that should be tested, add tests.
-3. If you've changed commands, update the documentation.
-4. Ensure the test suite passes.
-5. Make sure your code lints (run `npm run lint`).
-6. Issue that pull request!
+2. If you've changed commands, update the documentation.
+3. Check that the production build passes (`pnpm build`). `bash scripts/agent/verify.sh` also generates a test banner.
+4. Make sure your code is formatted (`pnpm format:prettier` and `pnpm format:stylelint`).
+5. Issue that pull request!
 
 ## Report Bugs Using GitHub Issues
 
@@ -46,7 +43,7 @@ People _love_ thorough bug reports. I'm not even kidding.
 ## Use a Consistent Coding Style
 
 - We use [Prettier](https://prettier.io/) to maintain code style consistency. Please make sure your code is formatted accordingly.
-- Ensure your code passes ESLint checks (run `npm run lint`).
+- Fix formatting with `pnpm format:all:fix`. A pre-commit hook formats the staged files.
 
 ## Use [conventional commits](https://www.conventionalcommits.org/en/v1.0.0/)
 
@@ -65,7 +62,7 @@ Common scope: `core, deps, ui, config, release, util, auth`
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the MIT License.
+By contributing, you agree that your contributions will be licensed under the BSD 3-Clause License (see `LICENSE`).
 
 ## Develop
 
@@ -92,6 +89,22 @@ pnpm run dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+### Environment variables
+
+None is required: without them the app still generates banners, with no cache, no rate limit, no counters and no accounts. Put the ones you need in `.env.local` (never committed).
+
+| Variable                                                    | Used for                                                                                                                | Without it                                                                                  |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `thb_KV_REST_API_URL`, `thb_KV_REST_API_TOKEN`              | Upstash Redis: Trailhead cache, rate limits, verification codes                                                         | No cache, no rate limit, profiles can't be verified                                         |
+| `BLOB_READ_WRITE_TOKEN`                                     | Vercel Blob: cache of logos and custom URL backgrounds, latest banner and kept backgrounds of accounts                  | Images are downloaded for each banner, with cache errors in the log; accounts keep no image |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase: sign-in, announcements, generation counters                                                                   | No sign-in, no announcement, no counter                                                     |
+| `SUPABASE_SERVICE_ROLE_KEY`                                 | Server-only analytics and account writes, together with `NEXT_PUBLIC_SUPABASE_URL`. Never prefix it with `NEXT_PUBLIC_` | No analytics, and most account features are off                                             |
+| `GITHUB_TOKEN`                                              | Releases page, footer star count, star check of accounts                                                                | Anonymous GitHub API calls                                                                  |
+| `DEV_ALLOWED_ORIGINS`                                       | Dev server only: extra hosts allowed to reach it, comma-separated                                                       | Only localhost                                                                              |
+| `THB_URL`                                                   | `scripts/agent/gallery-refresh.sh`: the server to render from                                                           | This worktree's dev server                                                                  |
+
+`VERCEL_ENV` and `NEXT_PUBLIC_VERCEL_ENV` are set by Vercel; locally the environment is `development`.
+
 ### Learn More
 
 To learn more about Next.js, take a look at the following resources:
@@ -99,17 +112,6 @@ To learn more about Next.js, take a look at the following resources:
 - [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
 - [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
 
-### UI choices
+### Design
 
-#### Fonts
-
-- Anta
-- Geist
-- Roboto
-
-#### Colors
-
-- primary: #009edb
-- secondary: #8a00c4
-- additional: #003e6b
--
+Colors, typography, layout and components are described in [DESIGN.md](DESIGN.md).

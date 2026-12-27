@@ -80,9 +80,9 @@ export default async function handler(req, res) {
     // Build and fetch GraphQL queries
     const queries = buildRewindQueries(username);
     const { responseMap, cacheSummary, timingBreakdown, totalTime } = await fetchUserData(queries, username);
-    timings.add('graphql_queries_ms', totalTime);
-    timings.add('graphql_breakdown', timingBreakdown);
-    timings.add('cache_summary', cacheSummary);
+    timings.set('graphql_queries_ms', totalTime);
+    timings.set('graphql_breakdown', timingBreakdown);
+    timings.set('cache_summary', cacheSummary);
 
     // Extract responses
     const rankResponse = responseMap.GET_TRAILBLAZER_RANK;
@@ -123,7 +123,7 @@ export default async function handler(req, res) {
       agentblazerData,
     });
     timings.end('image_generation');
-    timings.add('image_generation_breakdown', generateRewindResult.timings);
+    timings.set('image_generation_breakdown', generateRewindResult.timings);
 
     // Validate rewind generation result
     if (!generateRewindResult?.imageUrl) {
@@ -140,7 +140,7 @@ export default async function handler(req, res) {
     const yearlyData = generateRewindResult.yearlyData;
 
     // Calculate total timing
-    const allTimings = timings.getAll();
+    const allTimings = timings.get();
     allTimings.total_ms = Date.now() - startTime;
     allTimings.other_ms = allTimings.total_ms - allTimings.graphql_queries_ms - allTimings.image_generation_ms;
 
