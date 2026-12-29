@@ -80,6 +80,9 @@ With Cache Components (`cacheComponents` in `next.config.mjs`), the pages are pr
 
 Never read the session in a `'use cache'` function: its result is shared between visitors.
 
+Data from another service (GitHub, Supabase) is read in a `'use cache'` function that also caches a failure, for a minute: a page whose data isn't cached can't be prerendered, so one failed request would fail the whole build.
+Inside it, the request goes through `unstable_cache` and throws on a failure: a failed refresh then keeps the last good value instead of replacing it.
+
 Next keeps the last pages of a tab with their state. `FreshVisit` makes a page start over on each visit: put it around any page with a form or a generated image.
 
 ## Two sign-in methods, one account

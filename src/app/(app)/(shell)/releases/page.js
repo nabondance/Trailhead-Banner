@@ -1,3 +1,4 @@
+import { cacheLife, unstable_cache } from 'next/cache';
 import JsonLd from '@/components/JsonLd';
 import { GitHubMark } from '@/components/app/BrandMarks';
 import ContentPage, { PageHeader } from '@/components/app/ContentPage';
@@ -14,14 +15,14 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
 });
 
-async function getReleases() {
-  try {
+// A failed refresh throws: unstable_cache then keeps the last good answer, fetch's own cache wouldn't
+const fetchReleases = unstable_cache(
+  async () => {
     const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`, {
       headers: {
         ...(process.env.GITHUB_TOKEN && { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` }),
         Accept: 'application/vnd.github.v3+json',
       },
-      next: { revalidate: 3600 }, // Cache API response for 1 hour
       signal: AbortSignal.timeout(5000),
     });
 
@@ -29,10 +30,22 @@ async function getReleases() {
     if (!Array.isArray(releasesData)) {
       throw new Error('API response is not an array');
     }
+    return releasesData;
+  },
+  ['github-releases'],
+  { revalidate: 3600 }
+);
 
-    return filterReleases(releasesData);
+// With no answer yet, the failure is cached, briefly: Next can't prerender a page whose data isn't cached, and the build would fail
+async function getReleases() {
+  'use cache';
+  try {
+    const releases = filterReleases(await fetchReleases());
+    cacheLife({ revalidate: 3600 });
+    return releases;
   } catch (error) {
     console.error('Error fetching releases:', error);
+    cacheLife({ revalidate: 60 });
     return null;
   }
 }
