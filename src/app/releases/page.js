@@ -1,3 +1,4 @@
+import { connection } from 'next/server';
 import { extractDisplayContent, filterReleases } from '../../utils/releasesUtils';
 import JsonLd from '../../components/JsonLd';
 import { breadcrumbJsonLd } from '../../utils/seoUtils';
@@ -48,6 +49,9 @@ export default async function ReleasesPage() {
     releases = filterReleases(releasesData);
   } catch (error) {
     console.error('Error fetching releases:', error);
+    // Keeps this message out of the page cache: after a failed build, the page is rendered on
+    // each visit; on a failed refresh, this throws and Next.js keeps serving the last good list
+    await connection();
     return <p>Error fetching releases. Please try again later.</p>;
   }
 
