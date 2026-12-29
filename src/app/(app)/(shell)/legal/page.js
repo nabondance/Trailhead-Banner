@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
 });
 
-const UPDATED = 'December 26, 2026';
+const UPDATED = 'December 30, 2026';
 
 const SECTIONS = [
   { id: 'terms', label: 'Terms and Conditions' },
@@ -159,13 +159,18 @@ export default function LegalPage() {
           </li>
           <li>whether you verified that the Trailhead profile is yours, and when;</li>
           <li>whether your GitHub account starred the project, and when we last checked;</li>
+          <li>
+            whether your GitHub account sponsors the project, the amount, if it is monthly or one time, and when we last
+            checked;
+          </li>
           <li>the last &quot;out of date&quot; notice you dismissed;</li>
           <li>which banners you made while signed in.</li>
         </ul>
         <p>We never see your password.</p>
         <p>
           To check the star, we may send your GitHub username to GitHub. We ask for no extra permission on your GitHub
-          account.
+          account. To check the sponsorship, we read the list of our sponsors on GitHub. If yours is private, only you
+          see it here.
         </p>
         <p>
           To verify your Trailhead profile, we look for a code in the company name it shows publicly. The code is

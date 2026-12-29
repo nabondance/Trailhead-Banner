@@ -171,7 +171,7 @@ The banners on `/gallery` are generated, not hand-made screenshots:
 - **@napi-rs/canvas**: Server-side canvas rendering
 - **Upstash Redis**: Query result caching, and per-IP rate limits on the API routes (`src/utils/rateLimit.js`, fails open if Redis is down)
 - **Vercel Blob**: Server-side asset cache (Trailhead logos and custom URL backgrounds), the latest banner of each account (`account-banners/`) and the background images users keep (`account-backgrounds/`)
-- **GitHub API**: releases page, footer star count, and the star check of accounts (`src/utils/account/githubStar.js`). `GITHUB_TOKEN` is server-only and optional: without it, the star check reads the user's public stars instead of the repository's stargazers
+- **GitHub API**: releases page, footer star count, and the star and sponsor checks of accounts (`src/utils/account/githubStar.js`, `githubSponsor.js`). `GITHUB_TOKEN` is server-only and optional: without it, the star check reads the user's public stars instead of the repository's stargazers, and sponsorships are not checked (they need a classic token of nabondance with the `read:user` scope)
 - **Supabase**: Analytics database that tracks every banner/rewind generation (`banners`, `company_banners`, `rewinds` tables) and errors (`errors` table); implemented in `src/utils/supabaseUtils.js`.
   The server writes with `SUPABASE_SERVICE_ROLE_KEY` (server-only, never `NEXT_PUBLIC_`);
   the browser uses `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` for the `announcement` table and the `generation_count` database function behind the generation counters (a 3-argument overload, `generation_count(p_table, p_env, p_year)`, counts one Rewind year).

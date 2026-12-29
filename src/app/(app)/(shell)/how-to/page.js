@@ -257,6 +257,10 @@ export default function HowToPage() {
                 <a href='/account/settings'>Settings</a>, then click <strong>Check again</strong> after you star it.
               </li>
               <li>
+                If you <a href='/sponsors'>sponsor the project</a> on GitHub, Settings shows your sponsorship once
+                GitHub is connected.
+              </li>
+              <li>
                 Tap the heart on a background in the <a href='/gallery'>Gallery</a> to keep it in your favorites.
               </li>
               <li>You can delete your account at any time from Settings.</li>

@@ -1,5 +1,5 @@
 import RedisCacheUtils from '@/utils/redisCacheUtils';
-import { supabase as serviceClient } from '@/utils/supabaseUtils';
+import { createGithubCheck, isCheckOutdated } from './githubCheck';
 import { REPO } from './repo';
 
 const API = 'https://api.github.com';
@@ -10,8 +10,6 @@ const MAX_LIST_PAGES = 20;
 const MAX_USER_PAGES = 5;
 // For all the GitHub calls of one check
 const CHECK_MS = 5000;
-const REUSE_MS = 24 * 60 * 60 * 1000;
-const COOLDOWN_SECONDS = 10;
 
 async function readPage(url, { token, signal }) {
   const response = await fetch(url, {
@@ -76,27 +74,15 @@ async function readStar(username, fresh) {
   }
 }
 
-async function readStored(userId) {
-  const { data, error } = await serviceClient
-    .from('profiles')
-    .select('github_username, has_starred, star_checked_at')
-    .eq('id', userId)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data;
-}
-
-async function store(userId, githubUsername, starred) {
-  const update = serviceClient
-    .from('profiles')
-    .update({ has_starred: starred, star_checked_at: starred === null ? null : new Date().toISOString() })
-    .eq('id', userId);
-  // Linked to another GitHub account during the check: this answer is not about it
-  const { error } = await (githubUsername ? update.eq('github_username', githubUsername) : update);
-  if (error) throw new Error(error.message);
-}
-
-export const isStarOutdated = (checkedAt) => !checkedAt || Date.now() - Date.parse(checkedAt) > REUSE_MS;
+const { check, readStored } = createGithubCheck({
+  label: 'GitHub star',
+  checkedAtColumn: 'star_checked_at',
+  unknown: { has_starred: null },
+  read: async (username, fresh) => {
+    const starred = await readStar(username, fresh);
+    return starred === null ? null : { has_starred: starred };
+  },
+});
 
 /**
  * Asks GitHub whether the account's GitHub user starred the repository, and stores the answer. Without an answer, the
@@ -104,50 +90,15 @@ export const isStarOutdated = (checkedAt) => !checkedAt || Date.now() - Date.par
  * @param {import('@supabase/supabase-js').User} user
  * @returns {Promise<{ starred: boolean, checked: boolean }>} never rejects; `checked`: GitHub answered
  */
-export async function checkStar(user, { fresh = false } = {}) {
-  let starred = false;
-  try {
-    const stored = serviceClient && (await readStored(user.id));
-    if (!stored) return { starred, checked: false };
-    const { github_username: username, has_starred: before, star_checked_at: checkedAt } = stored;
-    const linkedAt = user.identities?.find(({ provider }) => provider === 'github')?.created_at;
-    if (before !== null && (!username || Date.parse(linkedAt) > Date.parse(checkedAt))) {
-      // The star of a GitHub account that was linked before this one
-      await store(user.id, username, null);
-    } else {
-      starred = Boolean(before);
-    }
-    if (!username) return { starred: false, checked: false };
-    const answer = await readStar(username, fresh);
-    if (answer === null) return { starred, checked: false };
-    await store(user.id, username, answer);
-    return { starred: answer, checked: true };
-  } catch (error) {
-    console.error('[Account] GitHub star not updated:', error.message);
-    return { starred, checked: false };
-  }
+export async function checkStar(user, options) {
+  const { answer, checked } = await check(user, options);
+  return { starred: Boolean(answer.has_starred), checked };
 }
 
 /** Whether the account has what a star gives, for the server to enforce it. A stored answer older than a day is checked again. */
 export async function hasStarPerks(user) {
   const stored = await readStored(user.id);
   if (!stored?.github_username) return false;
-  if (!isStarOutdated(stored.star_checked_at)) return Boolean(stored.has_starred);
+  if (!isCheckOutdated(stored.star_checked_at)) return Boolean(stored.has_starred);
   return (await checkStar(user)).starred;
-}
-
-/**
- * Lets an account ask for a fresh check once in a while: each one reads the whole list again, on a quota that every
- * account shares.
- * @returns {Promise<number>} seconds to wait, 0 when it can go on
- */
-export async function starCheckCooldown(userId) {
-  try {
-    const redis = RedisCacheUtils.getClient();
-    const free = !redis || (await redis.set(`github:star-check:${userId}`, 1, { nx: true, ex: COOLDOWN_SECONDS }));
-    return free ? 0 : COOLDOWN_SECONDS;
-  } catch (error) {
-    console.error('[Account] Star check cooldown failed:', error.message);
-    return 0;
-  }
 }
