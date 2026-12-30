@@ -253,6 +253,7 @@ The settings show whether the account's linked GitHub user sponsors nabondance, 
 - A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. An account can have both; with several of the same kind, the highest amount counts
 - The total a user ever paid is not stored: GitHub's own (`lifetimeReceivedSponsorshipValues`) comes back empty, without an error, with `read:user`
 - Organizations that sponsor are ignored
+- When GitHub hides a sponsorship from the token and the user is not among the others, there is no answer: the stored one stays
 - Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship
 - Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`)
 - The Sponsors page does not use it: its list is `src/data/sponsors.json`, by hand

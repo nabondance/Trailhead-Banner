@@ -38,7 +38,7 @@ async function readPage(after, { token, signal }) {
   return data.user.sponsorshipsAsMaintainer;
 }
 
-/** The sponsorships by users, private ones included: never send these to a browser. */
+/** The sponsorships by users, private ones included: never send these to a browser. Null for one GitHub hides. */
 async function readSponsorships({ fresh, ...access }) {
   const cached = fresh ? null : await RedisCacheUtils.getCachedQuery(LIST_KEY);
   if (Array.isArray(cached)) return cached;
@@ -50,18 +50,21 @@ async function readSponsorships({ fresh, ...access }) {
     all.push(...nodes);
     after = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   }
-  // GitHub leaves out what the token can't see without an error
-  if (all.includes(null)) console.warn('[Account] GitHub hides some sponsors from GITHUB_TOKEN');
   const sponsorships = all
+    // GitHub gives null, without an error, for what the token can't see
+    .map((node) => (node?.sponsor ? node : null))
     // Organizations have no login here
-    .filter((node) => node?.sponsor?.login)
-    .map(({ sponsor, tier, isOneTimePayment, isActive, tierSelectedAt, createdAt }) => ({
-      login: sponsor.login.toLowerCase(),
-      amount: tier?.monthlyPriceInDollars ?? 0,
-      oneTime: isOneTimePayment,
-      active: isActive,
-      paidAt: tierSelectedAt ?? createdAt,
-    }));
+    .filter((node) => !node || node.sponsor.login)
+    .map(
+      (node) =>
+        node && {
+          login: node.sponsor.login.toLowerCase(),
+          amount: node.tier?.monthlyPriceInDollars ?? 0,
+          oneTime: node.isOneTimePayment,
+          active: node.isActive,
+          paidAt: node.tierSelectedAt ?? node.createdAt,
+        }
+    );
   await RedisCacheUtils.setCachedQuery(LIST_KEY, sponsorships, LIST_SECONDS);
   return sponsorships;
 }
@@ -80,7 +83,9 @@ async function readSponsorship(username, fresh) {
   if (!token) return null;
   try {
     const sponsorships = await readSponsorships({ fresh, token, signal: AbortSignal.timeout(CHECK_MS) });
-    const own = sponsorships.filter(({ login }) => login === username.toLowerCase());
+    const own = sponsorships.filter((sponsorship) => sponsorship?.login === username.toLowerCase());
+    // The user may be the hidden one
+    if (!own.length && sponsorships.includes(null)) throw new Error('GITHUB_TOKEN can not see every sponsor');
     return {
       sponsor_monthly: highest(own.filter(({ oneTime, active }) => !oneTime && active)),
       sponsor_one_time: highest(
