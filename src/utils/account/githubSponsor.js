@@ -8,9 +8,9 @@ const MAX_PAGES = 20;
 const CHECK_MS = 5000;
 
 // Past sponsorships too: GitHub soon drops the one-time ones, which count for a year here
-const QUERY = `query Sponsors($login: String!, $after: String) {
+const SPONSORSHIPS = `query Sponsorships($login: String!, $after: String) {
   user(login: $login) {
-    sponsorshipsAsMaintainer(first: 100, after: $after, activeOnly: false, includePrivate: true) {
+    list: sponsorshipsAsMaintainer(first: 100, after: $after, activeOnly: false, includePrivate: true) {
       pageInfo { hasNextPage endCursor }
       nodes {
         createdAt
@@ -18,49 +18,72 @@ const QUERY = `query Sponsors($login: String!, $after: String) {
         isOneTimePayment
         tierSelectedAt
         tier { monthlyPriceInDollars }
-        sponsorEntity { ... on User { login } }
+        sponsor: sponsorEntity { ... on User { login } }
       }
     }
   }
 }`;
 
-async function readPage(after, { token, signal }) {
+const TOTALS = `query SponsorTotals($login: String!, $after: String) {
+  user(login: $login) {
+    list: lifetimeReceivedSponsorshipValues(first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        amountInCents
+        sponsor { ... on User { login } }
+      }
+    }
+  }
+}`;
+
+async function readPage(query, after, { token, signal }) {
   const response = await fetch('https://api.github.com/graphql', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ query: QUERY, variables: { login: REPO.split('/')[0], after } }),
+    body: JSON.stringify({ query, variables: { login: REPO.split('/')[0], after } }),
     cache: 'no-store',
     signal,
   });
   if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
   const { data, errors } = await response.json();
   if (errors?.length) throw new Error(errors[0].message);
-  return data.user.sponsorshipsAsMaintainer;
+  return data.user.list;
 }
 
-/** Every sponsorship by a user, private ones included: never send this list to a browser. Organizations are left out. */
-async function readSponsorships({ fresh, ...access }) {
-  const cached = fresh ? null : await RedisCacheUtils.getCachedQuery(LIST_KEY);
-  if (Array.isArray(cached)) return cached;
-  const sponsorships = [];
+async function readAll(query, access) {
+  const all = [];
   let after = null;
   for (let page = 0; page === 0 || after; page++) {
-    if (page === MAX_PAGES) throw new Error('Too many sponsorships to read');
-    const { nodes, pageInfo } = await readPage(after, access);
-    for (const node of nodes) {
-      if (!node?.sponsorEntity?.login) continue;
-      sponsorships.push({
-        login: node.sponsorEntity.login.toLowerCase(),
-        amount: node.tier?.monthlyPriceInDollars ?? 0,
-        oneTime: node.isOneTimePayment,
-        active: node.isActive,
-        paidAt: node.tierSelectedAt ?? node.createdAt,
-      });
-    }
+    if (page === MAX_PAGES) throw new Error('Too many sponsors to read');
+    const { nodes, pageInfo } = await readPage(query, after, access);
+    all.push(...nodes);
     after = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   }
-  await RedisCacheUtils.setCachedQuery(LIST_KEY, sponsorships, LIST_SECONDS);
-  return sponsorships;
+  // GitHub leaves out what the token can't see without an error
+  if (all.includes(null)) console.warn('[Account] GitHub hides some sponsors from GITHUB_TOKEN');
+  // Organizations have no login here
+  return all
+    .filter((node) => node?.sponsor?.login)
+    .map(({ sponsor, ...node }) => ({ ...node, login: sponsor.login.toLowerCase() }));
+}
+
+/** The sponsorships by users and what each user paid in all, private ones included: never send these to a browser. */
+async function readSponsors({ fresh, ...access }) {
+  const cached = fresh ? null : await RedisCacheUtils.getCachedQuery(LIST_KEY);
+  if (cached?.sponsorships) return cached;
+  const [sponsorships, totals] = await Promise.all([readAll(SPONSORSHIPS, access), readAll(TOTALS, access)]);
+  const sponsors = {
+    sponsorships: sponsorships.map(({ login, tier, isOneTimePayment, isActive, tierSelectedAt, createdAt }) => ({
+      login,
+      amount: tier?.monthlyPriceInDollars ?? 0,
+      oneTime: isOneTimePayment,
+      active: isActive,
+      paidAt: tierSelectedAt ?? createdAt,
+    })),
+    totals: totals.map(({ login, amountInCents }) => ({ login, dollars: Math.floor(amountInCents / 100) })),
+  };
+  await RedisCacheUtils.setCachedQuery(LIST_KEY, sponsors, LIST_SECONDS);
+  return sponsors;
 }
 
 function isPaidThisYear(paidAt) {
@@ -70,7 +93,7 @@ function isPaidThisYear(paidAt) {
 }
 
 /** The sponsorship that counts for this GitHub user: the highest amount, monthly first. */
-export function findSponsorship(sponsorships, username) {
+function findSponsorship(sponsorships, username) {
   return sponsorships
     .filter(({ login }) => login === username.toLowerCase())
     .filter(({ active, oneTime, paidAt }) => active || (oneTime && isPaidThisYear(paidAt)))
@@ -81,9 +104,14 @@ async function readSponsorship(username, fresh) {
   const token = process.env.GITHUB_TOKEN;
   if (!token) return null;
   try {
-    const sponsorships = await readSponsorships({ fresh, token, signal: AbortSignal.timeout(CHECK_MS) });
+    const { sponsorships, totals } = await readSponsors({ fresh, token, signal: AbortSignal.timeout(CHECK_MS) });
     const found = findSponsorship(sponsorships, username);
-    return { sponsor_amount: found?.amount ?? null, sponsor_one_time: found?.oneTime ?? null };
+    const total = totals.find(({ login }) => login === username.toLowerCase());
+    return {
+      sponsor_amount: found?.amount ?? null,
+      sponsor_one_time: found?.oneTime ?? null,
+      sponsor_total: total?.dollars ?? null,
+    };
   } catch (error) {
     console.error('[Account] GitHub sponsor check failed:', error.message);
     return null;
@@ -93,7 +121,7 @@ async function readSponsorship(username, fresh) {
 const { check } = createGithubCheck({
   label: 'GitHub sponsorship',
   checkedAtColumn: 'sponsor_checked_at',
-  unknown: { sponsor_amount: null, sponsor_one_time: null },
+  unknown: { sponsor_amount: null, sponsor_one_time: null, sponsor_total: null },
   read: readSponsorship,
 });
 

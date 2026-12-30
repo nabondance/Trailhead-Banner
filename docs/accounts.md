@@ -102,23 +102,24 @@ A signed-in user without a Trailhead username is offered to save the one of the 
 
 One row per user, created by the `on_auth_user_created` trigger when the user first signs in.
 
-| Column                | Type        | Written by                                                                                   |
-| --------------------- | ----------- | -------------------------------------------------------------------------------------------- |
-| `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                                                 |
-| `trailhead_username`  | text        | `POST /api/account/trailhead`                                                                |
-| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below)                                  |
-| `th_verified_at`      | timestamptz | `PUT /api/account/verification` (see below)                                                  |
-| `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink)                                  |
-| `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                                                          |
-| `favorites`           | text[]      | the user (16 KB max)                                                                         |
-| `email_notifications` | boolean     | the user                                                                                     |
-| `has_starred`         | boolean     | server, after the star check (null: never checked)                                           |
-| `star_checked_at`     | timestamptz | server, after the star check                                                                 |
-| `sponsor_amount`      | integer     | server, after the sponsor check: dollars of the tier (null: no sponsorship, 0: tier unknown) |
-| `sponsor_one_time`    | boolean     | server, after the sponsor check: one-time payment, or monthly                                |
-| `sponsor_checked_at`  | timestamptz | server, after the sponsor check                                                              |
-| `created_at`          | timestamptz | default                                                                                      |
-| `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                                                            |
+| Column                | Type        | Written by                                                                                                |
+| --------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
+| `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                                                              |
+| `trailhead_username`  | text        | `POST /api/account/trailhead`                                                                             |
+| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below)                                               |
+| `th_verified_at`      | timestamptz | `PUT /api/account/verification` (see below)                                                               |
+| `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink)                                               |
+| `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                                                                       |
+| `favorites`           | text[]      | the user (16 KB max)                                                                                      |
+| `email_notifications` | boolean     | the user                                                                                                  |
+| `has_starred`         | boolean     | server, after the star check (null: never checked)                                                        |
+| `star_checked_at`     | timestamptz | server, after the star check                                                                              |
+| `sponsor_amount`      | integer     | server, after the sponsor check: dollars of the tier (null: no sponsorship, 0: tier unknown)              |
+| `sponsor_one_time`    | boolean     | server, after the sponsor check: one-time payment, or monthly                                             |
+| `sponsor_total`       | integer     | server, after the sponsor check: whole dollars paid since the start, past sponsors too (null: none found) |
+| `sponsor_checked_at`  | timestamptz | server, after the sponsor check                                                                           |
+| `created_at`          | timestamptz | default                                                                                                   |
+| `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                                                                         |
 
 `favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
 
@@ -244,10 +245,11 @@ An account whose linked GitHub user starred the repository can keep 5 background
 
 ## GitHub Sponsors
 
-The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_amount` and `sponsor_one_time` are there for later perks.
+The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_amount`, `sponsor_one_time` and `sponsor_total` are there for later perks.
 
 - Source: the sponsorships nabondance receives, past and private ones included, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives them to a classic token of nabondance with the `read:user` scope. Without it, nothing is checked
 - A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. With several, the highest amount counts
+- `sponsor_total` is GitHub's own total of what the user ever paid (Patreon left out). It stays once the sponsorship ends, and is not shown anywhere yet. GitHub hides it without an error when the token can't see it: the logs then say so
 - Organizations that sponsor are ignored
 - Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship
 - Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`)
