@@ -160,8 +160,8 @@ export default function LegalPage() {
           <li>whether you verified that the Trailhead profile is yours, and when;</li>
           <li>whether your GitHub account starred the project, and when we last checked;</li>
           <li>
-            whether your GitHub account sponsors the project, the amount, if it is monthly or one time, the total you
-            gave, and when we last checked;
+            whether your GitHub account sponsors the project, the amount, if it is monthly or one time, and when we last
+            checked;
           </li>
           <li>the last &quot;out of date&quot; notice you dismissed;</li>
           <li>which banners you made while signed in.</li>

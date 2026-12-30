@@ -119,7 +119,6 @@ One row per user, created by the `on_auth_user_created` trigger when the user fi
 | `star_checked_at`     | timestamptz | server, after the star check                                                                                  |
 | `sponsor_monthly`     | integer     | server, after the sponsor check: dollars a month (null: no monthly sponsorship, 0: tier unknown)              |
 | `sponsor_one_time`    | integer     | server, after the sponsor check: dollars of a one-time payment of the last year (null: none, 0: tier unknown) |
-| `sponsor_total`       | integer     | server, after the sponsor check: whole dollars paid since the start, past sponsors too (null: none found)     |
 | `sponsor_checked_at`  | timestamptz | server, after the sponsor check                                                                               |
 | `created_at`          | timestamptz | default                                                                                                       |
 | `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                                                                             |
@@ -248,11 +247,11 @@ An account whose linked GitHub user starred the repository can keep 5 background
 
 ## GitHub Sponsors
 
-The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_monthly`, `sponsor_one_time` and `sponsor_total` are there for later perks.
+The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_monthly` and `sponsor_one_time` are there for later perks.
 
 - Source: the sponsorships nabondance receives, past and private ones included, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives them to a classic token of nabondance with the `read:user` scope. Without it, nothing is checked
 - A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. An account can have both; with several of the same kind, the highest amount counts
-- `sponsor_total` is GitHub's own total of what the user ever paid (Patreon left out). It stays once the sponsorship ends, and is not shown anywhere yet. GitHub hides it without an error when the token can't see it: the logs then say so
+- The total a user ever paid is not stored: GitHub's own (`lifetimeReceivedSponsorshipValues`) comes back empty, without an error, with `read:user`
 - Organizations that sponsor are ignored
 - Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship
 - Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`)
