@@ -5,49 +5,58 @@ import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
-async function checkStar() {
+const CHECKS = {
+  star: { isFound: ({ starred }) => starred, found: 'Star found', none: 'No star found for your GitHub account.' },
+  sponsor: {
+    isFound: ({ sponsor }) => Boolean(sponsor),
+    found: 'Sponsorship found',
+    none: 'No sponsorship found for your GitHub account.',
+  },
+};
+
+async function checkNow(kind) {
   try {
-    const response = await fetch('/api/account/star', {
+    const response = await fetch(`/api/account/${kind}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
     });
-    const { starred, checked, message, error } = await response.json();
-    if (!response.ok) return message ?? error;
-    if (!checked) return "We couldn't check with GitHub. Please try again later.";
-    return starred ? '' : 'No star found for your GitHub account.';
+    const answer = await response.json();
+    if (!response.ok) return answer.message ?? answer.error;
+    if (!answer.checked) return "We couldn't check with GitHub. Please try again later.";
+    return CHECKS[kind].isFound(answer) ? '' : CHECKS[kind].none;
   } catch {
     return 'Could not check. Check your connection and try again.';
   }
 }
 
-/** Asks GitHub again whether the account starred the repository. The page then shows the answer. Nothing to ask once `starred`. */
-export default function StarCheck({ starred = false }) {
+/** Asks GitHub again about the account's `kind`, 'star' or 'sponsor'. The page then shows the answer. Nothing to ask once `found`. */
+export default function GitHubCheck({ kind, found = false }) {
   const router = useRouter();
   const [checking, setChecking] = useState(false);
   const [status, setStatus] = useState('');
   const [asked, setAsked] = useState(false);
-  const found = useRef(null);
+  const foundText = useRef(null);
 
   // The button that had the focus is gone
   useEffect(() => {
-    if (starred && asked) found.current?.focus({ preventScroll: true });
-  }, [starred, asked]);
+    if (found && asked) foundText.current?.focus({ preventScroll: true });
+  }, [found, asked]);
 
   const check = async () => {
     if (checking) return;
     setChecking(true);
     setAsked(true);
     setStatus('');
-    setStatus(await checkStar());
+    setStatus(await checkNow(kind));
     setChecking(false);
     router.refresh();
   };
 
-  if (starred) {
+  if (found) {
     return (
       asked && (
-        <p ref={found} tabIndex={-1} className='sr-only'>
-          Star found
+        <p ref={foundText} tabIndex={-1} className='sr-only'>
+          {CHECKS[kind].found}
         </p>
       )
     );

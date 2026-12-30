@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { cn } from 'cn';
 import { Trash2, Upload } from 'lucide-react';
-import StarCheck from '@/components/app/account/StarCheck';
+import GitHubCheck from '@/components/app/account/GitHubCheck';
 import { ConnectButton } from '@/components/app/ProviderButtons';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -82,7 +82,11 @@ function MoreRoom({ githubLinked }) {
       <p className='min-w-48 flex-1'>
         {repository} {githubLinked ? '' : 'and connect your GitHub account '}to keep {STARRED_LIMIT} images.
       </p>
-      {githubLinked ? <StarCheck /> : <ConnectButton provider='github' name='GitHub' label='Connect GitHub' />}
+      {githubLinked ? (
+        <GitHubCheck kind='star' />
+      ) : (
+        <ConnectButton provider='github' name='GitHub' label='Connect GitHub' />
+      )}
     </div>
   );
 }

@@ -60,6 +60,7 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept, `502` when Blob does not give it (8 seconds at most). Rate limit `account`                                                                                                                                                                                |
 | `POST /api/account/notice`                      | Hides the out of date notice (JSON `{ banner, seen }`: the date of the last banner and the changes shown) until there is more to say. `400` invalid. Rate limit `account`                                                                                                                                                                          |
 | `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
+| `POST /api/account/sponsor`                     | Checks the GitHub sponsorship now. Returns `{ sponsor, checked }`, `sponsor` `{ monthly, oneTime }` (dollars or null) or null. The rest is as for the star                                                                                                                                                                                         |
 | `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
 | `/api/account/backgrounds/<id>`                 | One kept image. `GET`: the JPEG, cached by the browser for 30 days when `?v=` is its current version. `PUT` `{ image }`: another image under the same id. `DELETE`. `404` when gone. Rate limit `account`                                                                                                                                          |
 
@@ -104,20 +105,23 @@ A signed-in user without a Trailhead username is offered to save the one of the 
 
 One row per user, created by the `on_auth_user_created` trigger when the user first signs in.
 
-| Column                | Type        | Written by                                                  |
-| --------------------- | ----------- | ----------------------------------------------------------- |
-| `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                |
-| `trailhead_username`  | text        | `POST /api/account/trailhead`                               |
-| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below) |
-| `th_verified_at`      | timestamptz | `PUT /api/account/verification` (see below)                 |
-| `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink) |
-| `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                         |
-| `favorites`           | text[]      | the user (16 KB max)                                        |
-| `email_notifications` | boolean     | the user                                                    |
-| `has_starred`         | boolean     | server, after the star check (null: never checked)          |
-| `star_checked_at`     | timestamptz | server, after the star check                                |
-| `created_at`          | timestamptz | default                                                     |
-| `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                           |
+| Column                | Type        | Written by                                                                                                    |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                                                                  |
+| `trailhead_username`  | text        | `POST /api/account/trailhead`                                                                                 |
+| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below)                                                   |
+| `th_verified_at`      | timestamptz | `PUT /api/account/verification` (see below)                                                                   |
+| `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink)                                                   |
+| `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                                                                           |
+| `favorites`           | text[]      | the user (16 KB max)                                                                                          |
+| `email_notifications` | boolean     | the user                                                                                                      |
+| `has_starred`         | boolean     | server, after the star check (null: never checked)                                                            |
+| `star_checked_at`     | timestamptz | server, after the star check                                                                                  |
+| `sponsor_monthly`     | integer     | server, after the sponsor check: dollars a month (null: no monthly sponsorship, 0: tier unknown)              |
+| `sponsor_one_time`    | integer     | server, after the sponsor check: dollars of a one-time payment of the last year (null: none, 0: tier unknown) |
+| `sponsor_checked_at`  | timestamptz | server, after the sponsor check                                                                               |
+| `created_at`          | timestamptz | default                                                                                                       |
+| `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                                                                             |
 
 `favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
 
@@ -130,7 +134,7 @@ Write to `preferences` with `updatePreferences()` (`src/utils/account/preference
 
 RLS, owner only: a user can read their own row and update only `preferences`, `favorites` and `email_notifications` (column grants). Every other column is written server-side, so a user cannot mark their own profile as verified. `anon` has no access.
 
-`github_username` comes from the GitHub identity data, which users cannot edit (unlike `user_metadata`), so star-gated perks can trust it.
+`github_username` comes from the GitHub identity data, which users cannot edit (unlike `user_metadata`), so the star and sponsor checks can trust it.
 
 `th_user_id` is the profile `id` returned by the Trailhead profile API: the user's ID in the Trailblazer identity org. Usernames can change, the ID does not, so a claimed profile is matched on it. Several accounts may claim the same profile until one verifies it: a partial unique index allows only one verified owner per `th_user_id`.
 
@@ -240,6 +244,19 @@ An account whose linked GitHub user starred the repository can keep 5 background
 - Checked after a sign-in, when GitHub is linked, and with "Check again" (without the cached list), offered until a star is found. Otherwise the stored answer is good for 24 hours, then checked again after the settings page is sent, or when an upload needs it
 - Without an answer from GitHub, the last known one stays. Unlinking GitHub, or linking another account, drops it
 - The server enforces the limit on each upload. When a star is removed, the images stay, but none can be added past 2
+
+## GitHub Sponsors
+
+The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_monthly` and `sponsor_one_time` are there for later perks.
+
+- Source: the sponsorships nabondance receives, past and private ones included, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives them to a classic token of nabondance with the `read:user` scope. Without it, nothing is checked
+- A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. An account can have both; with several of the same kind, the highest amount counts
+- The total a user ever paid is not stored: GitHub's own (`lifetimeReceivedSponsorshipValues`) comes back empty, without an error, with `read:user`
+- Organizations that sponsor are ignored
+- When GitHub hides a sponsorship from the token and the user is not among the others, there is no answer: the stored one stays
+- Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship
+- Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`)
+- The Sponsors page does not use it: its list is `src/data/sponsors.json`, by hand
 
 ## Own background images
 

@@ -12,22 +12,22 @@ A free tool first. The home page is a field, a button and the result, like Have 
 
 ## 2. Colors
 
-| Role                | Token                          | Light                 | Dark                 | Use                                                         |
-| ------------------- | ------------------------------ | --------------------- | -------------------- | ----------------------------------------------------------- |
-| Page                | `background`                   | `#f3f7fa`             | `#0a0d12`            | Page background                                             |
-| Text                | `foreground`                   | `#0b2a45`             | `#eef2f6`            | Body text, headings, links                                  |
-| Surface             | `card`, `popover`              | `#fff`                | `#121720`            | Cards, panels, menus, inputs                                |
-| Subtle surface      | `muted`, `secondary`, `accent` | `#e7f0f6`             | `#1a202b`            | Tab lists, hovers, selected rows                            |
-| Secondary text      | `muted-foreground`             | `#4d6175`             | `#9aa6b4`            | Hints, summaries, captions                                  |
-| Action (logo blue)  | `primary`                      | `#009edb`             | `#009edb`            | Buttons, switches, selected states                          |
-| Text on action      | `primary-foreground`           | `#04131d`             | `#04131d`            | Button labels: ink, never white                             |
-| Purple, text        | `brand`, `ring`                | `#8a00c4`             | `#bf49f0`            | Purple text and icons, the focus ring                       |
-| Purple, decoration  | `logo`                         | `#8a00c4`             | `#8a00c4`            | Dots, logo glow, marker highlight                           |
-| Third color (coral) | `highlight`                    | `#ff7a59`             | `#ff7a59`            | Small accents only: "New" chip, icon tiles, the GitHub star |
-| Rewind accent       | `rewind`                       | `#247b47`             | `#2e9e5b`            | The Rewind page only (the green of the globe's "2026")      |
-| Lines               | `border` / `input`             | `#d6e3ec` / `#c3d5e2` | white 9% / white 16% | Dividers, card and field borders                            |
-| Error               | `destructive`                  | `#ba0517`             | `#ff6b6b`            | Errors only; never coral                                    |
-| Success, warning    | `success`, `warning`           | `#2e844a`, `#dd7a01`  | same                 | Status messages                                             |
+| Role                | Token                          | Light                 | Dark                 | Use                                                                           |
+| ------------------- | ------------------------------ | --------------------- | -------------------- | ----------------------------------------------------------------------------- |
+| Page                | `background`                   | `#f3f7fa`             | `#0a0d12`            | Page background                                                               |
+| Text                | `foreground`                   | `#0b2a45`             | `#eef2f6`            | Body text, headings, links                                                    |
+| Surface             | `card`, `popover`              | `#fff`                | `#121720`            | Cards, panels, menus, inputs                                                  |
+| Subtle surface      | `muted`, `secondary`, `accent` | `#e7f0f6`             | `#1a202b`            | Tab lists, hovers, selected rows                                              |
+| Secondary text      | `muted-foreground`             | `#4d6175`             | `#9aa6b4`            | Hints, summaries, captions                                                    |
+| Action (logo blue)  | `primary`                      | `#009edb`             | `#009edb`            | Buttons, switches, selected states                                            |
+| Text on action      | `primary-foreground`           | `#04131d`             | `#04131d`            | Button labels: ink, never white                                               |
+| Purple, text        | `brand`, `ring`                | `#8a00c4`             | `#bf49f0`            | Purple text and icons, the focus ring                                         |
+| Purple, decoration  | `logo`                         | `#8a00c4`             | `#8a00c4`            | Dots, logo glow, marker highlight                                             |
+| Third color (coral) | `highlight`                    | `#ff7a59`             | `#ff7a59`            | Small accents only: "New" chip, icon tiles, the GitHub star and sponsor heart |
+| Rewind accent       | `rewind`                       | `#247b47`             | `#2e9e5b`            | The Rewind page only (the green of the globe's "2026")                        |
+| Lines               | `border` / `input`             | `#d6e3ec` / `#c3d5e2` | white 9% / white 16% | Dividers, card and field borders                                              |
+| Error               | `destructive`                  | `#ba0517`             | `#ff6b6b`            | Errors only; never coral                                                      |
+| Success, warning    | `success`, `warning`           | `#2e844a`, `#dd7a01`  | same                 | Status messages                                                               |
 
 Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreground`...), never raw hex values in components.
 
@@ -90,7 +90,8 @@ The generator without its form: the account's profile, open on the saved setup w
 
 - **Out of date notice**: one line in a light blue box (thin `primary` border, `Sparkles` icon) under "Your Trailhead" in the right column of the overview, first on smaller screens: what changed, a text link action and a dismiss cross. On the home page it sits under "Customize your banner" and hides once the options or the banner show
 - **Charts**: one figure per chart, each on its own scale, never two y-axes. A 2px `chart-1` line, only the lowest and highest values on the axis, the first and last dates below, and dots up to 12 points then only the last one. No bubble on hover: the day pointed at shows above the chart, in place of the latest figure
-- **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub" (neither once starred). The line only says that a star gives more; what exactly is said where it applies (the image limit next to "Your images")
+- **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub" (neither once starred). Under a rule, what a star gives, with a grey gift icon, or a green check once starred
+- **GitHub Sponsors** (Settings): same layout under the star, with a heart filled in `highlight` for a sponsor. The line gives the level ("$5 a month", "$25 one time"). Under the rule, "Extra features for sponsors" marked "Coming soon", until there is one to name
 
 ### Shared
 
