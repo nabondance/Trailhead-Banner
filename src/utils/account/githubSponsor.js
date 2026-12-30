@@ -92,25 +92,22 @@ function isPaidThisYear(paidAt) {
   return end > new Date();
 }
 
-/** The sponsorship that counts for this GitHub user: the highest amount, monthly first. */
-function findSponsorship(sponsorships, username) {
-  return sponsorships
-    .filter(({ login }) => login === username.toLowerCase())
-    .filter(({ active, oneTime, paidAt }) => active || (oneTime && isPaidThisYear(paidAt)))
-    .sort((a, b) => b.amount - a.amount || a.oneTime - b.oneTime)[0];
-}
+/** The highest of these amounts, null when there is none. */
+const highest = (sponsorships) => (sponsorships.length ? Math.max(...sponsorships.map(({ amount }) => amount)) : null);
 
 async function readSponsorship(username, fresh) {
   const token = process.env.GITHUB_TOKEN;
   if (!token) return null;
   try {
     const { sponsorships, totals } = await readSponsors({ fresh, token, signal: AbortSignal.timeout(CHECK_MS) });
-    const found = findSponsorship(sponsorships, username);
-    const total = totals.find(({ login }) => login === username.toLowerCase());
+    const isUser = ({ login }) => login === username.toLowerCase();
+    const own = sponsorships.filter(isUser);
     return {
-      sponsor_amount: found?.amount ?? null,
-      sponsor_one_time: found?.oneTime ?? null,
-      sponsor_total: total?.dollars ?? null,
+      sponsor_monthly: highest(own.filter(({ oneTime, active }) => !oneTime && active)),
+      sponsor_one_time: highest(
+        own.filter(({ oneTime, active, paidAt }) => oneTime && (active || isPaidThisYear(paidAt)))
+      ),
+      sponsor_total: totals.find(isUser)?.dollars ?? null,
     };
   } catch (error) {
     console.error('[Account] GitHub sponsor check failed:', error.message);
@@ -121,22 +118,22 @@ async function readSponsorship(username, fresh) {
 const { check } = createGithubCheck({
   label: 'GitHub sponsorship',
   checkedAtColumn: 'sponsor_checked_at',
-  unknown: { sponsor_amount: null, sponsor_one_time: null, sponsor_total: null },
+  unknown: { sponsor_monthly: null, sponsor_one_time: null, sponsor_total: null },
   read: readSponsorship,
 });
 
 /**
- * The sponsorship in a `profiles` row, null when there is none. `amount`: the dollars of the tier, per month unless
- * `oneTime`, 0 when GitHub did not tell.
+ * The sponsorship in a `profiles` row, null when there is none. In dollars, 0 when GitHub did not tell the tier:
+ * `monthly`, and `oneTime` for a payment of the last year. Null for the one that is missing.
  */
-export const readSponsor = ({ sponsor_amount: amount, sponsor_one_time: oneTime }) =>
-  Number.isInteger(amount) ? { amount, oneTime: Boolean(oneTime) } : null;
+export const readSponsor = ({ sponsor_monthly: monthly = null, sponsor_one_time: oneTime = null }) =>
+  monthly === null && oneTime === null ? null : { monthly, oneTime };
 
 /**
  * Asks GitHub whether the account's GitHub user sponsors the project, and stores the answer. Without an answer, the
  * stored one stays. `fresh`: don't answer from the cached list.
  * @param {import('@supabase/supabase-js').User} user
- * @returns {Promise<{ sponsor: { amount: number, oneTime: boolean }|null, checked: boolean }>} never rejects;
+ * @returns {Promise<{ sponsor: { monthly: number|null, oneTime: number|null }|null, checked: boolean }>} never rejects;
  *   `checked`: GitHub answered
  */
 export async function checkSponsor(user, options) {

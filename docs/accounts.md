@@ -60,7 +60,7 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept, `502` when Blob does not give it (8 seconds at most). Rate limit `account`                                                                                                                                                                                |
 | `POST /api/account/notice`                      | Hides the out of date notice (JSON `{ banner, seen }`: the date of the last banner and the changes shown) until there is more to say. `400` invalid. Rate limit `account`                                                                                                                                                                          |
 | `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
-| `POST /api/account/sponsor`                     | Checks the GitHub sponsorship now. Returns `{ sponsor, checked }`, `sponsor` `{ amount, oneTime }` or null. The rest is as for the star                                                                                                                                                                                                            |
+| `POST /api/account/sponsor`                     | Checks the GitHub sponsorship now. Returns `{ sponsor, checked }`, `sponsor` `{ monthly, oneTime }` (dollars or null) or null. The rest is as for the star                                                                                                                                                                                         |
 | `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
 | `/api/account/backgrounds/<id>`                 | One kept image. `GET`: the JPEG, cached by the browser for 30 days when `?v=` is its current version. `PUT` `{ image }`: another image under the same id. `DELETE`. `404` when gone. Rate limit `account`                                                                                                                                          |
 
@@ -102,24 +102,24 @@ A signed-in user without a Trailhead username is offered to save the one of the 
 
 One row per user, created by the `on_auth_user_created` trigger when the user first signs in.
 
-| Column                | Type        | Written by                                                                                                |
-| --------------------- | ----------- | --------------------------------------------------------------------------------------------------------- |
-| `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                                                              |
-| `trailhead_username`  | text        | `POST /api/account/trailhead`                                                                             |
-| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below)                                               |
-| `th_verified_at`      | timestamptz | `PUT /api/account/verification` (see below)                                                               |
-| `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink)                                               |
-| `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                                                                       |
-| `favorites`           | text[]      | the user (16 KB max)                                                                                      |
-| `email_notifications` | boolean     | the user                                                                                                  |
-| `has_starred`         | boolean     | server, after the star check (null: never checked)                                                        |
-| `star_checked_at`     | timestamptz | server, after the star check                                                                              |
-| `sponsor_amount`      | integer     | server, after the sponsor check: dollars of the tier (null: no sponsorship, 0: tier unknown)              |
-| `sponsor_one_time`    | boolean     | server, after the sponsor check: one-time payment, or monthly                                             |
-| `sponsor_total`       | integer     | server, after the sponsor check: whole dollars paid since the start, past sponsors too (null: none found) |
-| `sponsor_checked_at`  | timestamptz | server, after the sponsor check                                                                           |
-| `created_at`          | timestamptz | default                                                                                                   |
-| `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                                                                         |
+| Column                | Type        | Written by                                                                                                    |
+| --------------------- | ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `id`                  | uuid, PK    | trigger (FK `auth.users`, cascade on delete)                                                                  |
+| `trailhead_username`  | text        | `POST /api/account/trailhead`                                                                                 |
+| `th_user_id`          | text        | `POST /api/account/trailhead`, from the profile (see below)                                                   |
+| `th_verified_at`      | timestamptz | `PUT /api/account/verification` (see below)                                                                   |
+| `github_username`     | text        | trigger on `auth.identities` (GitHub sign-in, link, unlink)                                                   |
+| `preferences`         | jsonb       | the user (a JSON object, 16 KB max)                                                                           |
+| `favorites`           | text[]      | the user (16 KB max)                                                                                          |
+| `email_notifications` | boolean     | the user                                                                                                      |
+| `has_starred`         | boolean     | server, after the star check (null: never checked)                                                            |
+| `star_checked_at`     | timestamptz | server, after the star check                                                                                  |
+| `sponsor_monthly`     | integer     | server, after the sponsor check: dollars a month (null: no monthly sponsorship, 0: tier unknown)              |
+| `sponsor_one_time`    | integer     | server, after the sponsor check: dollars of a one-time payment of the last year (null: none, 0: tier unknown) |
+| `sponsor_total`       | integer     | server, after the sponsor check: whole dollars paid since the start, past sponsors too (null: none found)     |
+| `sponsor_checked_at`  | timestamptz | server, after the sponsor check                                                                               |
+| `created_at`          | timestamptz | default                                                                                                       |
+| `updated_at`          | timestamptz | `profiles_set_updated_at` trigger                                                                             |
 
 `favorites` holds `src` values of `banners.json`, newest first. Users can write any text there, so read it through `knownFavorites()` (`src/utils/account/favorites.js`).
 
@@ -245,10 +245,10 @@ An account whose linked GitHub user starred the repository can keep 5 background
 
 ## GitHub Sponsors
 
-The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_amount`, `sponsor_one_time` and `sponsor_total` are there for later perks.
+The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_monthly`, `sponsor_one_time` and `sponsor_total` are there for later perks.
 
 - Source: the sponsorships nabondance receives, past and private ones included, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives them to a classic token of nabondance with the `read:user` scope. Without it, nothing is checked
-- A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. With several, the highest amount counts
+- A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. An account can have both; with several of the same kind, the highest amount counts
 - `sponsor_total` is GitHub's own total of what the user ever paid (Patreon left out). It stays once the sponsorship ends, and is not shown anywhere yet. GitHub hides it without an error when the token can't see it: the logs then say so
 - Organizations that sponsor are ignored
 - Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship

@@ -44,8 +44,9 @@ function starStatus({ githubUsername, hasStarred, starCheckedAt }) {
 
 function sponsorStatus({ githubUsername, sponsor, sponsorCheckedAt }) {
   if (sponsor) {
-    const { amount, oneTime } = sponsor;
-    return amount ? `$${amount} ${oneTime ? 'one time' : 'a month'}. Thank you!` : 'You are a sponsor. Thank you!';
+    const { monthly, oneTime } = sponsor;
+    const amounts = [monthly && `$${monthly} a month`, oneTime && `$${oneTime} one time`].filter(Boolean);
+    return `${amounts.join(', ') || 'You are a sponsor'}. Thank you!`;
   }
   if (!githubUsername) return 'Connect GitHub to show your sponsorship here.';
   return sponsorCheckedAt ? 'Not a sponsor.' : 'Not checked yet.';
