@@ -90,8 +90,8 @@ The generator without its form: the account's profile, open on the saved setup w
 
 - **Out of date notice**: one line in a light blue box (thin `primary` border, `Sparkles` icon) under "Your Trailhead" in the right column of the overview, first on smaller screens: what changed, a text link action and a dismiss cross. On the home page it sits under "Customize your banner" and hides once the options or the banner show
 - **Charts**: one figure per chart, each on its own scale, never two y-axes. A 2px `chart-1` line, only the lowest and highest values on the axis, the first and last dates below, and dots up to 12 points then only the last one. No bubble on hover: the day pointed at shows above the chart, in place of the latest figure
-- **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub" (neither once starred). The line only says that a star gives more; what exactly is said where it applies (the image limit next to "Your images")
-- **GitHub Sponsors** (Settings): same layout under the star, with a heart filled in `highlight` for a sponsor. The line gives the level ("$5 a month", "$25 one time")
+- **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub" (neither once starred). Under a rule, what a star gives, with a grey gift icon, or a green check once starred
+- **GitHub Sponsors** (Settings): same layout under the star, with a heart filled in `highlight` for a sponsor. The line gives the level ("$5 a month", "$25 one time"). Under the rule, "Extra features for sponsors" marked "Coming soon", until there is one to name
 
 ### Shared
 

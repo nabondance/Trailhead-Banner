@@ -1,5 +1,5 @@
 import { after } from 'next/server';
-import { Check, Heart, LogOut, Star } from 'lucide-react';
+import { Check, Gift, Heart, LogOut, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AccountHeader from '@/components/app/account/AccountHeader';
 import FreshVisit from '@/components/app/FreshVisit';
@@ -12,6 +12,7 @@ import { ConnectButton } from '@/components/app/ProviderButtons';
 import { isCheckOutdated } from '@/utils/account/githubCheck';
 import { checkSponsor } from '@/utils/account/githubSponsor';
 import { checkStar } from '@/utils/account/githubStar';
+import { BASE_LIMIT, STARRED_LIMIT } from '@/utils/account/keptBackgroundLimit';
 import { getProfile } from '@/utils/account/profile';
 import { REPO, REPO_URL, SPONSORS_URL } from '@/utils/account/repo';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
@@ -37,9 +38,9 @@ const LINK_PROBLEMS = {
 };
 
 function starStatus({ githubUsername, hasStarred, starCheckedAt }) {
-  if (hasStarred) return 'Starred. Some features give you more.';
-  if (!githubUsername) return 'Connect GitHub and star the project to get more from some features.';
-  return `${starCheckedAt ? 'Not starred. ' : ''}Star the project to get more from some features.`;
+  if (hasStarred) return 'Starred. Thank you!';
+  if (!githubUsername) return 'Connect GitHub and star the project.';
+  return starCheckedAt ? 'Not starred.' : 'Not checked yet.';
 }
 
 function sponsorStatus({ githubUsername, sponsor, sponsorCheckedAt }) {
@@ -52,7 +53,7 @@ function sponsorStatus({ githubUsername, sponsor, sponsorCheckedAt }) {
   return sponsorCheckedAt ? 'Not a sponsor.' : 'Not checked yet.';
 }
 
-function GitHubPanel({ title, icon, href, linkText, status, kind, found, githubLinked }) {
+function GitHubPanel({ title, icon, href, linkText, status, kind, found, githubLinked, children }) {
   return (
     <Panel title={title}>
       <div className='flex flex-wrap items-center gap-3 text-sm'>
@@ -74,6 +75,7 @@ function GitHubPanel({ title, icon, href, linkText, status, kind, found, githubL
           <ConnectButton provider='github' name='GitHub' label='Connect GitHub' />
         )}
       </div>
+      <div className='mt-4 flex items-center gap-3 border-t pt-4 text-sm'>{children}</div>
     </Panel>
   );
 }
@@ -149,7 +151,16 @@ export default async function SettingsPage({ searchParams }) {
               kind='star'
               found={profile.hasStarred}
               githubLinked={Boolean(profile.githubUsername)}
-            />
+            >
+              {profile.hasStarred ? (
+                <Check className='size-5 shrink-0 text-success' />
+              ) : (
+                <Gift className='size-5 shrink-0 text-muted-foreground' />
+              )}
+              <p>
+                Keep {STARRED_LIMIT} background images instead of {BASE_LIMIT}
+              </p>
+            </GitHubPanel>
             <GitHubPanel
               title='GitHub Sponsors'
               icon={<Heart className={`size-5 shrink-0 ${profile.sponsor ? 'fill-highlight text-highlight' : ''}`} />}
@@ -159,7 +170,11 @@ export default async function SettingsPage({ searchParams }) {
               kind='sponsor'
               found={Boolean(profile.sponsor)}
               githubLinked={Boolean(profile.githubUsername)}
-            />
+            >
+              <Gift className='size-5 shrink-0 text-muted-foreground' />
+              <p className='flex-1'>Extra features for sponsors</p>
+              <span className='text-xs text-muted-foreground'>Coming soon</span>
+            </GitHubPanel>
           </>
         )}
         <Panel title='Delete account' className='border-destructive/30'>
