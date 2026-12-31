@@ -63,6 +63,7 @@ export default function BannerGenerator({ count, start, outdated }) {
   const [repeat, setRepeat] = useState(null);
   const field = useRef(null);
   const latest = useRef(start.username);
+  const viewBefore = useRef(null);
   useLiveSession(start.signedIn);
 
   const updateUsername = (input) => {
@@ -80,10 +81,15 @@ export default function BannerGenerator({ count, start, outdated }) {
   };
 
   const checkUsername = async () => {
+    viewBefore.current = optionsView;
+    // The place of the banner shows at once, during the check too
+    if (validateUsernameFormat(username).valid) setOptionsView('folded');
     const verdict = check?.state === 'ok' ? check : await verify();
-    if (!verdict.valid) field.current?.focus();
     // Edited during the check: it was about the previous one
-    return verdict.valid && latest.current === username;
+    const accepted = verdict.valid && latest.current === username;
+    if (!accepted) setOptionsView(optionsView);
+    if (!verdict.valid) field.current?.focus();
+    return accepted;
   };
 
   const maker = useStandardBanner({
@@ -94,11 +100,15 @@ export default function BannerGenerator({ count, start, outdated }) {
     // The pages already loaded in this tab still hold the previous setup
     onSaved: () => router.refresh(),
     check: checkUsername,
-    onDrawing: () => setOptionsView('folded'),
+    onDrawing: () => {
+      viewBefore.current = null;
+      setOptionsView('folded');
+    },
     // The error shows in the workspace, which is not there while 'closed'
-    onFailure: () => setOptionsView((view) => (view === 'closed' ? 'folded' : view)),
+    // Before the drawing, it is about an option: they stay open
+    onFailure: () => setOptionsView(viewBefore.current === 'open' ? 'open' : 'folded'),
   });
-  const { busy, phase, result, generate, keep } = maker;
+  const { busy, result, generate, keep } = maker;
   const open = optionsView === 'open';
 
   const submit = (event) => {
@@ -227,7 +237,7 @@ export default function BannerGenerator({ count, start, outdated }) {
             </p>
           </div>
           {/* Once the banner is there, the button is next to it */}
-          {!maker.banner && <GenerateButton ready={Boolean(username)} input={username} busy={busy} />}
+          {!maker.banner && <GenerateButton ready={Boolean(username)} input={username} />}
         </div>
       </form>
 
@@ -254,7 +264,7 @@ export default function BannerGenerator({ count, start, outdated }) {
       )}
 
       <p role='status' className='sr-only'>
-        {phase === 'drawing' ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
+        {busy ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
       </p>
       <div className='mt-4'>
         {optionsView !== 'closed' && (

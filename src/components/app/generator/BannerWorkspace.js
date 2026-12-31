@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Bookmark, Check, Copy, Maximize2, RotateCcw } from 'lucide-react';
+import { Bookmark, Check, Copy, Download, Maximize2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,7 +10,7 @@ import BannerReveal from '@/components/BannerReveal';
 import BannerViewer from '@/components/app/BannerViewer';
 import { LINK } from './controls';
 import CustomizeToggle from './CustomizeToggle';
-import { BusyLabel } from './feedback';
+import GenerateButton from './GenerateButton';
 import { LinkedInPhoto, LinkedInPhotoToggle } from './LinkedInPhoto';
 import { SaveButton, usePngFile } from './SaveButton';
 import { scrollBackToBanner, useCovering, useScrollToBanner, useSteadyScroll } from './useSteadyScroll';
@@ -128,6 +128,8 @@ export default function BannerWorkspace({
   useSteadyScroll(page, card, open);
   useCovering(page, bannerCard, open && Boolean(banner));
   const ready = Boolean(banner?.generated);
+  // The banner's place says what is going on: its buttons are there, off until it comes
+  const waiting = busy && !banner?.src;
   const file = usePngFile(ready ? banner.src : null, fileName);
 
   const copy = async () => {
@@ -153,17 +155,15 @@ export default function BannerWorkspace({
   );
 
   const generateButton = (className) => (
-    <Button
-      size='lg'
+    <GenerateButton
+      input={bodyProps.options}
+      busy={busy}
       onClick={() => {
         setStatus('');
         onGenerate();
       }}
-      aria-disabled={busy}
-      className={`h-11 px-6 text-base font-semibold aria-disabled:cursor-default ${className}`}
-    >
-      <BusyLabel busy={busy}>Generate banner</BusyLabel>
-    </Button>
+      className={`h-11 text-lg ${className}`}
+    />
   );
 
   const setupButton = (className) =>
@@ -179,7 +179,7 @@ export default function BannerWorkspace({
         className={`h-11 px-4 ${className}`}
       >
         {setup.saved ? <Check className='text-success' /> : <Bookmark />}{' '}
-        {setup.saved ? 'Setup saved' : ready ? 'Save setup' : 'Save and generate'}
+        {setup.saved ? 'Setup saved' : ready || waiting ? 'Save setup' : 'Save and generate'}
       </Button>
     );
 
@@ -188,8 +188,12 @@ export default function BannerWorkspace({
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${className}`}>
       {ready ? (
         <SaveButton src={banner.src} file={file} fileName={fileName} onStatus={setStatus} />
+      ) : waiting ? (
+        <Button size='lg' disabled className='h-11 px-6 text-base font-semibold max-sm:w-full'>
+          <Download /> Download
+        </Button>
       ) : (
-        generateButton('max-sm:w-full')
+        generateButton('w-full sm:w-64')
       )}
       {steps && (
         // Kept on phones after a change: a shorter row would move the option from under the finger
@@ -198,7 +202,7 @@ export default function BannerWorkspace({
           size='lg'
           disabled={!ready || !file}
           onClick={copy}
-          className={`h-11 px-4 ${ready ? '' : 'sm:hidden'}`}
+          className={`h-11 px-4 ${ready || waiting ? '' : 'sm:hidden'}`}
         >
           {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
         </Button>
@@ -306,7 +310,7 @@ export default function BannerWorkspace({
               >
                 <RotateCcw className='size-3.5' /> Reset <span className='max-sm:hidden'>to defaults</span>
               </button>
-              {!ready && generateButton('px-5 sm:hidden')}
+              {!ready && !waiting && generateButton('w-52 sm:hidden')}
               {!banner && setupButton('max-sm:w-full')}
               {!banner && (
                 <p role='status' className='w-full text-right text-sm text-muted-foreground empty:hidden'>

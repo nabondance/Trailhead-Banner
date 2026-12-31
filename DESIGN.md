@@ -43,7 +43,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Inter** (`font-sans`, the default): all body text, forms, buttons
 - **Anta** (`font-brand`): the brand name, the whole header, page titles, the counter number, release versions (the 404 is the same font, drawn in dots). Never for body text or small labels
 - Page titles: Anta, `text-4xl` on phones, `text-5xl` from `sm`, `text-balance` (no lone last word). Section headings: Inter, `font-medium` or `font-semibold`
-- Key buttons (Download, Save and generate): `h-11 px-6 text-base font-semibold`. The Generate button of the forms has its own look (see Generator pages). Other buttons: the shadcn default size
+- Key buttons (Download, Save and generate): `h-11 px-6 text-base font-semibold`. The Generate button has its own look (see Generator pages). Other buttons: the shadcn default size
 
 ## 4. Layout
 
@@ -60,14 +60,14 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 ### Generator pages (home, company, Rewind)
 
 - **Field + action**: input and primary button on one line, same height (`h-15`, stacked on phones). The field takes a username or a profile URL
-- **Generate button** (`GenerateButton`, home and company forms): logo blue, the label in Anta in the center, the dots of the page margins on both sides in ink. They thin out toward the label, never behind it, and come closer once there is something to generate.
-  A wave crosses them at each key, they swell under the mouse, and waves keep crossing the button while the username is checked. Still with reduced motion. The one button with dots, the others stay plain
+- **Generate button** (`GenerateButton`, in the forms, and at `h-11` next to a banner that is out of date): logo blue, the label in Anta in the center, the dots of the page margins on both sides in ink. They thin out toward the label, never behind it, and come closer once there is something to generate.
+  A wave crosses them at each key, they swell under the mouse, and waves keep crossing the button while it is busy. Still with reduced motion. The one button with dots, the others stay plain
 - **Quick backgrounds** (`QuickBackgrounds`, home and company): five backgrounds, one click each, four from the library (the current one and favorites first) and one procedural, then an outlined "Customize" button that opens every option. Three per row on phones. Once the options are open, only the button stays, full width
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter.
   It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
 - **Banner and options**: the same screen on the home page, the company page and My banner (`BannerWorkspace`).
-  The banner in a card that sticks under the header while the options are open (a light blur under it shows that they slide below, and nothing shows between it and the header), its buttons in the same card, then "Customize your banner", which opens the options in a card below, then the warnings and certification maintenance. Generate folds the options
+  The banner in a card that sticks under the header while the options are open (a light blur under it shows that they slide below, and nothing shows between it and the header), its buttons in the same card, then "Customize your banner", which opens the options in a card below, then the warnings and certification maintenance. Generate folds the options. The first time, the form's button gives way at once to the place of the banner, the only thing that says what is going on, with Download and Copy off until it comes
 - **Options card**: tabs as a column on the left from `sm`, a grid of three on phones (Background, Counters, Rank, Superbadges, Stamps, Certifications; the company page adds Company logo and Export).
   Each option is a row: label on the left (info tooltip when needed), control on the right. The card follows the height of the open tab, and the page never scrolls by itself when it gets shorter (`useSteadyScroll`)
 - **Controls**: `Switch` for on/off, segmented `ToggleGroup` for 2 to 5 short choices (selected = `primary` tint, `foreground` text), `Select` for longer lists, small number inputs for limits. Dependent options are indented with a left border

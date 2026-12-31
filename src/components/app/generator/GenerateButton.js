@@ -43,9 +43,15 @@ function makeDots(width, height, label) {
 /**
  * The main action of the generator pages, with the dots of the page margins on both sides of its label. They come closer
  * to it once there is something to generate (`ready`) and again under the mouse, and a wave crosses them each time
- * `input` changes. While `busy`, waves keep crossing the button.
+ * `input` changes. While `busy`, waves keep crossing the button. It submits its form, or calls `onClick`.
  */
-export default function GenerateButton({ ready, input, busy = false }) {
+export default function GenerateButton({
+  ready = true,
+  input,
+  busy = false,
+  onClick,
+  className = 'h-15 w-full text-xl sm:w-72 md:w-80',
+}) {
   const canvasRef = useRef(null);
   const labelRef = useRef(null);
   const field = useRef(null);
@@ -159,9 +165,9 @@ export default function GenerateButton({ ready, input, busy = false }) {
   const redraw = () => field.current?.update({});
   return (
     <Button
-      type='submit'
+      type={onClick ? 'button' : 'submit'}
       // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
-      onMouseDown={(e) => e.preventDefault()}
+      onMouseDown={onClick ? undefined : (e) => e.preventDefault()}
       onPointerEnter={redraw}
       onPointerMove={(e) => e.pointerType === 'mouse' && field.current?.update({ pointer: place(e) })}
       onPointerLeave={redraw}
@@ -171,9 +177,10 @@ export default function GenerateButton({ ready, input, busy = false }) {
         const { x, y } = place(e);
         // `detail` is 0 for the keyboard, which has no position
         if (!busy) field.current?.ripple(...(e.detail ? [x, y] : [0, e.currentTarget.clientHeight / 2]));
+        onClick?.();
       }}
       aria-disabled={busy}
-      className='relative h-15 w-full overflow-hidden rounded-[10px] font-brand text-xl font-normal hover:bg-primary aria-disabled:cursor-default sm:w-72 md:w-80'
+      className={`relative overflow-hidden rounded-[10px] font-brand font-normal hover:bg-primary aria-disabled:cursor-default ${className}`}
     >
       <canvas ref={canvasRef} aria-hidden='true' className='pointer-events-none absolute top-0 left-0' />
       {/* Both labels take the same space: the dots don't move while busy */}

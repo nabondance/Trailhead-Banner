@@ -1,11 +1,12 @@
 'use client';
 
 import { useContext, useState } from 'react';
-import Image from 'next/image';
 import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { PROCEDURAL_STYLES } from '@/banner/procedural/styles';
+import FadingBlurImage from '@/components/app/FadingBlurImage';
 import { Button } from '@/components/ui/button';
 import banners from '@/data/banners.json';
+import previews from '@/data/galleryPreviews.json';
 import { FavoritesContext } from './FavoritesContext';
 
 const LIBRARY_TILES = 4;
@@ -59,11 +60,18 @@ export default function QuickBackgrounds({ options, set, open, onOpenChange, cla
               type='button'
               aria-pressed={used}
               onClick={() => set(choice)}
-              className={`h-11 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
+              className={`relative h-11 overflow-hidden rounded-lg bg-muted outline-none focus-visible:ring-3 focus-visible:ring-ring/50 ${
                 used ? 'ring-2 ring-primary ring-offset-2 ring-offset-background' : 'hover:opacity-80'
               }`}
             >
-              <Image src={src} alt={label} width={240} height={60} className='size-full object-cover' />
+              <FadingBlurImage
+                src={src}
+                alt={label}
+                width={240}
+                height={60}
+                preview={previews[src]}
+                className='size-full object-cover'
+              />
             </button>
           );
         })}

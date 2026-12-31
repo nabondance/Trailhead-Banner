@@ -122,18 +122,6 @@ export function BannerPlaceholder({ size, line, progress }) {
   );
 }
 
-/** The words of a button stay in place under its busy state, so its width never changes. */
-export function BusyLabel({ busy, children }) {
-  return (
-    <span className='grid *:col-start-1 *:row-start-1'>
-      <span className={busy ? 'invisible' : ''}>{children}</span>
-      <span className={`inline-flex items-center justify-center gap-2 ${busy ? '' : 'invisible'}`}>
-        <Spinner aria-hidden='true' role={undefined} aria-label={undefined} /> Generating…
-      </span>
-    </span>
-  );
-}
-
 /** Lines shown one after the other while there is no real progress to report; the last one stays. */
 export function TimedLines({ lines, everyMs = 2000 }) {
   const [index, setIndex] = useState(0);

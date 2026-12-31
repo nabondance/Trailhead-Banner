@@ -33,8 +33,7 @@ export default function StandardWorkspace({
   onSignIn,
   children,
 }) {
-  const { banner, busy, phase, message, setup, result, failure, generate } = maker;
-  const drawing = phase === 'drawing';
+  const { banner, busy, message, setup, result, failure, generate } = maker;
   return (
     <BannerWorkspace
       banner={banner}
@@ -42,21 +41,21 @@ export default function StandardWorkspace({
       title='Your LinkedIn banner'
       fileName={`trailhead-banner-${username}.png`}
       busy={busy}
-      drawing={drawing}
+      drawing={busy}
       onGenerate={generate}
       onClear={(changes) => {
         set(changes);
         if (!live) generate(changes);
       }}
       setup={signedIn && setup}
-      steps={result && STEPS}
+      steps={(result || busy) && STEPS}
       message={message}
       tabs={TABS}
       bodyProps={{ options, set, sample: !live, watermark, onSignIn }}
       onReset={() => set(DEFAULTS)}
       open={open}
       onOpenChange={onOpenChange}
-      foldable={Boolean(result) || drawing || !open}
+      foldable={Boolean(result) || busy || !open}
       notes={
         <>
           {signedIn && open && options.backgroundKind === 'upload' && options.backgroundImageUrl && (

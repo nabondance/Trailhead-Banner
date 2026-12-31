@@ -496,7 +496,7 @@ export default function CompanyGenerator({ count }) {
               set(changes);
               start(changes);
             }}
-            steps={result && <LinkedInCompanySteps />}
+            steps={started && <LinkedInCompanySteps />}
             actions={
               result?.csvData && (
                 <Button variant='outline' size='lg' onClick={exportCsv} className='h-11 px-4'>
