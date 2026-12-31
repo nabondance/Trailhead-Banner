@@ -88,16 +88,30 @@ export async function findCode({ username, thUserId, code }) {
  * @returns {Promise<boolean>} false when the account claimed another profile meanwhile
  */
 export async function saveVerified(userId, thUserId) {
-  const { error: releaseError } = await serviceClient
+  const { data: previous, error: readError } = await serviceClient
     .from('profiles')
-    .update({ th_verified_at: null })
+    .select('id, th_verified_at')
     .eq('th_user_id', thUserId)
     .neq('id', userId)
-    .not('th_verified_at', 'is', null);
-  if (releaseError) throw new Error(releaseError.message);
+    .not('th_verified_at', 'is', null)
+    .maybeSingle();
+  if (readError) throw new Error(readError.message);
+  // The database allows one verified owner: the previous one goes first
+  if (previous) await setVerifiedAt(previous.id, thUserId, null);
+  let verified = false;
+  try {
+    verified = await setVerifiedAt(userId, thUserId, new Date().toISOString());
+  } finally {
+    if (previous && !verified) await setVerifiedAt(previous.id, thUserId, previous.th_verified_at);
+  }
+  return verified;
+}
+
+/** False when the account no longer claims this profile. */
+async function setVerifiedAt(userId, thUserId, date) {
   const { data, error } = await serviceClient
     .from('profiles')
-    .update({ th_verified_at: new Date().toISOString() })
+    .update({ th_verified_at: date })
     .eq('id', userId)
     .eq('th_user_id', thUserId)
     .select('id');
