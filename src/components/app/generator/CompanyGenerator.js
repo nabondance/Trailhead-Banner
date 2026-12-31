@@ -57,6 +57,7 @@ const DEFAULTS = {
   certificationSort: 'count',
   certificationSortOrder: 'descendant',
   certificationAlignment: 'center',
+  certificationsClearOfPhoto: false,
   displayLastXCertifications: false,
   lastXCertifications: '',
   displaySuperbadges: true,
@@ -238,6 +239,7 @@ const TABS = [
         {...props}
         sorts={SORTS}
         expiredInfo='Counts certifications even after their expiry date. Expired ones appear in grayscale'
+        photo='the page logo'
       />
     ),
   },
@@ -309,7 +311,7 @@ export default function CompanyGenerator({ count }) {
   // Leaving the page stops the fetch loop and the render call
   useEffect(() => () => run.current?.abort(), []);
 
-  const generate = async (usernames, signal) => {
+  const generate = async (usernames, options, signal) => {
     if (missingBackground(options)) throw new UserFacingError('Add a background image first.');
     let request;
     try {
@@ -365,7 +367,8 @@ export default function CompanyGenerator({ count }) {
     setGenerated((n) => n + 1);
   };
 
-  const start = async () => {
+  // `changes`: options just changed, which the form doesn't hold yet
+  const start = async (changes) => {
     if (busy) return;
     const usernames = add(splitUsernames(draft));
     setDraft('');
@@ -388,7 +391,7 @@ export default function CompanyGenerator({ count }) {
     const { signal } = run.current;
     try {
       forgetRevealed();
-      await generate(usernames, signal);
+      await generate(usernames, { ...options, ...changes }, signal);
     } catch (error) {
       if (signal.aborted) return;
       console.error('Error generating the company banner:', error);
@@ -475,6 +478,7 @@ export default function CompanyGenerator({ count }) {
                 src: busy ? null : result.imageUrl,
                 generated: !busy && upToDate,
                 tag: upToDate ? '' : 'Before your changes',
+                coveredOn: upToDate && !options.certificationsClearOfPhoto ? result.certificationsCoveredOn : [],
                 placeholder: busy && (
                   <BannerPlaceholder
                     size={SIZE}
@@ -490,6 +494,10 @@ export default function CompanyGenerator({ count }) {
             busy={busy}
             drawing={busy}
             onGenerate={start}
+            onClear={(changes) => {
+              set(changes);
+              start(changes);
+            }}
             steps={result && <LinkedInCompanySteps />}
             actions={
               result?.csvData && (

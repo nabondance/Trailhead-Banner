@@ -83,6 +83,8 @@ function Picture({ src, generated, size, title, tag, pending, place, logo }) {
  * - `generated`: `src` is the full-size banner, made with the options on screen. It can be downloaded; otherwise the key
  *   button is "Generate banner"
  * - `tag`, `pending`: the small label on the image, with a spinner
+ * - `coveredOn`: where the LinkedIn photo covers a certification of `src` ('desktop', 'phone'), when they can be
+ *   moved: the button for it calls `onClear` with the options to change
  *
  * `setup` ({ saved, saving, onSave }) adds the button that keeps the options in the account, `actions` more buttons once
  * the banner is generated, `steps` the content of "How to set it on LinkedIn". The options show when `open`, and
@@ -98,6 +100,7 @@ export default function BannerWorkspace({
   busy,
   drawing,
   onGenerate,
+  onClear,
   setup,
   actions,
   steps,
@@ -140,7 +143,13 @@ export default function BannerWorkspace({
   };
 
   const photoToggle = (className) => (
-    <LinkedInPhotoToggle value={place} onChange={setPlace} company={logo !== undefined} className={className} />
+    <LinkedInPhotoToggle
+      value={place}
+      onChange={setPlace}
+      company={logo !== undefined}
+      onClear={banner.coveredOn?.includes(place) ? () => onClear({ certificationsClearOfPhoto: true }) : undefined}
+      className={className}
+    />
   );
 
   const generateButton = (className) => (

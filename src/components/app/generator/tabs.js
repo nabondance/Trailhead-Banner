@@ -81,7 +81,7 @@ export function SuperbadgesTab({ options, set, children }) {
   );
 }
 
-export function CertificationsTab({ options, set, sorts, expiredInfo, children }) {
+export function CertificationsTab({ options, set, sorts, expiredInfo, photo, children }) {
   return (
     <div className='space-y-1'>
       <SwitchRow
@@ -141,6 +141,12 @@ export function CertificationsTab({ options, set, sorts, expiredInfo, children }
           options={ALIGN}
         />
       </Row>
+      <SwitchRow
+        label={`Keep clear of ${photo}`}
+        info='Certifications stay to the right of it, as LinkedIn shows it on a computer and on a phone'
+        checked={options.certificationsClearOfPhoto}
+        onChange={(v) => set({ certificationsClearOfPhoto: v })}
+      />
     </div>
   );
 }

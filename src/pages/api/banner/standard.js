@@ -38,8 +38,18 @@ export default async function handler(req, res) {
       });
     }
 
-    const { invalid, unavailable, imageUrl, imageHash, warnings, failedQueries, cacheSummary, profileData, ...data } =
-      await drawStandardBanner(options, { timings });
+    const {
+      invalid,
+      unavailable,
+      imageUrl,
+      imageHash,
+      certificationsCoveredOn,
+      warnings,
+      failedQueries,
+      cacheSummary,
+      profileData,
+      ...data
+    } = await drawStandardBanner(options, { timings });
     if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
 
     // Collect info messages
@@ -96,6 +106,7 @@ export default async function handler(req, res) {
     // Send response
     return res.status(200).json({
       imageUrl,
+      certificationsCoveredOn,
       warnings,
       infoMessages,
       timings: allTimings,

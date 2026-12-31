@@ -4,6 +4,7 @@ import * as CompanyLogo from '../components/companyLogo.js';
 import * as CompanyAgentblazer from '../components/companyAgentblazer.js';
 import * as CompanySfdxHardisBadge from '../components/companySfdxHardisBadge.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
+import { clearOfPhotoX, devicesCovering } from '../linkedInPlacements.js';
 import { buildCompanyProceduralData } from '../procedural/index.js';
 import { encodePng } from '../../utils/pngUtils.js';
 
@@ -69,7 +70,8 @@ function buildSuperbadgeData(companySuperbadges, options) {
  * @param {Object} aggregated - Output from companyDataUtils.aggregateCompanyData()
  * @param {Object} options - Generation options
  * @param {string} [teamHash] - Stable team identifier, seeds the procedural background
- * @returns {Promise<Object>} { bannerUrl, warnings, timings }
+ * @returns {Promise<Object>} { bannerUrl, warnings, timings, certificationsCoveredOn }: the last one lists the devices
+ *   where the page logo covers a certification
  */
 async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const startTime = Date.now();
@@ -100,8 +102,9 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
 
   const certifYPosition = CERT_TOP_Y; // where the cert grid starts (= logo slot bottom)
 
+  const certifXPosition = options.certificationsClearOfPhoto ? clearOfPhotoX('company', CANVAS_WIDTH) : 0;
   const certLayout = {
-    availableWidth: CANVAS_WIDTH,
+    availableWidth: CANVAS_WIDTH - certifXPosition,
     availableHeight: CANVAS_HEIGHT - certifYPosition - 6,
     spacing: 5,
   };
@@ -215,7 +218,7 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const certificationsRenderTiming = await Certifications.renderCertifications(
     ctx,
     certificationsPrep,
-    0,
+    certifXPosition,
     certifYPosition
   );
   timings.certifications_render_ms = certificationsRenderTiming?.render_ms;
@@ -251,7 +254,13 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   console.log('Warnings:', warnings);
   console.log('Timings:', JSON.stringify(timings, null, 2));
 
-  return { bannerUrl, warnings, timings };
+  const certificationsCoveredOn = devicesCovering(
+    'company',
+    Certifications.getCertificationBoxes(certificationsPrep, certifXPosition, certifYPosition),
+    canvas
+  );
+
+  return { bannerUrl, warnings, timings, certificationsCoveredOn };
 }
 
 export { generateCompanyBanner };

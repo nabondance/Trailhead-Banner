@@ -28,10 +28,13 @@ export default async function handler(req, res) {
     if (!(await isStandardDataCached(options)) && !(await enforceRateLimit(req, res, 'standard'))) return;
 
     timings.start('total');
-    const { invalid, unavailable, imageUrl } = await drawStandardBanner(options, { timings, preview: true });
+    const { invalid, unavailable, imageUrl, certificationsCoveredOn } = await drawStandardBanner(options, {
+      timings,
+      preview: true,
+    });
     timings.end('total');
     if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
-    return res.status(200).json({ imageUrl, timings: timings.get() });
+    return res.status(200).json({ imageUrl, certificationsCoveredOn, timings: timings.get() });
   } catch (error) {
     return handleBannerError(error, res, 'banner preview', { username: options.username });
   }

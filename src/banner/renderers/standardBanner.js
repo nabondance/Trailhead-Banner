@@ -13,6 +13,7 @@ import {
   SfdxHardisBadge,
 } from '../components/index.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
+import { clearOfPhotoX, devicesCovering } from '../linkedInPlacements.js';
 import { encodePng } from '../../utils/pngUtils.js';
 
 /**
@@ -52,7 +53,8 @@ function toPreview(canvas) {
  * @param {Object} options - Generation options
  * @param {Object} [output]
  * @param {boolean} [output.preview] - Half-size WebP instead of the full PNG
- * @returns {Promise<Object>} Banner result { bannerUrl, warnings, hash, timings }
+ * @returns {Promise<Object>} Banner result { bannerUrl, warnings, hash, timings, certificationsCoveredOn }: the last one
+ *   lists the devices where the LinkedIn photo covers a certification
  */
 async function generateStandardBanner(data, options = {}, { preview = false } = {}) {
   const startTime = Date.now();
@@ -71,8 +73,9 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   const topLogoHeight = CANVAS_HEIGHT * TOP_PART_RATIO * 0.9;
 
   // Prepare certifications (needs layout constraints)
+  const certifXPosition = options.certificationsClearOfPhoto ? clearOfPhotoX('standard', CANVAS_WIDTH) : 0;
   const certLayout = {
-    availableWidth: CANVAS_WIDTH,
+    availableWidth: CANVAS_WIDTH - certifXPosition,
     availableHeight: CANVAS_HEIGHT * BOTTOM_PART_RATIO * 0.95,
     spacing: 5,
   };
@@ -194,7 +197,7 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   const certificationsRenderTiming = await Certifications.renderCertifications(
     ctx,
     certificationsPrep,
-    0,
+    certifXPosition,
     certifYPosition
   );
   timings.certifications_render_ms = certificationsRenderTiming?.render_ms;
@@ -250,7 +253,13 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   console.log('Image hash:', hash);
   console.log('Timings:', JSON.stringify(timings, null, 2));
 
-  return { bannerUrl, warnings, hash, timings };
+  const certificationsCoveredOn = devicesCovering(
+    'standard',
+    Certifications.getCertificationBoxes(certificationsPrep, certifXPosition, certifYPosition),
+    canvas
+  );
+
+  return { bannerUrl, warnings, hash, timings, certificationsCoveredOn };
 }
 
 export { generateStandardBanner };

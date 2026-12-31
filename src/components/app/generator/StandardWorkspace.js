@@ -42,6 +42,10 @@ export default function StandardWorkspace({
       busy={busy}
       drawing={drawing}
       onGenerate={generate}
+      onClear={(changes) => {
+        set(changes);
+        if (!live) generate(changes);
+      }}
       setup={signedIn && setup}
       steps={result && STEPS}
       message={message}

@@ -166,7 +166,8 @@ export default function HowToPage() {
             <h2>Set it on LinkedIn</h2>
             <p>
               Turn on <strong>Show LinkedIn photo</strong> under your banner to see what your profile photo will cover,
-              on a computer and in the app. The photo is not in the banner you download.
+              on a computer and in the app. The photo is not in the banner you download. If it covers certifications,
+              click <strong>Move certifications clear of it</strong>.
             </p>
             <div className='flex flex-col gap-8 sm:flex-col-reverse [&_h3]:mt-0'>
               <div>

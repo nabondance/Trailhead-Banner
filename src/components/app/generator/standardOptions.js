@@ -119,6 +119,7 @@ export const TABS = [
         set={set}
         sorts={SORTS}
         expiredInfo='Expired certifications appear in grayscale'
+        photo='my photo'
       >
         <SwitchRow
           label='Include retired'

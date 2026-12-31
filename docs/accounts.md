@@ -270,7 +270,7 @@ After each change, files of the account without a row and older than 10 minutes 
 
 ## LinkedIn photo
 
-"Show LinkedIn photo" draws the provider's photo over the banner, in the browser only. The shell layout gives it as a promise (`LinkedInPhotoContext`), so no page waits for it. The positions are in `src/components/app/generator/linkedInPlacements.js`.
+"Show LinkedIn photo" draws the provider's photo over the banner, in the browser only. The shell layout gives it as a promise (`LinkedInPhotoContext`), so no page waits for it. The positions are in `src/banner/linkedInPlacements.js`, shared with the banner renderers.
 
 ## Profile photo
 
