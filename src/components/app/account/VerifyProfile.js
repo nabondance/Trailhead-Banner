@@ -100,7 +100,18 @@ export default function VerifyProfile({ pendingCode, verified }) {
               <li>Come back here and check.</li>
             </ol>
           ) : (
-            <p>Show that this Trailhead profile is yours, and the banners already made for it join your progress.</p>
+            <>
+              <p>Show that this Trailhead profile is yours, and you get:</p>
+              <ul className='mt-2 list-disc space-y-1 pl-5'>
+                <li>
+                  <strong className='font-medium text-foreground'>Your past progress</strong>, from the banners already
+                  made for it
+                </li>
+                <li>
+                  <strong className='font-medium text-foreground'>Showcase your banner</strong> on the home page
+                </li>
+              </ul>
+            </>
           )}
           <Button
             onClick={() => run(code ? 'PUT' : 'POST')}

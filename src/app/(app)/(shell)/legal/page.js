@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
 });
 
-const UPDATED = 'December 30, 2026';
+const UPDATED = 'December 31, 2026';
 
 const SECTIONS = [
   { id: 'terms', label: 'Terms and Conditions' },
@@ -158,6 +158,7 @@ export default function LegalPage() {
             to show your progress;
           </li>
           <li>whether you verified that the Trailhead profile is yours, and when;</li>
+          <li>if you turn on Showcase your banner, that choice and a smaller copy of your latest banner;</li>
           <li>whether your GitHub account starred the project, and when we last checked;</li>
           <li>
             whether your GitHub account sponsors the project, the amount, if it is monthly or one time, and when we last
@@ -175,6 +176,13 @@ export default function LegalPage() {
         <p>
           To verify your Trailhead profile, we look for a code in the company name it shows publicly. The code is
           deleted after 15 minutes at most.
+        </p>
+        <p>
+          <strong>Showcase your banner</strong> is off unless you turn it on in{' '}
+          <a href='/account/trailhead'>Trailhead profile</a>, once your profile is verified. Your latest banner and your
+          Trailhead username can then appear on the home page, for everyone to see. Banners with your own image are
+          never shown. When you turn it off, save another Trailhead profile or delete your account, the public copy is
+          deleted, and the banner leaves the home page within a few minutes.
         </p>
         <p>
           <strong>Show LinkedIn photo</strong> uses your Google or GitHub photo, in your browser only. It is never part
@@ -218,7 +226,8 @@ export default function LegalPage() {
         <h3 id='protect'>5. How We Store & Protect Data</h3>
         <p>
           The site runs on <strong>Vercel</strong>, with a <strong>Supabase</strong> database and a short-lived{' '}
-          <strong>Upstash</strong> cache. Only you can read your account data through the site.
+          <strong>Upstash</strong> cache. Only you can read your account data through the site, except the banner and
+          username you choose to showcase.
         </p>
         <p>
           Account data is kept until you delete your account, and banner statistics until you ask us to delete them.
