@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import FadingBlurImage from '@/components/app/FadingBlurImage';
 import usePageLoaded from '@/components/app/usePageLoaded';
@@ -10,7 +10,7 @@ const SECONDS_PER_BANNER = 14;
 // With fewer, the examples come after them
 const ENOUGH_MEMBERS = 6;
 
-function Banner({ src, alt, username, caption, preview, hold, onError }) {
+function Banner({ src, alt, username, caption, preview, hold, early, onError }) {
   return (
     <li className='w-70 shrink-0 pr-4 box-content sm:w-120 sm:pr-5'>
       <div className='relative aspect-[4/1] overflow-hidden rounded-lg border bg-muted'>
@@ -21,6 +21,7 @@ function Banner({ src, alt, username, caption, preview, hold, onError }) {
           height={396}
           sizes={SIZES}
           preview={preview}
+          loading={early ? 'eager' : 'lazy'}
           // A member's image is small already, and the optimizer would keep a copy of it once it is deleted
           unoptimized={Boolean(username)}
           onError={onError}
@@ -45,6 +46,17 @@ export default function BannerStrip({ members, examples }) {
   const loaded = usePageLoaded();
   // The cached page can still list a banner whose image was deleted
   const [missing, setMissing] = useState([]);
+  const strip = useRef(null);
+  // On its own, the browser loads each banner once it has slid into the strip: it would always come in blurred
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    if (!loaded) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), {
+      rootMargin: '400px',
+    });
+    observer.observe(strip.current);
+    return () => observer.disconnect();
+  }, [loaded]);
   const present = members.filter(({ src }) => !missing.includes(src));
   const membersOnly = present.length >= ENOUGH_MEMBERS;
   const shown = membersOnly ? present : [...present, ...examples];
@@ -59,6 +71,7 @@ export default function BannerStrip({ members, examples }) {
       })}
       caption={members.length > 0}
       hold={!loaded}
+      early={near}
     />
   ));
   return (
@@ -78,6 +91,7 @@ export default function BannerStrip({ members, examples }) {
       {/* Its own background: the page's dots never sit behind a username or a fading banner */}
       <div className='mt-6 bg-background has-[[role=group]:focus-visible]:rounded-lg has-[[role=group]:focus-visible]:ring-2 has-[[role=group]:focus-visible]:ring-ring'>
         <div
+          ref={strip}
           role='group'
           aria-labelledby='banner-strip-title'
           tabIndex={0}
