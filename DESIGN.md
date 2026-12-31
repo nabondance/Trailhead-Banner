@@ -53,7 +53,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
 - **Content width**, per page: tool pages (home, company) `max-w-3xl`, content pages and Rewind `max-w-5xl`, the gallery and the account space `max-w-7xl`
 - **First screen**: the content always fills at least the first screen, so the footer starts below the fold
-- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), then the banner and its options, the banner strip, sponsors. The first screen holds only the tool: the strip and the sponsors start below the fold, and nothing else sits below the form before the first Generate
+- **Home order**: title, subtitle, counter, field + Generate button, a row of backgrounds ending with "Customize", then the banner and its options, the banner strip, sponsors. The first screen holds only the tool: the strip and the sponsors start below the fold, and nothing else sits below that row before the first Generate
 
 ## 5. Components
 
@@ -62,6 +62,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Field + action**: input and primary button on one line, same height (`h-15`, stacked on phones). The field takes a username or a profile URL
 - **Generate button** (`GenerateButton`, home and company forms): logo blue, the label in Anta in the center, the dots of the page margins on both sides in ink. They thin out toward the label, never behind it, and come closer once there is something to generate.
   A wave crosses them at each key, they swell under the mouse, and waves keep crossing the button while the username is checked. Still with reduced motion. The one button with dots, the others stay plain
+- **Quick backgrounds** (`QuickBackgrounds`, home and company): five backgrounds, one click each, four from the library (the current one and favorites first) and one procedural, then an outlined "Customize" button that opens every option. Three per row on phones. Once the options are open, only the button stays, full width
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter.
   It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
@@ -92,7 +93,7 @@ The generator without its form: the account's profile, open on the saved setup w
 
 ### Account overview
 
-- **Out of date notice**: one line in a light blue box (thin `primary` border, `Sparkles` icon) under "Your Trailhead" in the right column of the overview, first on smaller screens: what changed, a text link action and a dismiss cross. On the home page it sits under "Customize your banner" and hides once the options or the banner show
+- **Out of date notice**: one line in a light blue box (thin `primary` border, `Sparkles` icon) under "Your Trailhead" in the right column of the overview, first on smaller screens: what changed, a text link action and a dismiss cross. On the home page it sits under the row of backgrounds and hides once the options or the banner show
 - **Charts**: one figure per chart, each on its own scale, never two y-axes. A 2px `chart-1` line, only the lowest and highest values on the axis, the first and last dates below, and dots up to 12 points then only the last one. No bubble on hover: the day pointed at shows above the chart, in place of the latest figure
 - **Showcase your banner** (Trailhead profile): a card whose title is the label of its switch, one line on what is shown, then one more only when there is nothing to show yet. Before the verification, the switch is locked with a grey `Lock` icon
 - **GitHub star** (Settings): a star icon filled in `highlight` when starred, the link to the project, one status line, then "Check again" or "Connect GitHub" (neither once starred). Under a rule, what a star gives, with a grey gift icon, or a green check once starred

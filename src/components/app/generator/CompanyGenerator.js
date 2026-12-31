@@ -23,9 +23,9 @@ import { validateImageFile } from '@/utils/imageValidation';
 import BackgroundTab from './BackgroundTab';
 import BannerWorkspace from './BannerWorkspace';
 import CountLine from './CountLine';
-import CustomizeToggle from './CustomizeToggle';
 import { ItemPicker, LINK, Seg, SwitchRow, UploadZone } from './controls';
 import GenerateButton from './GenerateButton';
+import QuickBackgrounds from './QuickBackgrounds';
 import { BannerPlaceholder, Disclosure, GenerationError } from './feedback';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
 import TeamInput from './TeamInput';
@@ -460,7 +460,9 @@ export default function CompanyGenerator({ count }) {
         )}
       </form>
 
-      {!started && <CustomizeToggle open={open} onOpenChange={setOpen} />}
+      {!started && (
+        <QuickBackgrounds options={options} set={set} open={open} onOpenChange={setOpen} className='max-w-xl' />
+      )}
 
       <p role='status' className='sr-only'>
         {busy ? 'Generating your banner' : result ? 'Your banner is ready' : ''}

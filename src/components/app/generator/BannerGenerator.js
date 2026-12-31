@@ -16,9 +16,9 @@ import {
   validateUsernameWithApi,
 } from '@/utils/usernameValidation';
 import CountLine from './CountLine';
-import CustomizeToggle from './CustomizeToggle';
 import { LINK } from './controls';
 import GenerateButton from './GenerateButton';
+import QuickBackgrounds from './QuickBackgrounds';
 import KeepUsername from './KeepUsername';
 import SignInToKeep from './SignInToKeep';
 import { SIZE, toForm } from './standardOptions';
@@ -232,7 +232,13 @@ export default function BannerGenerator({ count, start, outdated }) {
       </form>
 
       {!result && optionsView !== 'folded' && (
-        <CustomizeToggle open={open} onOpenChange={(next) => setOptionsView(next ? 'open' : 'closed')} />
+        <QuickBackgrounds
+          options={options}
+          set={set}
+          open={open}
+          onOpenChange={(next) => setOptionsView(next ? 'open' : 'closed')}
+          className='max-w-2xl'
+        />
       )}
 
       {outdated && optionsView === 'closed' && (

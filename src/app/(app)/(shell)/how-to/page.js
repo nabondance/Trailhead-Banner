@@ -140,8 +140,8 @@ export default function HowToPage() {
           <section id='personalize-banner'>
             <h2>Customize it</h2>
             <p>
-              Open <strong>Customize your banner</strong> under the field: background, counters, rank, superbadges,
-              stamps and certifications each have their own tab. Generate again to see the result.
+              Open <strong>Customize</strong> under the field: background, counters, rank, superbadges, stamps and
+              certifications each have their own tab. Generate again to see the result.
             </p>
           </section>
 
@@ -149,7 +149,7 @@ export default function HowToPage() {
             <h2>Use your own background</h2>
             <ol>
               <li>
-                In <strong>Customize your banner</strong>, open the <strong>Background</strong> tab.
+                In <strong>Customize</strong>, open the <strong>Background</strong> tab.
               </li>
               <li>
                 Pick <strong>Upload</strong> or <strong>URL</strong>.
@@ -209,8 +209,8 @@ export default function HowToPage() {
                 checked right away: found, private or not found.
               </li>
               <li>
-                Optional: in <strong>Customize your banner</strong>, add your company logo, or turn on the CSV export of
-                the team data.
+                Optional: in <strong>Customize</strong>, add your company logo, or turn on the CSV export of the team
+                data.
               </li>
               <li>
                 Click <strong>Generate banner</strong>, then <strong>Download</strong>.
