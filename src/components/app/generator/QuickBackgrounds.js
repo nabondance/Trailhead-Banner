@@ -40,10 +40,11 @@ function tilesFor(options, favorites) {
 /** Under the form: a few backgrounds to pick from, then "Customize" for every option. Folded to that button once open. */
 export default function QuickBackgrounds({ options, set, open, onOpenChange, className = '' }) {
   const favorites = useContext(FavoritesContext);
-  const [tiles, setTiles] = useState(() => tilesFor(options, favorites));
-  const inTiles = tiles.some(({ choice }) => isUsed(options, choice));
-  // Chosen in the options. The tiles don't move when it is chosen here
-  if (!inTiles && ['library', 'procedural'].includes(options.backgroundKind)) setTiles(tilesFor(options, favorites));
+  const [tiles, setTiles] = useState(() => favorites && tilesFor(options, favorites));
+  const inTiles = tiles?.some(({ choice }) => isUsed(options, choice));
+  const chosenInOptions = !inTiles && ['library', 'procedural'].includes(options.backgroundKind);
+  // The tiles don't move when one of them is chosen
+  if (favorites && (!tiles || chosenInOptions)) setTiles(tilesFor(options, favorites));
 
   return (
     <div
@@ -51,8 +52,12 @@ export default function QuickBackgrounds({ options, set, open, onOpenChange, cla
       aria-label='Customize your banner'
       className={`mx-auto mt-3 grid grid-cols-3 gap-2 sm:grid-cols-[repeat(5,minmax(0,1fr))_auto] ${className}`}
     >
+      {/* Not the usual ones meanwhile: they would change under the visitor's eyes */}
       {!open &&
-        tiles.map(({ src, label, choice }) => {
+        !tiles &&
+        Array.from({ length: LIBRARY_TILES + 1 }, (_, i) => <div key={i} className='h-11 rounded-lg bg-muted' />)}
+      {!open &&
+        tiles?.map(({ src, label, choice }) => {
           const used = isUsed(options, choice);
           return (
             <button
