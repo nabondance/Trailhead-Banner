@@ -1,8 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
+
+// The banner just made is added after it shows, and the page can be one kept from before
+const CHECK_EVERY_MS = 3000;
+const CHECKS = 8;
 
 async function send(method, body) {
   try {
@@ -27,6 +31,22 @@ export default function ShowcaseToggle({ enabled, empty, locked }) {
   const [state, setState] = useState({ enabled, empty });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  const waiting = Boolean(state?.enabled && state.empty) && !locked && !saving;
+  useEffect(() => {
+    if (!waiting) return;
+    let checks = 0;
+    let stopped = false;
+    const timer = setInterval(async () => {
+      if (++checks === CHECKS) clearInterval(timer);
+      const { state: now } = await send('GET');
+      if (now && !stopped) setState(now);
+    }, CHECK_EVERY_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [waiting]);
 
   const change = async (next) => {
     if (saving) return;
