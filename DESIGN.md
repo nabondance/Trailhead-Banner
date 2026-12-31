@@ -53,7 +53,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Footer** (every page): `max-w-5xl`. A brand column (logo, one line, "Star on GitHub" pill with the live star count and a coral star), then Generators, Resources, About columns, then the copyright line ("by nabondance.me, powered by Think2", both linked, Think2 to `https://think2.ai`)
 - **Content width**, per page: tool pages (home, company) `max-w-3xl`, content pages and Rewind `max-w-5xl`, the gallery and the account space `max-w-7xl`
 - **First screen**: the content always fills at least the first screen, so the footer starts below the fold
-- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), then the banner and its options, sponsors. The first screen holds only the tool; the sponsors start below the fold. Nothing below the form before the first Generate
+- **Home order**: title, subtitle, counter, field + Generate button, "Customize your banner" link (collapsed), then the banner and its options, the banner strip, sponsors. The first screen holds only the tool: the strip and the sponsors start below the fold, and nothing else sits below the form before the first Generate
 
 ## 5. Components
 
@@ -102,6 +102,8 @@ The generator without its form: the account's profile, open on the saved setup w
 - **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the logo purple that sweeps under it, then fades in about 2.5 s
   - How-To: the four main steps as one line of numbered links under the title (number in Anta, `text-brand`; a vertical list on phones), no cards. "Set it on LinkedIn" covers the LinkedIn app and the computer, the reader's device first
   - Legal: the summary as a plain list (title on the left, text on the right, thin lines between rows), no icons or boxes
+- **Banner strip** (home, `BannerStrip`): banners sliding slowly in a loop, `max-w-7xl`, fading at both ends, 480px wide each (280px on phones). "Banners of the week" with each member's username under their banner, or "Example banners" (a link to the gallery, no usernames) while fewer than 6 members showcase theirs. The banners are not links.
+  It starts once the page is loaded, and stops on hover, on keyboard focus and with the small pause button next to the heading. With reduced motion it stands still and is swiped by hand
 - **Powered-by card** (home sponsors, Sponsors page): the sponsor image fills the card edge to edge, "Powered by" is a tab cut out of the top-left corner (page background color, inverted corners, no card border), hover = blue ring
 - **Icons**: `lucide-react`
 

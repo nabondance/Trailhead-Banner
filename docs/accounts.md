@@ -76,7 +76,7 @@ The account pages (`/account`, `/account/banner`, `/account/favorites`, `/accoun
 With Cache Components (`cacheComponents` in `next.config.mjs`), the pages are prerendered and served from the CDN; only what depends on the visitor is rendered on each request:
 
 - **Header**: the account slot (`AccountSlot`, in `Suspense`, in a space as wide as "Sign in")
-- **Home**: the form (`PersonalGenerator`), over an inert copy of the signed-out one
+- **Home**: the form (`PersonalGenerator`), over an inert copy of the signed-out one. The banner strip (`Showcase`) is the same for everyone, so it is prerendered
 - **Company, Gallery, Rewind**: favorites or username, as a promise that the client component reads with `useSettled()`
 - **Account pages, login, personal Rewind links**: the whole page (`instant = false`)
 
