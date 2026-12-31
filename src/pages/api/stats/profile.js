@@ -1,13 +1,25 @@
-import { handleBannerError } from '../../../banner/api/shared';
 import { validateUsername } from '../../../banner/api/validators';
 import { SERVER_ENV } from '../../../utils/envUtils';
 import { enforceRateLimit } from '../../../utils/rateLimit';
-import { fetchStatsProfile, IncompleteProfileError } from '../../../utils/statsProfile';
+import { fetchStatsProfile } from '../../../utils/statsProfile';
 import { REWIND_LINK_USERNAME } from '../../../utils/usernameValidation';
 
 // The configurator of Trailhead Stats, the only other site that may read this
 const STATS_ORIGIN = 'https://nabondance.github.io';
 const LOCAL_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+
+// What the page tells the user, by the reason there is no profile
+const FAILURES = {
+  username: [400, 'This is not a Trailhead username'],
+  private: [403, 'This profile is private'],
+  'not-found': [404, 'This profile does not exist'],
+  unavailable: [503, 'Trailhead is temporarily unavailable'],
+};
+
+function fail(res, reason) {
+  const [status, message] = FAILURES[reason];
+  return res.status(status).json({ error: reason, message });
+}
 
 function isAllowedOrigin(origin) {
   if (origin === STATS_ORIGIN) return true;
@@ -44,26 +56,20 @@ export default async function handler(req, res) {
   const { username: rawUsername } = req.body || {};
   const username = typeof rawUsername === 'string' ? rawUsername.trim().toLowerCase() : '';
   if (!REWIND_LINK_USERNAME.test(username)) {
-    return res.status(400).json({ error: 'username', message: 'This is not a Trailhead username' });
+    return fail(res, 'username');
   }
 
-  const unavailable = () =>
-    res.status(503).json({ error: 'unavailable', message: 'Trailhead is temporarily unavailable' });
-
   const { valid, state, unavailable: isDown } = await validateUsername(username);
-  if (isDown) return unavailable();
-  if (state === 'private') return res.status(403).json({ error: 'private', message: 'This profile is private' });
-  if (!valid) return res.status(404).json({ error: 'not-found', message: 'This profile does not exist' });
+  if (isDown) return fail(res, 'unavailable');
+  if (!valid) return fail(res, state === 'private' ? 'private' : 'not-found');
 
   try {
     const profile = await fetchStatsProfile(username);
     res.setHeader('Cache-Control', 'no-store');
     return res.status(200).json(profile);
   } catch (error) {
-    if (error instanceof IncompleteProfileError) {
-      console.error(`[Stats profile] Incomplete Trailhead answer: ${error.message}`);
-      return unavailable();
-    }
-    return handleBannerError(error, res, 'stats profile', { username });
+    console.error('[Stats profile] No data:', error?.response?.status || error?.code || error?.message);
+    // no reason: a request to Trailhead failed or timed out
+    return fail(res, error.reason ?? 'unavailable');
   }
 }
