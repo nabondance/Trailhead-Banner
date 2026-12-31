@@ -220,8 +220,8 @@ const layout = {
 };
 ```
 
-**Clear of the LinkedIn photo**: with `certificationsClearOfPhoto` (off by default), both renderers start the certifications at `clearOfPhotoX()` and take the photo's side off `availableWidth`, so the alignment applies to the space that is left.
-One setting covers the computer and the phone: the larger photo counts. Only the certifications move: the top bar is above the photo.
+**Clear of the LinkedIn photo**: with `certificationsClearOfPhoto` (off by default), `clearOfPhotoMargin()` looks for the smallest space to leave on the left so that the photo covers no logo, with the alignment applied to what is left. The photo is round and low, so logos above it can stay over its side.
+One setting covers the computer and the phone: the photo of both is avoided. Only the certifications move: the top bar is above the photo.
 The renderers also return `certificationsCoveredOn`, the devices (`desktop`, `phone`) where the photo covers a certification logo. The banner and preview APIs pass it on, and the page offers to move the certifications.
 
 ## Common Pitfalls

@@ -47,7 +47,8 @@ function filterCertifications(certifications, options = {}) {
  * Prepare certifications for rendering
  * @param {Object} certificationsData - Certifications data from API
  * @param {Object} options - Component options
- * @param {Object} layout - Layout constraints { availableWidth, availableHeight, spacing }
+ * @param {Object} layout - Layout constraints { availableWidth, availableHeight, spacing }, and to keep clear of the
+ *   LinkedIn photo { startY, clearMargin }: see clearOfPhotoMargin, `clearMargin` takes its `logosFrom`
  * @returns {Promise<Object>} Prepared certification data
  */
 async function prepareCertifications(certificationsData, options = {}, layout) {
@@ -264,13 +265,19 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
   // Calculate layout
   let certifDesign = null;
   if (certificationsLogos.length > 0) {
-    certifDesign = calculateCertificationsDesign(
-      certificationsLogos.map(({ logo }) => logo),
-      layout.availableWidth,
-      layout.availableHeight,
-      layout.spacing ?? 5,
-      options.certificationAlignment
-    );
+    const designFrom = (margin) => {
+      const design = calculateCertificationsDesign(
+        certificationsLogos.map(({ logo }) => logo),
+        layout.availableWidth - margin,
+        layout.availableHeight,
+        layout.spacing ?? 5,
+        options.certificationAlignment
+      );
+      return { ...design, logoLineStartX: design.logoLineStartX.map((x) => x + margin) };
+    };
+    const boxesFrom = (margin) =>
+      getCertificationBoxes({ logos: certificationsLogos, layout: designFrom(margin) }, 0, layout.startY);
+    certifDesign = designFrom(layout.clearMargin?.(boxesFrom) ?? 0);
   }
 
   timer.end('total');

@@ -4,7 +4,7 @@ import * as CompanyLogo from '../components/companyLogo.js';
 import * as CompanyAgentblazer from '../components/companyAgentblazer.js';
 import * as CompanySfdxHardisBadge from '../components/companySfdxHardisBadge.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
-import { clearOfPhotoX, devicesCovering } from '../linkedInPlacements.js';
+import { clearOfPhotoMargin, devicesCovering } from '../linkedInPlacements.js';
 import { buildCompanyProceduralData } from '../procedural/index.js';
 import { encodePng } from '../../utils/pngUtils.js';
 
@@ -102,11 +102,14 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
 
   const certifYPosition = CERT_TOP_Y; // where the cert grid starts (= logo slot bottom)
 
-  const certifXPosition = options.certificationsClearOfPhoto ? clearOfPhotoX('company', CANVAS_WIDTH) : 0;
   const certLayout = {
-    availableWidth: CANVAS_WIDTH - certifXPosition,
+    availableWidth: CANVAS_WIDTH,
     availableHeight: CANVAS_HEIGHT - certifYPosition - 6,
     spacing: 5,
+    startY: certifYPosition,
+    clearMargin: options.certificationsClearOfPhoto
+      ? (logosFrom) => clearOfPhotoMargin('company', logosFrom, { width: CANVAS_WIDTH, height: CANVAS_HEIGHT })
+      : undefined,
   };
   const certOptions = {
     ...options,
@@ -218,7 +221,7 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const certificationsRenderTiming = await Certifications.renderCertifications(
     ctx,
     certificationsPrep,
-    certifXPosition,
+    0,
     certifYPosition
   );
   timings.certifications_render_ms = certificationsRenderTiming?.render_ms;
@@ -256,7 +259,7 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
 
   const certificationsCoveredOn = devicesCovering(
     'company',
-    Certifications.getCertificationBoxes(certificationsPrep, certifXPosition, certifYPosition),
+    Certifications.getCertificationBoxes(certificationsPrep, 0, certifYPosition),
     canvas
   );
 

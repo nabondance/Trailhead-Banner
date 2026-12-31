@@ -25,15 +25,12 @@ export const LINKEDIN_PLACEMENTS = {
 // Between the photo and what is kept clear of it, as a fraction of the banner's width
 const GAP = 0.01;
 
-/** Where the space to the right of the photo starts on a banner of this width, whatever the device. */
-export const clearOfPhotoX = (type, width) =>
-  width * (Math.max(...Object.values(LINKEDIN_PLACEMENTS[type]).map(({ left, size }) => left + size)) + GAP);
-
 /**
  * The devices ('desktop', 'phone') on which the photo covers one of these logos ({ x, y, width, height }). They count as
- * round: the corners of a certification logo are empty.
+ * round: the corners of a certification logo are empty. `gap`: space to keep around the photo, as a fraction of the
+ * banner's width.
  */
-export function devicesCovering(type, logos, { width: bannerWidth, height: bannerHeight }) {
+export function devicesCovering(type, logos, { width: bannerWidth, height: bannerHeight }, gap = 0) {
   const isCovered = ({ left, top, size, radius }, logo) => {
     // A square with rounded corners is all that is within `corner` of the smaller square between their centers
     const corner = size * radius * bannerWidth;
@@ -44,9 +41,22 @@ export function devicesCovering(type, logos, { width: bannerWidth, height: banne
     const centerY = logo.y + logo.height / 2;
     const dx = Math.max(x - centerX, centerX - (x + inner), 0);
     const dy = Math.max(y - centerY, centerY - (y + inner), 0);
-    return Math.hypot(dx, dy) < corner + Math.min(logo.width, logo.height) / 2;
+    return Math.hypot(dx, dy) < corner + gap * bannerWidth + Math.min(logo.width, logo.height) / 2;
   };
   return Object.entries(LINKEDIN_PLACEMENTS[type])
     .filter(([, placement]) => logos.some((logo) => isCovered(placement, logo)))
     .map(([device]) => device);
+}
+
+/**
+ * The smallest space to leave on the left of the banner so that the photo covers no logo, whatever the device.
+ * `logosFrom(margin)` gives the logos laid out to the right of that space.
+ */
+export function clearOfPhotoMargin(type, logosFrom, banner) {
+  const besidePhoto = Math.max(...Object.values(LINKEDIN_PLACEMENTS[type]).map(({ left, size }) => left + size)) + GAP;
+  for (let margin = 0; margin < besidePhoto; margin += 0.005) {
+    const logos = logosFrom(margin * banner.width);
+    if (devicesCovering(type, logos, banner, GAP).length === 0) return margin * banner.width;
+  }
+  return besidePhoto * banner.width;
 }
