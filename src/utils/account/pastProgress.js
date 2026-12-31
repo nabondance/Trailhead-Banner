@@ -1,5 +1,5 @@
 import { supabase as serviceClient } from '../supabaseUtils';
-import { rankFor } from './trailheadFigures';
+import { countSavedCertifications, rankFor } from './trailheadFigures';
 
 const PAGE = 1000;
 const CERTIFICATIONS_PAGE = 100;
@@ -46,14 +46,14 @@ async function readBanners(profile) {
   return found.sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at));
 }
 
-/** How many certifications were not expired on these banners, by `created_at`. */
+/** How many certifications counted on these banners, by `created_at`. */
 async function countCertifications(profile, dates) {
   const counts = new Map();
   for (let from = 0; from < dates.length; from += CERTIFICATIONS_PAGE) {
     const some = dates.slice(from, from + CERTIFICATIONS_PAGE);
     for (const banners of bannersOf(profile, 'created_at, th_certif')) {
       for (const { created_at, th_certif } of await rows(banners().in('created_at', some))) {
-        if (th_certif) counts.set(created_at, th_certif.filter(({ status }) => status !== 'Expired').length);
+        if (th_certif) counts.set(created_at, countSavedCertifications(th_certif));
       }
     }
   }

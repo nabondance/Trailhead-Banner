@@ -1,8 +1,9 @@
+import { isCountedCertification } from '../imageUtils';
 import { calculateRequiredQueries } from '../queryDependencyCalculator';
 
 /**
  * What changed on a Trailhead profile since a banner ("news"): how many new certifications, superbadges and other
- * badges, and the new rank. Lower counts and expired certifications are not news.
+ * badges, and the new rank. Lower counts, expired certifications and retired ones the banner leaves out are not news.
  * @typedef {{ certifications: number, superbadges: number, badges: number, rank: string|null }} News
  */
 
@@ -19,7 +20,10 @@ function certificationsSince(certifications, banner) {
     return Date.UTC(year, month - 1, day);
   };
   return certifications.filter(
-    ({ title, dateCompleted, status }) => time(dateCompleted) >= from && !status?.expired && !shown.has(title)
+    (certification) =>
+      time(certification.dateCompleted) >= from &&
+      isCountedCertification(certification, { includeRetired: banner.thb_options?.includeRetiredCertifications }) &&
+      !shown.has(certification.title)
   );
 }
 
