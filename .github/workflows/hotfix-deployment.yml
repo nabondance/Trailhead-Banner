@@ -11,6 +11,8 @@ jobs:
   Deploy-Production-Hotfix:
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v7
 
@@ -36,6 +38,9 @@ jobs:
         run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Build Project Artifacts
+        env:
+          # /releases reads the GitHub API while building: without a token, the runner's shared IP can be rate limited
+          GITHUB_TOKEN: ${{ github.token }}
         run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Deploy Project Artifacts to Vercel
