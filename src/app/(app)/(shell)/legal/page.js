@@ -158,7 +158,10 @@ export default function LegalPage() {
             to show your progress;
           </li>
           <li>whether you verified that the Trailhead profile is yours, and when;</li>
-          <li>if you turn on Showcase your banner, that choice and a smaller copy of your latest banner;</li>
+          <li>
+            if you turn on Showcase your banner, that choice and a smaller copy of your latest banner, for 90 days or
+            until you make a new one;
+          </li>
           <li>whether your GitHub account starred the project, and when we last checked;</li>
           <li>
             whether your GitHub account sponsors the project, the amount, if it is monthly or one time, and when we last
@@ -191,7 +194,7 @@ export default function LegalPage() {
         <p>
           You can delete your account at any time in <a href='/account/settings'>Settings</a>, with everything listed
           above. The statistics of your banners stay, with the Trailhead username, but are no longer linked to an
-          account.
+          account. If we took your banner off the home page ourselves, we keep your Trailhead user ID, so it stays off.
         </p>
 
         <h3 id='cookies'>3. Cookies & Statistics</h3>

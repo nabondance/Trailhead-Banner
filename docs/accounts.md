@@ -199,7 +199,7 @@ One row per account that has "Showcase your banner" on. Turned off, the row goes
 
 ### `showcase_blocked`
 
-The Trailhead profiles kept off the home page, whatever account claims them.
+The Trailhead profiles kept off the home page, whatever account claims them. A row stays when the account is deleted, as the Legal page says.
 
 | Column       | Type        | Written by          |
 | ------------ | ----------- | ------------------- |
@@ -272,7 +272,7 @@ Deleting the account in the settings deletes its images first, and once more aft
 - **What is shown**: the newest banner of the verified profile, when its background is from the library, procedural or a solid color. A newest banner with an uploaded, kept or linked image takes the previous one off
 - **Never the user's file**: the server draws the banner again from its options cleaned by `readSetup()`, at half size, and checks that the profile drawn is the verified one. No image given in a request can reach the home page
 - **When**: when the toggle is turned on, and after each banner of that profile made while signed in, after the response
-- **File**: each drawing has its own, `showcase/<folder>/<start time>-<random>.webp`. Once uploaded, it is shown only if the showcase is still on for this profile and nothing newer changed it; then the older files are deleted. Otherwise the drawing deletes its own. Files expire after 180 days
+- **File**: each drawing has its own, `showcase/<folder>/<start time>-<random>.webp`. Once uploaded, it is shown only if the showcase is still on for this profile and nothing newer changed it; then the older files are deleted. Otherwise the drawing deletes its own. Files expire after 90 days
 - **Off**: with the toggle, when another profile is claimed, when another account verifies the profile, and when the account is deleted. The files are deleted each time
 - **When Blob fails**: the showcase is off all the same, and the row stays with `enabled` false. The files are deleted on the next banner made while signed in, change of the toggle or visit of `/account/trailhead`. Only the deletion of the account stops there, to try again
 - **Blocked**: the files are deleted on the next banner or change of the toggle. The user is not told
@@ -280,7 +280,7 @@ Deleting the account in the settings deletes its images first, and once more aft
 - The row has no environment, like `progress_snapshots`: a banner made while signed in on a preview site replaces the one on the live site
 
 `getShowcasedMembers()` (`src/utils/showcasedBanners.js`) gives the home page at most 12 members a week, the same for everyone: they are sorted by a hash of the week (from Monday, UTC) and the account. Below 6 members, it gives none.
-It leaves out blocked profiles and banners older than 180 days, checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it. With fewer than 3 images left, the page shows the gallery examples in the same space.
+It leaves out blocked profiles and banners older than 90 days, checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it. With fewer than 3 images left, the page shows the gallery examples in the same space.
 
 ## GitHub star
 

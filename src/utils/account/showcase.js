@@ -5,7 +5,7 @@ import { within } from './within';
 
 export const BLOB_MS = 8000;
 /** A banner older than this is not shown anymore: its owner left, or the profile may be private by now. */
-export const SHOWN_DAYS = 180;
+export const SHOWN_DAYS = 90;
 // The table does not exist in this database, as PostgREST then Postgres say it
 const NO_TABLE = ['PGRST205', '42P01'];
 
