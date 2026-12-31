@@ -7,8 +7,8 @@ import usePageLoaded from '@/components/app/usePageLoaded';
 
 const SIZES = '(max-width: 639px) 280px, 480px';
 const SECONDS_PER_BANNER = 14;
-// Fewer are not as wide as the strip, and the loop would show a gap
-const FEWEST = 3;
+// With fewer, the examples come after them
+const ENOUGH_MEMBERS = 6;
 
 function Banner({ src, alt, username, caption, preview, hold, onError }) {
   return (
@@ -37,8 +37,8 @@ function Banner({ src, alt, username, caption, preview, hold, onError }) {
 }
 
 /**
- * Banners sliding slowly in a loop: those of `members`, or the gallery `examples` when there are none, or when too few of
- * their images load. It starts once the page is loaded. With reduced motion, it stands still and is scrolled by hand.
+ * Banners sliding slowly in a loop: those of `members`, followed by the gallery `examples` while there are fewer than
+ * ENOUGH_MEMBERS. It starts once the page is loaded. With reduced motion, it stands still and is scrolled by hand.
  * @param {{ members: { src: string, username: string }[], examples: { src: string, alt: string, preview: string }[] }} props
  */
 export default function BannerStrip({ members, examples }) {
@@ -46,18 +46,17 @@ export default function BannerStrip({ members, examples }) {
   // The cached page can still list a banner whose image was deleted
   const [missing, setMissing] = useState([]);
   const present = members.filter(({ src }) => !missing.includes(src));
-  const withMembers = present.length >= FEWEST;
-  const shown = withMembers ? present : examples;
+  const membersOnly = present.length >= ENOUGH_MEMBERS;
+  const shown = membersOnly ? present : [...present, ...examples];
 
   const items = shown.map((banner) => (
     <Banner
       key={banner.src}
       {...banner}
-      {...(withMembers && {
+      {...(banner.username && {
         alt: `LinkedIn banner of ${banner.username}`,
         onError: () => setMissing((current) => [...current, banner.src]),
       })}
-      // The examples keep the place of the usernames they replace
       caption={members.length > 0}
       hold={!loaded}
     />
@@ -65,7 +64,7 @@ export default function BannerStrip({ members, examples }) {
   return (
     <section aria-labelledby='banner-strip-title' className='mx-auto mt-20 w-full max-w-7xl text-center'>
       <h2 id='banner-strip-title' className='text-xl font-semibold'>
-        {withMembers ? (
+        {membersOnly ? (
           'Banners of the week'
         ) : (
           <Link

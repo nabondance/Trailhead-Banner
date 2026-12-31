@@ -4,7 +4,6 @@ import { SHOWN_DAYS } from './account/showcase';
 import { supabase } from './supabaseUtils';
 
 const READ_TIMEOUT_MS = 5000;
-const MIN_MEMBERS = 6;
 const MAX_MEMBERS = 12;
 
 /** The Monday (UTC) of the current week, as a date. */
@@ -36,7 +35,6 @@ const fetchMembers = async () => {
   const members = showcased.data.filter(
     ({ th_user_id, profiles }) => profiles.th_user_id === th_user_id && !isBlocked.has(th_user_id)
   );
-  if (members.length < MIN_MEMBERS) return [];
 
   // The same pick for everyone all week, another one the next
   const week = currentWeek();
@@ -69,6 +67,6 @@ async function membersOrNone() {
 
 /**
  * This week's members on the home page, who all turned "Showcase your banner" on.
- * @returns {Promise<{ username: string, src: string }[]>} empty when there are too few of them, or they can't be read
+ * @returns {Promise<{ username: string, src: string }[]>} empty when there are none, or they can't be read
  */
 export const getShowcasedMembers = async () => (supabase ? membersOrNone() : []);

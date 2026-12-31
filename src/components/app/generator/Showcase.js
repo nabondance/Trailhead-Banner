@@ -8,7 +8,7 @@ const EXAMPLES = examplesFile.examples.map(({ id, description }) => {
   return { src, alt: `Example banner: ${description}`, preview: galleryPreviews[src] };
 });
 
-/** This week's banners of the members who agreed to it, or the gallery examples while there are too few of them. */
+/** This week's banners of the members who agreed to it, followed by the gallery examples while there are too few of them. */
 export default async function Showcase() {
   return <BannerStrip members={await getShowcasedMembers()} examples={EXAMPLES} />;
 }
