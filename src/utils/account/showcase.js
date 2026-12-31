@@ -117,7 +117,8 @@ export async function setShowcaseImage(userId, { folder, thUserId }, startedAt, 
     .eq('folder', folder)
     .eq('th_user_id', thUserId)
     .eq('enabled', true)
-    .or(`image_updated_at.is.null,image_updated_at.lt."${date}"`)
+    // Never null: startShowcase sets it. No .or() here: PostgREST before 14.4 refuses it in an update
+    .lt('image_updated_at', date)
     .select('user_id');
   if (error) throw new Error(error.message);
   return data.length > 0;
