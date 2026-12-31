@@ -1,4 +1,5 @@
 import { requireAccountRequest } from '../../../utils/auth/apiClient';
+import { stopShowcase } from '../../../utils/account/showcase';
 import { validateUsername } from '../../../banner/api/validators';
 import { REWIND_LINK_USERNAME, validateUsernameFormat } from '../../../utils/usernameValidation';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
@@ -56,6 +57,9 @@ export default async function handler(req, res) {
   if (writeError) {
     console.error('[Account] Username claim failed:', writeError.message);
     return res.status(500).json({ error: 'Could not save the username' });
+  }
+  if (!sameProfile) {
+    await stopShowcase(user.id).catch((error) => console.error('[Account] Showcase not stopped:', error.message));
   }
 
   return res.status(200).json({ profile: saved });

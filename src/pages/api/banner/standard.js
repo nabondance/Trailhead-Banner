@@ -8,6 +8,7 @@ import { enforceRateLimit } from '../../../utils/rateLimit';
 import { keepLatestBanner } from '../../../utils/account/latestBannerImage';
 import { tinyPreview } from '../../../utils/tinyPreview';
 import { recordProgress } from '../../../utils/account/recordProgress';
+import { refreshShowcase } from '../../../utils/account/showcaseImage';
 import { getRequestUserIdWithoutRefresh } from '../../../utils/auth/requestUserId';
 
 export const config = {
@@ -85,6 +86,9 @@ export default async function handler(req, res) {
             ),
             recordProgress({ userId, thUserId: profileData.id, data }).catch((error) => {
               console.error('[Account] Progress not recorded:', error.message);
+            }),
+            refreshShowcase({ userId, thUserId: profileData.id, options }).catch((error) => {
+              console.error('[Account] Showcase not refreshed:', error.message);
             }),
           ])
         )

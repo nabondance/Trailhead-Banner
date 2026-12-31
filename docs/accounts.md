@@ -54,13 +54,14 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `GET /api/account/me`                           | The signed-in user, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                                                                                                 |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                                                                                                                                     |
 | `/api/account/verification`                     | `POST`: a code to add to the claimed Trailhead profile, `{ code }`. `PUT`: looks for it there, `{ verified }`. `410` code expired, `422` not found or private profile, `429` checked too often, `503` Trailhead unavailable. Rate limit `account`                                                                                                  |
-| `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles`, `progress_snapshots` and `account_backgrounds` rows; its `banners` rows stay, with `user_id` set to null. Its latest banner and its background images are deleted from Blob. Clears the session cookies. Rate limit `account` |
+| `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its rows in the tables below; its `banners` rows stay, with `user_id` set to null. Its latest banner, its background images and its showcased banner are deleted from Blob in the same call. Clears the session cookies. Rate limit `account` |
 | `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                                                                                                                                       |
 | `POST /api/account/setup`                       | Keeps a banner setup in place of the previous one (JSON `{ setup }`), `null` clears it. The other `preferences` stay. Returns the setup as saved. Rate limit `account`                                                                                                                                                                             |
 | `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept, `502` when Blob does not give it (8 seconds at most). Rate limit `account`                                                                                                                                                                                |
 | `POST /api/account/notice`                      | Hides the out of date notice (JSON `{ banner, seen }`: the date of the last banner and the changes shown) until there is more to say. `400` invalid. Rate limit `account`                                                                                                                                                                          |
 | `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
 | `POST /api/account/sponsor`                     | Checks the GitHub sponsorship now. Returns `{ sponsor, checked }`, `sponsor` `{ monthly, oneTime }` (dollars or null) or null. The rest is as for the star                                                                                                                                                                                         |
+| `POST /api/account/showcase`                    | Shows the last banner of the verified profile on the home page, or stops (JSON `{ enabled }`). Returns `{ enabled, shown }`, `shown` false when there is nothing to show yet. `400` invalid, `403` not verified, `503` not available. Rate limit `account`                                                                                         |
 | `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
 | `/api/account/backgrounds/<id>`                 | One kept image. `GET`: the JPEG, cached by the browser for 30 days when `?v=` is its current version. `PUT` `{ image }`: another image under the same id. `DELETE`. `404` when gone. Rate limit `account`                                                                                                                                          |
 
@@ -181,6 +182,24 @@ One row per background image a user keeps.
 
 RLS, owner only: a user can read their own rows except `url` (column grants), and write none. `anon` has no access.
 
+### `showcased_banners`
+
+One row per account that turned "Showcase your banner" on once. Turned off, the row stays.
+
+| Column             | Type        | Written by                                                                           |
+| ------------------ | ----------- | ------------------------------------------------------------------------------------ |
+| `user_id`          | uuid, PK    | server (FK `profiles`, cascade on delete)                                            |
+| `th_user_id`       | text        | server: the verified profile when the toggle was turned on                           |
+| `image_id`         | uuid        | server: the name of the public file; a new one each time the image is removed        |
+| `image_url`        | text        | server: the file in Blob, null when there is nothing to show                         |
+| `image_updated_at` | timestamptz | server: when the drawing of the image started, null when there is nothing to show    |
+| `enabled`          | boolean     | server: the toggle                                                                   |
+| `hidden`           | boolean     | by hand in Supabase: `true` keeps the account off the home page, whatever the toggle |
+| `created_at`       | timestamptz | default                                                                              |
+
+RLS, owner only: a user can read their own row except `image_id`, `image_url` and `hidden` (column grants), and write none. `anon` has no access.
+Without this table, the site works and the toggle answers with an error.
+
 ## Profile verification
 
 Anyone can claim any username. On `/account/trailhead`, a user can prove the profile is theirs: Trailhead has no login for other sites, so they add a code to the company name of their profile, one of the few fields it shows publicly (`VerifyProfile`, `src/utils/account/verification.js`).
@@ -189,6 +208,7 @@ Anyone can claim any username. On `/account/trailhead`, a user can prove the pro
 - `PUT` reads the profile from Trailhead, never from the cache, and checks that its `id` is still `th_user_id` and that the company name contains the code. An edit shows there within seconds. One check at a time per account, 3 seconds apart, on top of the `account` limit
 - Then the past banners are added to the progress, `th_verified_at` is set, and the code is deleted. A failure on the way leaves the code valid, to check again
 - One verified owner per Trailhead profile: a new proof takes it from the previous account, which keeps the progress it has
+- The showcase is off after a verification, for both accounts (see [Showcase](#showcase))
 
 ## Generator when signed in
 
@@ -235,6 +255,21 @@ The Blob store is public, so the file name has a random part and the URL never l
 The account pages wait at most 2 seconds for Blob, then show without the image.
 
 Deleting the account in the settings deletes its images first, and once more after, for a banner that was being made meanwhile. A user deleted from the Supabase dashboard leaves theirs until it expires.
+
+## Showcase
+
+"Showcase your banner" on `/account/trailhead`, for verified profiles only, is the one opt-in to have a banner on the home page (`showcase.js` and `showcaseImage.js` in `src/utils/account/`).
+
+- **What is shown**: the newest banner of the verified profile, when its background is from the library, procedural or a solid color. A newest banner with an uploaded, kept or linked image takes the previous one off
+- **Never the user's file**: the server draws the banner again from its options cleaned by `readSetup()`, at half size, and checks that the profile drawn is the verified one. No image given in a request can reach the home page
+- **When**: when the toggle is turned on, and after each banner of that profile made while signed in, after the response
+- **File**: `showcase/<image_id>.webp` in Blob, replaced in place, cached for a minute. When the image is removed, `image_id` changes, so a drawing still going on can't bring it back
+- **Off**: with the toggle, when another profile is claimed, when another account verifies the profile, and when the account is deleted. The file is deleted each time
+- A user deleted from the Supabase dashboard leaves the file in Blob, where nothing shows it: delete `showcase/<image_id>.webp` by hand
+- The row has no environment, like `progress_snapshots`: a banner made while signed in on a preview site replaces the one on the live site
+
+`getShowcasedMembers()` (`src/utils/showcasedBanners.js`) gives the home page at most 12 members a week, the same for everyone: they are sorted by a hash of the week (from Monday, UTC) and the account. Below 6 members, it gives none.
+It checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it.
 
 ## GitHub star
 

@@ -1,0 +1,46 @@
+import { getLastOwnBanner } from '../../../utils/account/accountData';
+import { canShowcase, startShowcase, stopShowcase } from '../../../utils/account/showcase';
+import { refreshShowcase } from '../../../utils/account/showcaseImage';
+import { requireAccountRequest } from '../../../utils/auth/apiClient';
+
+export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
+
+async function showLastBanner(userId, thUserId) {
+  try {
+    const banner = await getLastOwnBanner(userId, thUserId);
+    return Boolean(banner) && (await refreshShowcase({ userId, thUserId, options: banner.thb_options }));
+  } catch (error) {
+    // Still on: the next banner comes in its place
+    console.error('[Account] Showcase image failed:', error.message);
+    return false;
+  }
+}
+
+// POST { enabled }: show the last banner of the verified profile on the home page, or stop
+export default async function handler(req, res) {
+  const { supabase, user } = await requireAccountRequest(req, res);
+  if (!user) return;
+  const { enabled } = req.body ?? {};
+  if (typeof enabled !== 'boolean') return res.status(400).json({ error: 'Say if it is on or off' });
+  if (!canShowcase()) return res.status(503).json({ error: 'The showcase is not available' });
+
+  try {
+    const { data: profile, error } = await supabase
+      .from('profiles')
+      .select('th_user_id, th_verified_at')
+      .eq('id', user.id)
+      .single();
+    if (error) throw new Error(error.message);
+    if (!profile.th_verified_at) return res.status(403).json({ error: 'Verify your Trailhead profile first.' });
+
+    if (!enabled) {
+      await stopShowcase(user.id);
+      return res.status(200).json({ enabled, shown: false });
+    }
+    await startShowcase(user.id, profile.th_user_id);
+    return res.status(200).json({ enabled, shown: await showLastBanner(user.id, profile.th_user_id) });
+  } catch (error) {
+    console.error('[Account] Showcase change failed:', error.message);
+    return res.status(500).json({ error: 'Could not save your choice. Please try again.' });
+  }
+}
