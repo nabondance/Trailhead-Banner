@@ -1,12 +1,14 @@
-import { Suspense } from 'react';
+import { Fragment, Suspense } from 'react';
 import { BadgeCheck } from 'lucide-react';
 import AccountHeader from '@/components/app/account/AccountHeader';
 import FreshVisit from '@/components/app/FreshVisit';
 import Panel from '@/components/app/account/Panel';
+import ShowcaseToggle from '@/components/app/account/ShowcaseToggle';
 import TrailheadSnapshot, { ProfileUnavailable, SnapshotSkeleton } from '@/components/app/account/TrailheadSnapshot';
 import UsernameForm from '@/components/app/account/UsernameForm';
 import VerifyProfile from '@/components/app/account/VerifyProfile';
 import { requireUser } from '@/utils/auth/currentUser';
+import { createSupabaseServerClient } from '@/utils/auth/serverClient';
 import { getProfile } from '@/utils/account/profile';
 import { readCode } from '@/utils/account/verification';
 import { within } from '@/utils/account/within';
@@ -35,12 +37,25 @@ const readPendingCode = (userId, thUserId) =>
     return null;
   });
 
+// Read apart from the profile: without this table, the page still works
+async function readShowcase(userId) {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from('showcased_banners')
+    .select('enabled, image_updated_at')
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) console.error('[Account] Showcase read failed:', error.message);
+  return { enabled: Boolean(data?.enabled), shown: Boolean(data?.image_updated_at) };
+}
+
 export const instant = false;
 
 export default async function TrailheadProfilePage() {
   const user = await requireUser('/account/trailhead');
   const profile = await getProfile(user.id);
   const pendingCode = profile?.thUserId && !profile.verified ? await readPendingCode(user.id, profile.thUserId) : null;
+  const showcase = profile?.verified && (await readShowcase(user.id));
   return (
     <FreshVisit>
       <AccountHeader title='Trailhead profile' />
@@ -51,7 +66,10 @@ export default async function TrailheadProfilePage() {
               <UsernameForm username={profile.username} />
             </Panel>
             {profile.thUserId && (
-              <VerifyProfile key={profile.thUserId} pendingCode={pendingCode} verified={profile.verified} />
+              <Fragment key={profile.thUserId}>
+                <VerifyProfile pendingCode={pendingCode} verified={profile.verified} />
+                <ShowcaseToggle {...showcase} locked={!profile.verified} />
+              </Fragment>
             )}
           </div>
         ) : (

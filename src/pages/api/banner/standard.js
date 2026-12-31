@@ -11,6 +11,7 @@ import { recordProgress } from '../../../utils/account/recordProgress';
 import { checkSponsor } from '../../../utils/account/githubSponsor';
 import { readWatermarkAccess, refusalOf } from '../../../utils/account/watermark';
 import { findApiUser } from '../../../utils/auth/apiClient';
+import { refreshShowcase } from '../../../utils/account/showcaseImage';
 import { getRequestUserIdWithoutRefresh } from '../../../utils/auth/requestUserId';
 
 export const config = {
@@ -103,6 +104,9 @@ export default async function handler(req, res) {
             ),
             recordProgress({ userId, thUserId: profileData.id, data }).catch((error) => {
               console.error('[Account] Progress not recorded:', error.message);
+            }),
+            refreshShowcase({ userId, thUserId: profileData.id, options }).catch((error) => {
+              console.error('[Account] Showcase not refreshed:', error.message);
             }),
           ])
         )

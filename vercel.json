@@ -13,6 +13,10 @@
       "maxDuration": 30,
       "memory": 1024
     },
+    "src/pages/api/account/showcase.js": {
+      "maxDuration": 30,
+      "memory": 1024
+    },
     "src/pages/api/snowglobe/data.js": {
       "maxDuration": 30,
       "memory": 1024

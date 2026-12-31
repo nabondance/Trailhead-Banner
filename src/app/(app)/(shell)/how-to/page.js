@@ -254,6 +254,10 @@ export default function HowToPage() {
                 in your Trailhead company name for a minute.
               </li>
               <li>
+                Once your profile is verified, turn on <strong>Showcase your banner</strong> there to let your latest
+                banner appear on the home page, with your username. Banners with your own image are not shown.
+              </li>
+              <li>
                 Keep your own background images: 2, or 5 if you star the project on GitHub. Connect GitHub in{' '}
                 <a href='/account/settings'>Settings</a>, then click <strong>Check again</strong> after you star it.
               </li>

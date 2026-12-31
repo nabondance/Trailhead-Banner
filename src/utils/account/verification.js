@@ -3,6 +3,7 @@ import GET_PROFILE_OWNER from '@/graphql/queries/getProfileOwner';
 import { isUnusableErrorBody } from '@/utils/graphqlUtils';
 import RedisCacheUtils from '@/utils/redisCacheUtils';
 import { supabase as serviceClient } from '@/utils/supabaseUtils';
+import { stopShowcase } from './showcase';
 
 const PROFILE_API = 'https://profile.api.trailhead.com/graphql';
 const TRAILHEAD_MS = 10000;
@@ -84,7 +85,8 @@ export async function findCode({ username, thUserId, code }) {
 }
 
 /**
- * Makes the account the only verified owner of this Trailhead profile: the latest proof wins.
+ * Makes the account the only verified owner of this Trailhead profile: the latest proof wins. The showcase is off again
+ * for both.
  * @returns {Promise<boolean>} false when the account claimed another profile meanwhile
  */
 export async function saveVerified(userId, thUserId) {
@@ -96,6 +98,7 @@ export async function saveVerified(userId, thUserId) {
     .not('th_verified_at', 'is', null)
     .maybeSingle();
   if (readError) throw new Error(readError.message);
+  await stopShowcase(userId);
   // The database allows one verified owner: the previous one goes first
   if (previous) await setVerifiedAt(previous.id, thUserId, null);
   let verified = false;
@@ -103,6 +106,9 @@ export async function saveVerified(userId, thUserId) {
     verified = await setVerifiedAt(userId, thUserId, new Date().toISOString());
   } finally {
     if (previous && !verified) await setVerifiedAt(previous.id, thUserId, previous.th_verified_at);
+  }
+  if (previous && verified) {
+    await stopShowcase(previous.id).catch((error) => console.error('[Account] Showcase not stopped:', error.message));
   }
   return verified;
 }

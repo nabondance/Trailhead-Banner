@@ -1,12 +1,17 @@
 import { requireAccountRequest } from '../../../utils/auth/apiClient';
 import { deleteKeptBackgrounds } from '../../../utils/account/keptBackgroundFiles';
 import { deleteLatestBanners } from '../../../utils/account/latestBannerImage';
+import { stopShowcase } from '../../../utils/account/showcase';
 import { supabase as serviceClient } from '../../../utils/supabaseUtils';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
 
 async function deleteImages(userId) {
-  const results = await Promise.allSettled([deleteLatestBanners(userId), deleteKeptBackgrounds(userId)]);
+  const results = await Promise.allSettled([
+    deleteLatestBanners(userId),
+    deleteKeptBackgrounds(userId),
+    stopShowcase(userId),
+  ]);
   const failed = results.find(({ status }) => status === 'rejected');
   if (failed) throw failed.reason;
 }

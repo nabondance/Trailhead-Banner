@@ -6,6 +6,7 @@ import BannerGenerator from '@/components/app/generator/BannerGenerator';
 import { FavoritesProvider } from '@/components/app/generator/FavoritesContext';
 import GeneratorPage from '@/components/app/generator/GeneratorPage';
 import { KeptBackgroundsProvider } from '@/components/app/generator/KeptBackgroundsContext';
+import Showcase from '@/components/app/generator/Showcase';
 import SponsorsSection from '@/components/app/generator/SponsorsSection';
 import { getHomeNotice } from '@/utils/account/outdatedBanner';
 import { getBannerCount, getGenerationCount, formatBannerCount } from '@/utils/bannerCountUtils';
@@ -64,7 +65,12 @@ export default async function Home({ searchParams }) {
           <Announcements />
         </>
       }
-      after={<SponsorsSection />}
+      after={
+        <>
+          <Showcase />
+          <SponsorsSection />
+        </>
+      }
     >
       <Suspense
         fallback={
