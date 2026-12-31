@@ -248,7 +248,7 @@ Instead of asking for details, read these directly:
 - API endpoint patterns → `src/pages/api/banner/*.js`, `src/pages/api/account/*.js`, `src/pages/api/snowglobe/*.js`
 - Component structure → `src/components/app/generator/BannerGenerator.js`
 - Background configs → `src/data/banners.json`
-- Where LinkedIn draws the photo over a banner → `src/components/app/generator/linkedInPlacements.js` (update it when LinkedIn changes its layout)
+- Where LinkedIn draws the photo over a banner → `src/banner/linkedInPlacements.js` (update it when LinkedIn changes its layout)
 
 ## Working Docs
 

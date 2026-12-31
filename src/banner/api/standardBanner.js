@@ -102,6 +102,7 @@ export async function drawStandardBanner(options, { timings, preview = false, un
   return {
     imageUrl: result.bannerUrl,
     imageHash: result.hash,
+    certificationsCoveredOn: result.certificationsCoveredOn,
     warnings: [...(result.warnings || []), ...getCommunityWarnings(failedQueries)],
     watermark,
     failedQueries,

@@ -49,6 +49,7 @@ export default async function handler(req, res) {
       unavailable,
       imageUrl,
       imageHash,
+      certificationsCoveredOn,
       warnings,
       watermark,
       failedQueries,
@@ -115,6 +116,7 @@ export default async function handler(req, res) {
     // Send response
     return res.status(200).json({
       imageUrl,
+      certificationsCoveredOn,
       warnings: access && watermark ? [...warnings, refusalOf(access)] : warnings,
       infoMessages,
       timings: allTimings,

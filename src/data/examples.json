@@ -23,6 +23,7 @@
     "certificationSort": "date",
     "certificationSortOrder": "descendant",
     "certificationAlignment": "center",
+    "certificationsClearOfPhoto": false,
     "superbadgeAlignment": "left",
     "textColor": "#000000",
     "badgeLabelColor": "#555555",

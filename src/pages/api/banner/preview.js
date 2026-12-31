@@ -30,14 +30,14 @@ export default async function handler(req, res) {
 
     timings.start('total');
     const access = options.displayWatermark === false ? await readWatermarkAccess(() => user) : null;
-    const { invalid, unavailable, imageUrl } = await drawStandardBanner(options, {
+    const { invalid, unavailable, imageUrl, certificationsCoveredOn } = await drawStandardBanner(options, {
       timings,
       preview: true,
       unmarkedFor: access?.thUserId,
     });
     timings.end('total');
     if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
-    return res.status(200).json({ imageUrl, timings: timings.get() });
+    return res.status(200).json({ imageUrl, certificationsCoveredOn, timings: timings.get() });
   } catch (error) {
     return handleBannerError(error, res, 'banner preview', { username: options.username });
   }

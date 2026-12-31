@@ -5,7 +5,7 @@ import { withKeptImage } from './keptBackgroundImage';
 
 const PAUSE_MS = 400;
 const FAILED = "The preview couldn't be drawn. Change an option to try again.";
-const NONE = { src: null, pending: false, problem: '' };
+const NONE = { src: null, coveredOn: [], pending: false, problem: '' };
 
 export const sameOptions = (a, b) =>
   Object.keys(a).every(
@@ -27,7 +27,7 @@ async function backgroundProblem(options) {
  * Draws the banner at half size as its options change, when `enabled` (signed-in users only: see
  * /api/banner/preview). `drawn` holds the options of the last generated banner, null when there is none. `outdated`:
  * the options are no longer those of the generated banner, so it can't be downloaded as is.
- * @returns {{ outdated: boolean, src: string|null, pending: boolean, problem: string }}
+ * @returns {{ outdated: boolean, src: string|null, coveredOn: string[], pending: boolean, problem: string }}
  */
 export default function useLivePreview({ enabled, username, drawn, options, toRequest, size }) {
   const [preview, setPreview] = useState(NONE);
@@ -63,11 +63,11 @@ export default function useLivePreview({ enabled, username, drawn, options, toRe
         body: JSON.stringify(request),
         signal,
       });
-      const { imageUrl, message, error } = await response.json();
+      const { imageUrl, certificationsCoveredOn, message, error } = await response.json();
       if (!imageUrl) return update({ pending: false, problem: message ?? error });
       // Decoded first, so the banner never blinks between two previews
       await loadImage(imageUrl);
-      update({ src: imageUrl, pending: false });
+      update({ src: imageUrl, coveredOn: certificationsCoveredOn, pending: false });
     };
     const timer = setTimeout(
       () =>

@@ -13,7 +13,8 @@ const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner
 /**
  * A personal banner being made: the generated image, its live preview (when `live`, for signed-in
  * visitors only) and the setup kept in the account. `check` runs before each generation and stops it when false,
- * `onDrawing` when the drawing starts, `onFailure` when there is a `failure` to show. `watermark`: see watermarkPerk.
+ * `onDrawing` when the drawing starts, `onFailure` when there is a `failure` to show. `generate` takes the options just
+ * changed, when the form doesn't hold them yet. `watermark`: see watermarkPerk.
  */
 export default function useStandardBanner({
   username,
@@ -49,21 +50,32 @@ export default function useStandardBanner({
   const busy = phase !== 'idle';
   const generated = Boolean(result) && !preview.outdated;
   const src = preview.src ?? result?.imageUrl;
+  const coveredOn = preview.src ? preview.coveredOn : result?.coveredOn;
+  // Without a live preview, moving the certifications would also apply the other changes made since
+  const canClear = !busy && !options.certificationsClearOfPhoto && (generated || live);
 
-  const generate = async () => {
+  const generate = async (changes) => {
     if (busy) return;
+    const asked = { ...options, ...changes };
     setFailure(null);
     setSaveProblem('');
     setPhase('checking');
     let request;
     try {
       if (check && !(await check())) return;
-      request = await checkedRequest(username, options);
+      request = await checkedRequest(username, asked);
       setPhase('drawing');
       onDrawing();
       forgetRevealed();
-      const { imageUrl, warnings, infoMessages } = await requestBanner(request);
-      setResult({ imageUrl, warnings: warnings ?? [], maintenance: infoMessages ?? [], request, options });
+      const { imageUrl, certificationsCoveredOn, warnings, infoMessages } = await requestBanner(request);
+      setResult({
+        imageUrl,
+        coveredOn: certificationsCoveredOn,
+        warnings: warnings ?? [],
+        maintenance: infoMessages ?? [],
+        request,
+        options: asked,
+      });
     } catch (error) {
       console.error('Error generating image:', error);
       setFailure({ error, options: request });
@@ -113,6 +125,7 @@ export default function useStandardBanner({
             generated,
             tag: generated ? '' : tag,
             pending: preview.pending,
+            coveredOn: canClear ? coveredOn : [],
             placeholder:
               phase === 'drawing' ? (
                 <BannerPlaceholder size={SIZE} line={<TimedLines lines={LOADING_LINES} />} />
