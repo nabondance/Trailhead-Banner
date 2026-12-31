@@ -151,13 +151,13 @@ The total and the days include banners made for other profiles (a colleague's); 
 
 One row per account, Trailhead profile and UTC day: the figures behind "Your progress".
 
-| Column                                                        | Type     | Written by                                                  |
-| ------------------------------------------------------------- | -------- | ----------------------------------------------------------- |
-| `user_id`                                                     | uuid, PK | `/api/banner/standard` (FK `auth.users`, cascade on delete) |
-| `th_user_id`                                                  | text, PK | `/api/banner/standard`                                      |
-| `taken_on`                                                    | date, PK | `/api/banner/standard`, the UTC day                         |
-| `badges`, `superbadges`, `certifications`, `points`, `trails` | integer  | `/api/banner/standard`; certifications not expired          |
-| `rank`, `agentblazer`                                         | text     | `/api/banner/standard`; the level's title                   |
+| Column                                                        | Type     | Written by                                                         |
+| ------------------------------------------------------------- | -------- | ------------------------------------------------------------------ |
+| `user_id`                                                     | uuid, PK | `/api/banner/standard` (FK `auth.users`, cascade on delete)        |
+| `th_user_id`                                                  | text, PK | `/api/banner/standard`                                             |
+| `taken_on`                                                    | date, PK | `/api/banner/standard`, the UTC day                                |
+| `badges`, `superbadges`, `certifications`, `points`, `trails` | integer  | `/api/banner/standard`; certifications neither expired nor retired |
+| `rank`, `agentblazer`                                         | text     | `/api/banner/standard`; the level's title                          |
 
 Written after the response with the service role (`src/utils/account/recordProgress.js`), only for the claimed profile, and only the figures that banner loaded: a missing one stays null, or as an earlier banner of the day left it.
 Once the account verifies its profile, the banners made for it before, by anyone, are added too (`src/utils/account/pastProgress.js`): live site only, one row per day, and a day that already has a row stays as it is.
@@ -205,7 +205,7 @@ The Rewind page opens with the claimed username in its field.
 
 `/account` and the home page say what changed on the claimed profile since its last banner: a new rank, certifications, superbadges, other badges (`bannerNews.js` and `outdatedBanner.js` in `src/utils/account/`).
 
-- Only what that banner shows is compared. Lower counts and expired certifications are not news
+- Only what that banner shows is compared. Lower counts and expired certifications are not news, nor are retired ones unless that banner includes them
 - A certification counts when the banner did not have it and it is dated at most 7 days before the banner: it can reach Trailhead late
 - No extra Trailhead call. The home page uses the answers of `warmBannerData()` and the cache, so it shows no notice without Redis. `/account` uses the data its overview reads
 - What a new banner would read from the cache comes first, so regenerating always clears the notice. It can then appear up to 30 minutes after the change
