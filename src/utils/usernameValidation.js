@@ -71,7 +71,7 @@ export const validateUsernameWithApi = async (username) => {
     return {
       valid: false,
       state: 'invalid',
-      message: 'Failed to validate username',
+      message: 'Unable to reach the server. Check your connection and try again.',
       unavailable: true,
     };
   }

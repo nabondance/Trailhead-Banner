@@ -100,14 +100,14 @@ A generated banner (1584×396px) includes the following elements:
 ## How To Use
 
 1. Go to https://thb.nabondance.me
-2. Enter a Trailhead username (e.g. \`nabondance\`) — not an email, not a full URL
+2. Enter a Trailhead username (e.g. \`nabondance\`) or paste the profile URL — not an email
 3. Optionally customise: background (library image, own image by upload or URL, procedural style or solid colour), counters, rank, superbadges, stamps and certifications
 4. Click Generate — the banner appears within ~1 second
 5. Download the PNG and upload it to LinkedIn as your profile banner
 
 ### Username Rules
 
-- Must be the plain username (e.g. \`nabondance\`), not a URL or email
+- The plain username (e.g. \`nabondance\`) or the profile URL (e.g. \`https://www.salesforce.com/trailblazer/nabondance\`), not an email
 - The Trailhead profile must be public
 - Certifications must be set to public in Trailhead settings
 
