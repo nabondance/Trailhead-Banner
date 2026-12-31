@@ -25,6 +25,7 @@ import BannerWorkspace from './BannerWorkspace';
 import CountLine from './CountLine';
 import CustomizeToggle from './CustomizeToggle';
 import { ItemPicker, LINK, Seg, SwitchRow, UploadZone } from './controls';
+import GenerateButton from './GenerateButton';
 import { BannerPlaceholder, Disclosure, GenerationError } from './feedback';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
 import TeamInput from './TeamInput';
@@ -450,15 +451,9 @@ export default function CompanyGenerator({ count }) {
           {listError}
         </p>
         {!result && !busy && (
-          <Button
-            type='submit'
-            size='lg'
-            // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
-            onMouseDown={(e) => e.preventDefault()}
-            className='h-11 w-full px-8 text-base font-semibold sm:w-auto'
-          >
-            Generate banner
-          </Button>
+          <div className='flex justify-center'>
+            <GenerateButton ready={team.length > 0 || Boolean(draft)} input={team.length} />
+          </div>
         )}
       </form>
 

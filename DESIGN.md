@@ -43,7 +43,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Inter** (`font-sans`, the default): all body text, forms, buttons
 - **Anta** (`font-brand`): the brand name, the whole header, page titles, the counter number, release versions (the 404 is the same font, drawn in dots). Never for body text or small labels
 - Page titles: Anta, `text-4xl` on phones, `text-5xl` from `sm`, `text-balance` (no lone last word). Section headings: Inter, `font-medium` or `font-semibold`
-- Key buttons (Generate banner, Download): `h-11 px-6 text-base font-semibold`. Other buttons: the shadcn default size
+- Key buttons (Download, Save and generate): `h-11 px-6 text-base font-semibold`. The Generate button of the forms has its own look (see Generator pages). Other buttons: the shadcn default size
 
 ## 4. Layout
 
@@ -59,7 +59,9 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 ### Generator pages (home, company, Rewind)
 
-- **Field + action**: input and primary button on one line, same height (`h-11`). The field takes a username or a profile URL
+- **Field + action**: input and primary button on one line, same height (`h-15`, stacked on phones). The field takes a username or a profile URL
+- **Generate button** (`GenerateButton`, home and company forms): logo blue, the label in Anta on the left, the mountains of the logo on the right in ink dots, never under the label. Only their ridge shows while the field is empty; the slopes fill in once there is something to generate.
+  A wave crosses them at each key, they swell under the mouse, and a light runs along the ridge while the username is checked. Still with reduced motion. The one button with a drawing: the others stay plain
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter.
   It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
@@ -119,7 +121,7 @@ The generator without its form: the account's profile, open on the saved setup w
 
 ## 6. Decoration
 
-The only decoration is the **dots**, in the logo purple, on a 26px grid:
+The only decoration is the **dots**, in the logo purple, on a 26px grid (the Generate button has its own, in ink):
 
 - **Side dots**: coming from the left and right edges, in the free margin beside the content column only. They fade out 16px before the content, so they never sit behind text; no margin, no dots. They thin out toward the center at random, and on each row they get smaller and fainter toward the center
 - **Footer U**: the side bands run down and join along the bottom edge of the page, under the footer, in one grid with the page dots. The footer text sits low enough that the faint top of the band reaches the copyright line, never on a word

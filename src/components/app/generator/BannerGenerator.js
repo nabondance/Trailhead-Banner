@@ -3,7 +3,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, CircleAlert, Lock } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import OutdatedNotice, { KEPT_AFTER_MS } from '@/components/app/account/OutdatedNotice';
 import { useLiveSession } from '@/components/app/renewSession';
 import { stashSetup, takeStashedSetup } from '@/components/app/savedSetup';
@@ -19,7 +18,7 @@ import {
 import CountLine from './CountLine';
 import CustomizeToggle from './CustomizeToggle';
 import { LINK } from './controls';
-import { BusyLabel } from './feedback';
+import GenerateButton from './GenerateButton';
 import KeepUsername from './KeepUsername';
 import SignInToKeep from './SignInToKeep';
 import { SIZE, toForm } from './standardOptions';
@@ -178,7 +177,7 @@ export default function BannerGenerator({ count, start, outdated }) {
         refresh={result}
         className='mt-6 justify-center'
       />
-      <form id='banner-form' onSubmit={submit} noValidate className='mx-auto mt-3 max-w-xl'>
+      <form id='banner-form' onSubmit={submit} noValidate className='mx-auto mt-3 max-w-2xl'>
         <div className='flex flex-col gap-2 sm:flex-row'>
           <div className='relative min-w-0 flex-1'>
             {/* A textarea: phones can paste several lines (title and link) without a paste event, and an input
@@ -213,9 +212,9 @@ export default function BannerGenerator({ count, start, outdated }) {
               enterKeyHint='go'
               data-lpignore='true'
               data-form-type='other'
-              className={`block h-11 w-full resize-none overflow-hidden rounded-lg border bg-card py-[9px] pr-10 pl-3 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 ${border ?? 'border-input'}`}
+              className={`block h-15 w-full resize-none overflow-hidden rounded-[10px] border bg-card py-[17px] pr-11 pl-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 ${border ?? 'border-input'}`}
             />
-            <span aria-hidden='true' className='pointer-events-none absolute top-3.5 right-3 [&_svg]:size-4'>
+            <span aria-hidden='true' className='pointer-events-none absolute top-[22px] right-4 [&_svg]:size-4'>
               {icon}
             </span>
             <p
@@ -227,18 +226,7 @@ export default function BannerGenerator({ count, start, outdated }) {
             </p>
           </div>
           {/* Once the banner is there, the button is next to it */}
-          {!maker.banner && (
-            <Button
-              type='submit'
-              size='lg'
-              // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
-              onMouseDown={(e) => e.preventDefault()}
-              aria-disabled={busy}
-              className='h-11 px-6 text-base font-semibold aria-disabled:cursor-default'
-            >
-              <BusyLabel busy={busy}>Generate banner</BusyLabel>
-            </Button>
-          )}
+          {!maker.banner && <GenerateButton ready={Boolean(username)} input={username} busy={busy} />}
         </div>
       </form>
 
