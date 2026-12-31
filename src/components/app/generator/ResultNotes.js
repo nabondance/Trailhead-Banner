@@ -1,6 +1,6 @@
 import { Disclosure, IssueLink, Notice } from './feedback';
 
-/** What to know about a generated banner: its warnings, and the certifications to maintain soon. */
+/** What to know about a generated banner: its warnings, and the certifications to maintain. */
 export default function ResultNotes({ result: { warnings, maintenance, request } }) {
   return (
     <>
@@ -18,7 +18,7 @@ export default function ResultNotes({ result: { warnings, maintenance, request }
         <Notice
           key={i}
           tone='info'
-          title={`${items.length} certification${items.length > 1 ? 's need' : ' needs'} maintenance soon`}
+          title={`${items.length} certification${items.length > 1 ? 's need' : ' needs'} maintenance`}
         >
           <ul className='space-y-0.5'>
             {items.map((item) => (
