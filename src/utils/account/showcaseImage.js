@@ -17,6 +17,11 @@ import {
 
 const SHOWN_BACKGROUNDS = ['library', 'procedural', 'monochromatic'];
 
+const notShown = (reason) => {
+  console.warn('[Account] Showcase left without an image:', reason);
+  return null;
+};
+
 /**
  * The banner drawn again from its options, for everyone to see: never the user's own file, and no image they gave. Null
  * when it can't be shown. Throws when Trailhead gives no answer.
@@ -24,16 +29,17 @@ const SHOWN_BACKGROUNDS = ['library', 'procedural', 'monochromatic'];
 async function drawForShowcase(options, { username, thUserId }) {
   const saved = SupabaseUtils.sanitizeThbOptions(options);
   // On the options as sent: readSetup() turns a missing upload into the default background
-  if (!SHOWN_BACKGROUNDS.includes(saved?.backgroundKind)) return null;
+  if (!SHOWN_BACKGROUNDS.includes(saved?.backgroundKind)) return notShown(`background ${saved?.backgroundKind}`);
   const request = repeatRequest({ thb_options: saved }, username);
-  if (!request) return null;
+  if (!request) return notShown('own image');
   const { invalid, unavailable, imageUrl, profileData } = await drawStandardBanner(request, {
     timings: createTimingTracker(),
     preview: true,
   });
   if (unavailable) throw new Error(invalid);
   // Private now, or the username is someone else's
-  if (invalid || profileData.id !== thUserId) return null;
+  if (invalid) return notShown(invalid);
+  if (profileData.id !== thUserId) return notShown('another Trailhead profile');
   return Buffer.from(imageUrl.split(',')[1], 'base64');
 }
 
@@ -77,11 +83,15 @@ export async function refreshShowcase({ userId, thUserId, options }) {
     return;
   }
   // A banner of someone else's profile changes nothing
-  if (!showcase.blocked && showcase.thUserId !== thUserId) return;
+  if (!showcase.blocked && showcase.thUserId !== thUserId) {
+    console.log('[Account] Showcase unchanged: banner of another Trailhead profile');
+    return;
+  }
 
   const image = showcase.blocked ? null : await drawForShowcase(options, showcase);
   const changed = image
     ? await publish(userId, showcase, startedAt, image)
     : await setShowcaseImage(userId, showcase, startedAt, null);
+  if (!changed) console.warn('[Account] Showcase unchanged: turned off or changed since this banner');
   if (changed) await deleteShowcaseFiles(showcase.folder, startedAt);
 }
