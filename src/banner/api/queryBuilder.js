@@ -9,6 +9,7 @@ import GET_TRAILHEAD_BADGES from '../../graphql/queries/getTrailheadBadges';
 import GET_MVP_STATUS from '../../graphql/queries/getMvpStatus';
 import GET_STAMPS from '../../graphql/queries/getStamps';
 import GET_AGENTBLAZER_RANK from '../../graphql/queries/getAgentblazerRank';
+import GET_EARNED_SKILLS from '../../graphql/queries/getEarnedSkills';
 import GET_COMMUNITY_STATS from '../../graphql/queries/getCommunityStats';
 import GET_COMPANY_PROFILE from '../../graphql/queries/getCompanyProfile';
 import { calculateRequiredQueries } from '../../utils/queryDependencyCalculator';
@@ -89,6 +90,14 @@ export const QUERY_MAP = {
       slug: username,
       hasSlug: true,
       ...params,
+    }),
+  },
+  GET_EARNED_SKILLS: {
+    query: GET_EARNED_SKILLS,
+    url: 'https://profile.api.trailhead.com/graphql',
+    buildVariables: (username) => ({
+      slug: username,
+      hasSlug: true,
     }),
   },
   GET_COMMUNITY_STATS: {
