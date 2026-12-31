@@ -473,7 +473,8 @@ export default function CompanyGenerator({ count }) {
                 src: busy ? null : result.imageUrl,
                 generated: !busy && upToDate,
                 tag: upToDate ? '' : 'Before your changes',
-                coveredOn: upToDate && !options.certificationsClearOfPhoto ? result.certificationsCoveredOn : [],
+                coveredOn:
+                  !busy && upToDate && !options.certificationsClearOfPhoto ? result.certificationsCoveredOn : [],
                 placeholder: busy && (
                   <BannerPlaceholder
                     size={SIZE}

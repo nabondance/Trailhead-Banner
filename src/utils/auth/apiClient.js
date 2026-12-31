@@ -43,7 +43,11 @@ export async function findApiUser(req, res) {
     throw new Error('Too many session refreshes');
   }
   const { data, error } = (await createSupabaseApiClient(req, res)?.auth.getUser()) ?? {};
-  if (isUnanswered(error)) throw new Error(error.message);
+  if (isUnanswered(error)) {
+    // auth-js drops the session on a 429, which says nothing about it: the browser keeps its cookies
+    if (!res.headersSent) res.removeHeader('Set-Cookie');
+    throw new Error(error.message);
+  }
   return data?.user ?? null;
 }
 

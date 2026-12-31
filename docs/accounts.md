@@ -290,7 +290,7 @@ The settings show whether the account's linked GitHub user sponsors nabondance, 
 - Organizations that sponsor are ignored
 - When GitHub hides a sponsorship from the token and the user is not among the others, there is no answer: the stored one stays
 - Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship
-- Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`). An answer older than 24 hours is also checked again after a banner that asked for no watermark
+- Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`). An answer older than 24 hours is also checked again after a banner or a preview that asked for no watermark
 - The Sponsors page does not use it: its list is `src/data/sponsors.json`, by hand
 
 ## Banner without the watermark
@@ -301,7 +301,7 @@ A sponsor can remove the "thb.nabondance.me" watermark from their own banner: "R
 - `displayWatermark` in the request only asks. The renderer never reads it: the decision reaches it apart from the options, which are the body of the request
 - Only a request that asks reads the session before drawing. A failure, or no answer in 2 seconds, keeps the watermark and never fails the banner
 - That request refreshes an expired session itself (`findApiUser()`), unlike the others, and its user is reused to attribute the banner: once refreshed, the cookie of the request is out of date
-- When the sponsorship ends, the watermark is back on the next banner. The option is then locked, and the saved choice stays in the setup without effect
+- When the sponsorship ends, the watermark is back after the next check: one banner can still go without it. The option is then locked, and the saved choice stays in the setup without effect
 - The company banner and the banners of other profiles always have it
 - The pages show the option on My banner and, signed in, on the home page. It is locked, with a link to what is missing, until `watermarkPerk()` says `ready`
 

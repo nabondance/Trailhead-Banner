@@ -231,7 +231,7 @@ export default function BannerWorkspace({
             <section
               ref={bannerCard}
               aria-label={title}
-              className={`group/banner ${CARD} max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 ${open ? 'sticky top-16 z-20 sm:top-20' : ''}`}
+              className={`group/banner ${CARD} max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 ${open ? 'sticky top-16 z-20 sm:top-20' : 'relative'}`}
             >
               {banner.src ? (
                 <Picture {...banner} size={size} title={title} place={place} logo={logo} />

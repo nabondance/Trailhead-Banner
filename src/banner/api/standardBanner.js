@@ -79,7 +79,9 @@ export async function drawStandardBanner(options, { timings, preview = false, un
   const communityData = responseMap.GET_COMMUNITY_STATS?.data?.data?.profileData || {};
 
   // Generate banner (call renderer directly)
-  const watermark = !unmarkedFor || unmarkedFor !== validation.thUserId;
+  // Each answer has its own cache: after a username changed hands, they can be about two people
+  const drawnIds = [validation.thUserId, profileData.id, responseMap.GET_USER_CERTIFICATIONS?.data?.data?.profile?.id];
+  const watermark = !unmarkedFor || drawnIds.some((id) => id && id !== unmarkedFor);
   timings.start('image_generation');
   const result = await generateStandardBanner(
     {

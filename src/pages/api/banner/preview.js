@@ -1,6 +1,8 @@
+import { waitUntil } from '@vercel/functions';
 import { isStandardDataCached, normalizeStandardOptions } from '../../../banner/api/validators';
 import { createTimingTracker, handleBannerError, sendInvalidUsername } from '../../../banner/api/shared';
 import { drawStandardBanner } from '../../../banner/api/standardBanner';
+import { checkSponsor } from '../../../utils/account/githubSponsor';
 import { readWatermarkAccess } from '../../../utils/account/watermark';
 import { requireApiUser } from '../../../utils/auth/apiClient';
 import { enforceRateLimit } from '../../../utils/rateLimit';
@@ -36,6 +38,7 @@ export default async function handler(req, res) {
       unmarkedFor: access?.thUserId,
     });
     timings.end('total');
+    if (access?.outdated) waitUntil(checkSponsor(user));
     if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
     return res.status(200).json({ imageUrl, certificationsCoveredOn, timings: timings.get() });
   } catch (error) {
