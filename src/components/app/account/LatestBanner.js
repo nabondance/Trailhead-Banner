@@ -12,6 +12,7 @@ import FadingBlurImage from '@/components/app/FadingBlurImage';
 import { SaveButton, useIos, usePngFile } from '@/components/app/generator/SaveButton';
 import requestBanner from '@/components/app/generator/requestBanner';
 import { renewSession } from '@/components/app/renewSession';
+import { WATERMARK_STAYS } from '@/utils/account/watermarkPerk';
 import OutdatedNotice, { KEPT_AFTER_MS } from './OutdatedNotice';
 import Panel from './Panel';
 import SideColumn from './SideColumn';
@@ -83,9 +84,10 @@ export default function LatestBanner({ username, src, preview, made, request, ou
     try {
       const { ended } = await renewSession();
       if (ended) throw new Error('Your session has ended. Sign in again.');
-      const { imageUrl } = await requestBanner(request);
+      const { imageUrl, warnings } = await requestBanner(request);
       setUpdated(imageUrl);
-      setStatus("Updated with today's stats.");
+      const watermarkStays = warnings.filter((warning) => warning.startsWith(WATERMARK_STAYS));
+      setStatus(["Updated with today's stats.", ...watermarkStays].join(' '));
       setTimeout(() => router.refresh(), KEPT_AFTER_MS);
     } catch (error) {
       console.error('Banner update failed:', error);

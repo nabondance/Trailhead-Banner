@@ -5,7 +5,7 @@ Reference guide for user accounts: Supabase Auth with Google and GitHub, cookie 
 ## Rules
 
 - **Auth never gates the core loop.** Typing a username, generating and downloading a banner stays anonymous.
-- **Auth never slows or blocks banner generation.** The proxy skips every API route. `/api/banner/standard` only reads the session after the response is sent, to attribute the banner (see `banners`).
+- **Auth never slows or blocks banner generation.** The proxy skips every API route. `/api/banner/standard` only reads the session after the response is sent, to attribute the banner (see `banners`). The one exception: a request that asks for no watermark reads it before drawing, for 2 seconds at most (see [Banner without the watermark](#banner-without-the-watermark)).
 - **OAuth only** (Google, GitHub). No passwords, no email login: the Email provider is disabled in Supabase Auth.
 - **The browser never holds the service role key.** Signed-in reads and writes use the anon key with the user's session, under RLS.
 
@@ -247,7 +247,7 @@ An account whose linked GitHub user starred the repository can keep 5 background
 
 ## GitHub Sponsors
 
-The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_monthly` and `sponsor_one_time` are there for later perks.
+The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). Any level gives a [banner without the watermark](#banner-without-the-watermark).
 
 - Source: the sponsorships nabondance receives, past and private ones included, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives them to a classic token of nabondance with the `read:user` scope. Without it, nothing is checked
 - A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. An account can have both; with several of the same kind, the highest amount counts
@@ -255,8 +255,20 @@ The settings show whether the account's linked GitHub user sponsors nabondance, 
 - Organizations that sponsor are ignored
 - When GitHub hides a sponsorship from the token and the user is not among the others, there is no answer: the stored one stays
 - Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship
-- Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`)
+- Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`). An answer older than 24 hours is also checked again after a banner that asked for no watermark
 - The Sponsors page does not use it: its list is `src/data/sponsors.json`, by hand
+
+## Banner without the watermark
+
+A sponsor can remove the "thb.nabondance.me" watermark from their own banner: "Remove the watermark", at the end of the Background tab, off by default and kept in the setup (`displayWatermark: false`).
+
+- The server decides for each banner and each preview (`readWatermarkAccess()` in `src/utils/account/watermark.js`): signed in, sponsor, profile verified, and the Trailhead user ID of the banner is the verified one. Otherwise the watermark stays, and `/api/banner/standard` says so in one warning
+- `displayWatermark` in the request only asks. The renderer never reads it: the decision reaches it apart from the options, which are the body of the request
+- Only a request that asks reads the session before drawing. A failure, or no answer in 2 seconds, keeps the watermark and never fails the banner
+- That request refreshes an expired session itself (`findApiUser()`), unlike the others, and its user is reused to attribute the banner: once refreshed, the cookie of the request is out of date
+- When the sponsorship ends, the watermark is back on the next banner. The option is then locked, and the saved choice stays in the setup without effect
+- The company banner and the banners of other profiles always have it
+- The pages show the option on My banner and, signed in, on the home page. It is locked, with a link to what is missing, until `watermarkPerk()` says `ready`
 
 ## Own background images
 

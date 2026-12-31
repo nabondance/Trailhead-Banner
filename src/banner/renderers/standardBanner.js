@@ -52,9 +52,10 @@ function toPreview(canvas) {
  * @param {Object} options - Generation options
  * @param {Object} [output]
  * @param {boolean} [output.preview] - Half-size WebP instead of the full PNG
+ * @param {boolean} [output.watermark] - Decided by the server, never read from `options`: those are the request's body
  * @returns {Promise<Object>} Banner result { bannerUrl, warnings, hash, timings }
  */
-async function generateStandardBanner(data, options = {}, { preview = false } = {}) {
+async function generateStandardBanner(data, options = {}, { preview = false, watermark = true } = {}) {
   const startTime = Date.now();
   const warnings = [];
   const timings = {};
@@ -98,7 +99,7 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
       RankLogo.prepareRankLogo(data.rankData, options, CANVAS_HEIGHT),
       Agentblazer.prepareAgentblazer(data.agentblazerData, options),
       MvpRibbon.prepareMvpRibbon(data.mvpData),
-      Watermark.prepareWatermark(),
+      watermark ? Watermark.prepareWatermark() : null,
       Stamps.prepareStamps(data.stampsData, options, { logoHeight: topLogoHeight }),
       SfdxHardisBadge.prepareSfdxHardisBadge(data.sfdxHardisBadgeBundle, options, {
         logoHeight: topLogoHeight,
@@ -214,9 +215,9 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   await MvpRibbon.renderMvpRibbon(ctx, mvpRibbonPrep, CANVAS_WIDTH);
 
   // 8. Watermark (bottom-right corner)
-  await Watermark.renderWatermark(ctx, watermarkPrep, CANVAS_WIDTH, CANVAS_HEIGHT);
+  if (watermarkPrep) await Watermark.renderWatermark(ctx, watermarkPrep, CANVAS_WIDTH, CANVAS_HEIGHT);
   timings.mvp_ribbon_load_ms = mvpRibbonPrep.timings?.load_ms;
-  timings.watermark_load_ms = watermarkPrep.timings?.load_ms;
+  timings.watermark_load_ms = watermarkPrep?.timings?.load_ms;
 
   // ============================================================
   // PHASE 3: COLLECT WARNINGS AND ENCODE

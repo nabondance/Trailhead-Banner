@@ -13,12 +13,13 @@ const LOADING_LINES = ['Reading your Trailhead profile…', 'Drawing your banner
 /**
  * A personal banner being made: the generated image, its live preview (when `live`, for signed-in
  * visitors only) and the setup kept in the account. `check` runs before each generation and stops it when false,
- * `onDrawing` when the drawing starts, `onFailure` when there is a `failure` to show.
+ * `onDrawing` when the drawing starts, `onFailure` when there is a `failure` to show. `watermark`: see watermarkPerk.
  */
 export default function useStandardBanner({
   username,
   options: form,
   live,
+  watermark,
   savedAtFirst,
   onSaved,
   check,
@@ -27,8 +28,10 @@ export default function useStandardBanner({
 }) {
   const kept = useContext(KeptBackgroundsContext);
   const keptVersion = kept?.images?.find(({ id }) => id === form.keptBackgroundId)?.version;
+  // While the watermark option is locked, the banner has one, whatever the saved setup says
+  const displayWatermark = form.displayWatermark || watermark !== 'ready';
   // A replaced image keeps its id: its version tells that the banner has to be drawn again
-  const options = useMemo(() => ({ ...form, keptVersion }), [form, keptVersion]);
+  const options = useMemo(() => ({ ...form, keptVersion, displayWatermark }), [form, keptVersion, displayWatermark]);
   const [saved, setSaved] = useState(savedAtFirst);
   const [saving, setSaving] = useState(false);
   const [phase, setPhase] = useState('idle'); // 'idle' | 'checking' | 'drawing'
@@ -80,7 +83,7 @@ export default function useStandardBanner({
     onSaved();
   };
 
-  const current = formToSetup(options);
+  const current = formToSetup(form);
   // As it opens next time: with the default background once its image is deleted
   const opensAs = saved && withKeptBackground(saved, kept?.images);
   // A setup can't hold an incomplete address: it would replace the background already saved by the default one

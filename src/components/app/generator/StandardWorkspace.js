@@ -17,7 +17,8 @@ const STEPS = (
 
 /**
  * The workspace of a personal banner. `maker` comes from useStandardBanner, `children` go under the banner. `onSignIn` is
- * called before a signed-out visitor leaves to sign in to keep their image.
+ * called before a signed-out visitor leaves to sign in to keep their image. `watermark`: see watermarkPerk, the option is
+ * hidden without it.
  */
 export default function StandardWorkspace({
   maker,
@@ -28,6 +29,7 @@ export default function StandardWorkspace({
   onOpenChange,
   live,
   signedIn,
+  watermark,
   onSignIn,
   children,
 }) {
@@ -46,7 +48,7 @@ export default function StandardWorkspace({
       steps={result && STEPS}
       message={message}
       tabs={TABS}
-      bodyProps={{ options, set, sample: !live, onSignIn }}
+      bodyProps={{ options, set, sample: !live, watermark, onSignIn }}
       onReset={() => set(DEFAULTS)}
       open={open}
       onOpenChange={onOpenChange}

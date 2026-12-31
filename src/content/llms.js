@@ -95,7 +95,7 @@ A generated banner (1584×396px) includes the following elements:
 - **sfdx-hardis training badge**: Highest verified Cloudity course badge, when earned (not a certification)
 - **MVP ribbon**: Top-right corner ribbon for Salesforce MVP/All-Star MVP holders
 - **Background**: One of ${backgroundCount} Salesforce/Trailblazer themed library images, an uploaded image or image URL, a solid colour, or one of ${proceduralCount} procedural styles generated from the username and Trailhead data
-- **Watermark**: Trailhead Banner branding (bottom-right corner)
+- **Watermark**: Trailhead Banner branding (bottom-right corner). Sponsors can remove it from their own banner
 
 ## How To Use
 
@@ -123,7 +123,7 @@ Signing in with Google or GitHub is free and never required to make or download 
 - Keeps the latest banner, says when it is out of date (new rank, certifications, superbadges or badges on Trailhead) and regenerates it in one click
 - Shows progress over time (badges, superbadges, certifications, rank): one point per day with a banner of the user's own profile made while signed in, charts from two days on. Users who verify that the Trailhead profile is theirs (a temporary code in its company name) also get the days of the banners made for it before
 - Keeps 2 own background images for the personal banner, or 5 when the user connects GitHub and stars the project
-- Shows in Settings whether the connected GitHub account sponsors the project, and at which level
+- Shows in Settings whether the connected GitHub account sponsors the project, and at which level. Sponsors who verified their Trailhead profile can remove the watermark from their own banner
 - Keeps favorite backgrounds, picked with the heart in the Gallery
 - Shows the banner changing live with the options in My banner
 - Can be deleted at any time in Settings, with everything saved in it
