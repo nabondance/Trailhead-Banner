@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Heart, Image as ImageIcon, LayoutDashboard, Link2, Mountain, Settings, Users } from 'lucide-react';
+import { Heart, Image as ImageIcon, LayoutDashboard, Mountain, Settings } from 'lucide-react';
 
 const PAGES = [
   { href: '/account', label: 'Overview', Icon: LayoutDashboard },
@@ -10,11 +10,6 @@ const PAGES = [
   { href: '/account/favorites', label: 'Favorites', Icon: Heart },
   { href: '/account/trailhead', label: 'Trailhead profile', short: 'Trailhead', Icon: Mountain },
   { href: '/account/settings', label: 'Settings', Icon: Settings },
-];
-
-const SOON = [
-  { label: 'Banner link', Icon: Link2 },
-  { label: 'Team', Icon: Users },
 ];
 
 export function PhoneNav() {
@@ -49,14 +44,6 @@ export function SidebarNav() {
           <Icon className='size-4' /> {label}
         </Link>
       ))}
-      <p className='mt-4 px-3 text-xs tracking-widest text-muted-foreground uppercase'>Soon</p>
-      <ul className='flex flex-col gap-1'>
-        {SOON.map(({ label, Icon }) => (
-          <li key={label} className='flex items-center gap-2.5 px-3 py-2 text-muted-foreground'>
-            <Icon className='size-4 opacity-60' /> {label}
-          </li>
-        ))}
-      </ul>
     </nav>
   );
 }
