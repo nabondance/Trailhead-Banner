@@ -29,10 +29,12 @@ function getCommunityWarnings(failedQueries = []) {
  * @param {Object} context
  * @param {import('../../utils/timerUtils').Timer} context.timings
  * @param {boolean} [context.preview] - Half-size image, for the live preview
+ * @param {string|null} [context.unmarkedFor] - The only Trailhead user ID whose banner goes without the watermark (see
+ *   readWatermarkAccess), null for none
  * @returns {Promise<Object>} `{ invalid, unavailable }` when the username can't be used (`invalid`: the message,
  *   `unavailable`: Trailhead gave no verdict), else the banner and its data
  */
-export async function drawStandardBanner(options, { timings, preview = false }) {
+export async function drawStandardBanner(options, { timings, preview = false, unmarkedFor = null }) {
   // Username validation
   timings.start('username_validation');
   const validation = await validateUsername(options.username);
@@ -77,6 +79,7 @@ export async function drawStandardBanner(options, { timings, preview = false }) 
   const communityData = responseMap.GET_COMMUNITY_STATS?.data?.data?.profileData || {};
 
   // Generate banner (call renderer directly)
+  const watermark = !unmarkedFor || unmarkedFor !== validation.thUserId;
   timings.start('image_generation');
   const result = await generateStandardBanner(
     {
@@ -91,7 +94,7 @@ export async function drawStandardBanner(options, { timings, preview = false }) 
       sfdxHardisBadgeBundle,
     },
     options,
-    { preview }
+    { preview, watermark }
   );
   timings.end('image_generation');
   timings.set('image_generation_breakdown', result.timings);
@@ -100,6 +103,7 @@ export async function drawStandardBanner(options, { timings, preview = false }) 
     imageUrl: result.bannerUrl,
     imageHash: result.hash,
     warnings: [...(result.warnings || []), ...getCommunityWarnings(failedQueries)],
+    watermark,
     failedQueries,
     cacheSummary,
     rankData,

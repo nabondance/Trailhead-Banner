@@ -9,6 +9,7 @@ import { KeptBackgroundsProvider } from '@/components/app/generator/KeptBackgrou
 import { getLastOwnBanner } from '@/utils/account/accountData';
 import { getKeptBackgrounds } from '@/utils/account/keptBackgrounds';
 import { getProfile } from '@/utils/account/profile';
+import { watermarkPerk } from '@/utils/account/watermarkPerk';
 import { requireUser } from '@/utils/auth/currentUser';
 import { DEFAULT_SETUP, readSetup, withKeptBackground } from '@/utils/bannerSetup';
 import { pageMetadata } from '@/utils/seoUtils';
@@ -43,6 +44,7 @@ export default async function MyBannerPage({ searchParams }) {
               username={profile.username}
               saved={profile.setup}
               setup={withKeptBackground(setup, kept?.images)}
+              watermark={watermarkPerk(profile)}
             />
           </KeptBackgroundsProvider>
         </FavoritesProvider>

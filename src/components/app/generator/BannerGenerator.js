@@ -89,6 +89,7 @@ export default function BannerGenerator({ count, start, outdated }) {
   const maker = useStandardBanner({
     username,
     options,
+    watermark: start.watermark,
     savedAtFirst: start.savedSetup,
     // The pages already loaded in this tab still hold the previous setup
     onSaved: () => router.refresh(),
@@ -259,6 +260,7 @@ export default function BannerGenerator({ count, start, outdated }) {
             open={open}
             onOpenChange={(next) => setOptionsView(next ? 'open' : 'folded')}
             signedIn={start.signedIn}
+            watermark={start.watermark}
             onSignIn={start.signedIn ? undefined : leaveToSignIn}
           >
             {result && !start.signedIn && (

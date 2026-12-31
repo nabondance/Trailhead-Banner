@@ -8,6 +8,9 @@ import { enforceRateLimit } from '../../../utils/rateLimit';
 import { keepLatestBanner } from '../../../utils/account/latestBannerImage';
 import { tinyPreview } from '../../../utils/tinyPreview';
 import { recordProgress } from '../../../utils/account/recordProgress';
+import { checkSponsor } from '../../../utils/account/githubSponsor';
+import { readWatermarkAccess, refusalOf } from '../../../utils/account/watermark';
+import { findApiUser } from '../../../utils/auth/apiClient';
 import { getRequestUserIdWithoutRefresh } from '../../../utils/auth/requestUserId';
 
 export const config = {
@@ -38,8 +41,21 @@ export default async function handler(req, res) {
       });
     }
 
-    const { invalid, unavailable, imageUrl, imageHash, warnings, failedQueries, cacheSummary, profileData, ...data } =
-      await drawStandardBanner(options, { timings });
+    // The only banners that read the session before they are drawn
+    const access = options.displayWatermark === false ? await readWatermarkAccess(() => findApiUser(req, res)) : null;
+
+    const {
+      invalid,
+      unavailable,
+      imageUrl,
+      imageHash,
+      warnings,
+      watermark,
+      failedQueries,
+      cacheSummary,
+      profileData,
+      ...data
+    } = await drawStandardBanner(options, { timings, unmarkedFor: access?.thUserId });
     if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
 
     // Collect info messages
@@ -72,9 +88,10 @@ export default async function handler(req, res) {
       timings: allTimings,
     };
     // waitUntil keeps the function alive after the response so the insert can finish.
-    // The signed-in user (if any) is looked up there too, so auth never delays the banner
+    // The signed-in user (if any) is looked up there too, so auth never delays the banner. One already known is reused:
+    // its session may have been refreshed, and the request's cookie is then out of date
     waitUntil(
-      getRequestUserIdWithoutRefresh(req)
+      Promise.resolve(access?.user?.id ?? getRequestUserIdWithoutRefresh(req))
         .then((userId) =>
           Promise.all([
             SupabaseUtils.updateBannerCounter({ ...thb_data, userId }),
@@ -93,10 +110,12 @@ export default async function handler(req, res) {
         })
     );
 
+    if (access?.outdated) waitUntil(checkSponsor(access.user));
+
     // Send response
     return res.status(200).json({
       imageUrl,
-      warnings,
+      warnings: access && watermark ? [...warnings, refusalOf(access)] : warnings,
       infoMessages,
       timings: allTimings,
       // read by the banner preview check in CI

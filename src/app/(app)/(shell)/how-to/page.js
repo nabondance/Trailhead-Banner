@@ -257,8 +257,10 @@ export default function HowToPage() {
                 <a href='/account/settings'>Settings</a>, then click <strong>Check again</strong> after you star it.
               </li>
               <li>
-                If you <a href='/sponsors'>sponsor the project</a> on GitHub, Settings shows your sponsorship once
-                GitHub is connected.
+                If you <a href='/sponsors'>sponsor the project</a> on GitHub, you can remove the watermark from your own
+                banner. Connect GitHub in <a href='/account/settings'>Settings</a>, verify your{' '}
+                <a href='/account/trailhead'>Trailhead profile</a>, then turn it on in the Background options of My
+                banner.
               </li>
               <li>
                 Tap the heart on a background in the <a href='/gallery'>Gallery</a> to keep it in your favorites.

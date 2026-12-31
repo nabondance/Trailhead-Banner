@@ -97,6 +97,13 @@ export default function SponsorsPage() {
               </li>
             ))}
           </ul>
+          <p className='mt-6 text-sm text-muted-foreground'>
+            Sponsors can also remove the watermark from their own banner, in{' '}
+            <a href='/account/settings' className='underline decoration-primary underline-offset-4'>
+              their account
+            </a>
+            .
+          </p>
         </div>
         <Button
           size='lg'

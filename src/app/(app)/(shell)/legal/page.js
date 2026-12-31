@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
 });
 
-const UPDATED = 'December 30, 2026';
+const UPDATED = 'December 31, 2026';
 
 const SECTIONS = [
   { id: 'terms', label: 'Terms and Conditions' },
@@ -204,8 +204,8 @@ export default function LegalPage() {
         <h3 id='how'>4. How We Use Data</h3>
         <ul>
           <li>
-            <strong>Your account:</strong> to sign you in, fill in your username and setup, and show what changed on
-            your Trailhead.
+            <strong>Your account:</strong> to sign you in, fill in your username and setup, show what changed on your
+            Trailhead, and let sponsors remove the watermark from their own banner.
           </li>
           <li>
             <strong>Analytics:</strong> to count banners and improve the tool.

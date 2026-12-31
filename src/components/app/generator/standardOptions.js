@@ -6,6 +6,7 @@ import { validateImageUrl } from '@/utils/imageValidation';
 import BackgroundTab from './BackgroundTab';
 import { ItemPicker, NumberField, Row, SwitchRow } from './controls';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
+import WatermarkOption from './WatermarkOption';
 
 // The options of a personal banner, shared by the home page and "My banner"
 
@@ -24,12 +25,19 @@ export const TABS = [
   {
     id: 'background',
     title: 'Background',
-    Body: (props) => (
-      <BackgroundTab
-        {...props}
-        size={SIZE}
-        owner='Generated from your username and Trailhead data: the same profile always gets the same background.'
-      />
+    Body: ({ watermark, ...props }) => (
+      <>
+        <BackgroundTab
+          {...props}
+          size={SIZE}
+          owner='Generated from your username and Trailhead data: the same profile always gets the same background.'
+        />
+        {watermark && (
+          <div className='mt-4 border-t pt-3'>
+            <WatermarkOption perk={watermark} options={props.options} set={props.set} />
+          </div>
+        )}
+      </>
     ),
   },
   {
