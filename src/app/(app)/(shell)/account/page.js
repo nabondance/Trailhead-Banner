@@ -27,9 +27,10 @@ export default async function AccountPage() {
   const user = await requireUser('/account');
   const { name, email } = displayUser(user);
   const profile = await getProfile(user.id);
+  const welcome = profile && !profile.username ? 'Welcome' : 'Welcome back';
   return (
     <FreshVisit>
-      <AccountHeader title={name === email ? 'Welcome back' : `Welcome back, ${name.split(' ')[0]}`}>
+      <AccountHeader title={name === email ? welcome : `${welcome}, ${name.split(' ')[0]}`}>
         <Button
           nativeButton={false}
           render={<Link href='/' />}
