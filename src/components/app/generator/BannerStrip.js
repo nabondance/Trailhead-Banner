@@ -2,10 +2,8 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Pause, Play } from 'lucide-react';
 import FadingBlurImage from '@/components/app/FadingBlurImage';
 import usePageLoaded from '@/components/app/usePageLoaded';
-import { Button } from '@/components/ui/button';
 
 const SIZES = '(max-width: 639px) 280px, 480px';
 const SECONDS_PER_BANNER = 14;
@@ -45,7 +43,6 @@ function Banner({ src, alt, username, caption, preview, hold, onError }) {
  */
 export default function BannerStrip({ members, examples }) {
   const loaded = usePageLoaded();
-  const [paused, setPaused] = useState(false);
   // The cached page can still list a banner whose image was deleted
   const [missing, setMissing] = useState([]);
   const present = members.filter(({ src }) => !missing.includes(src));
@@ -67,29 +64,18 @@ export default function BannerStrip({ members, examples }) {
   ));
   return (
     <section aria-labelledby='banner-strip-title' className='mx-auto mt-20 w-full max-w-7xl text-center'>
-      <div className='relative mx-auto w-fit'>
-        <h2 id='banner-strip-title' className='text-xl font-semibold'>
-          {withMembers ? (
-            'Banners of the week'
-          ) : (
-            <Link
-              href='/gallery'
-              className='relative rounded-sm underline decoration-primary underline-offset-4 outline-none after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring'
-            >
-              Example banners
-            </Link>
-          )}
-        </h2>
-        <Button
-          variant='ghost'
-          size='icon'
-          onClick={() => setPaused(!paused)}
-          aria-label={paused ? 'Play the banners' : 'Pause the banners'}
-          className='absolute inset-y-0 left-full my-auto ml-1 text-muted-foreground after:absolute after:-inset-1.5 motion-reduce:hidden'
-        >
-          {paused ? <Play /> : <Pause />}
-        </Button>
-      </div>
+      <h2 id='banner-strip-title' className='text-xl font-semibold'>
+        {withMembers ? (
+          'Banners of the week'
+        ) : (
+          <Link
+            href='/gallery'
+            className='relative rounded-sm underline decoration-primary underline-offset-4 outline-none after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring'
+          >
+            Example banners
+          </Link>
+        )}
+      </h2>
       {/* Its own background: the page's dots never sit behind a username or a fading banner */}
       <div className='mt-6 bg-background has-[[role=group]:focus-visible]:rounded-lg has-[[role=group]:focus-visible]:ring-2 has-[[role=group]:focus-visible]:ring-ring'>
         <div
@@ -100,7 +86,6 @@ export default function BannerStrip({ members, examples }) {
         >
           <div
             data-moving={loaded || undefined}
-            data-paused={paused || undefined}
             style={{ animationDuration: `${shown.length * SECONDS_PER_BANNER}s` }}
             className='banner-strip-track flex w-max'
           >

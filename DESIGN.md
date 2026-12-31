@@ -60,8 +60,8 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 ### Generator pages (home, company, Rewind)
 
 - **Field + action**: input and primary button on one line, same height (`h-15`, stacked on phones). The field takes a username or a profile URL
-- **Generate button** (`GenerateButton`, home and company forms): logo blue, the label in Anta on the left, the mountains of the logo on the right in ink dots, never under the label. Only their ridge shows while the field is empty; the slopes fill in once there is something to generate.
-  A wave crosses them at each key, they swell under the mouse, and a light runs along the ridge while the username is checked. Still with reduced motion. The one button with a drawing: the others stay plain
+- **Generate button** (`GenerateButton`, home and company forms): logo blue, the label in Anta in the center, the dots of the page margins on both sides in ink. They thin out toward the label, never behind it, and come closer once there is something to generate.
+  A wave crosses them at each key, they swell under the mouse, and waves keep crossing the button while the username is checked. Still with reduced motion. The one button with dots, the others stay plain
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter.
   It starts at the count rendered by the server (no count-up from 0), shows the rounded figure ("45,000+") when live updates are lost, and is hidden when the count is unknown, never "0". Screen readers get the number once. Other pages change only the words ("company banners generated", "globes shaken this year")
@@ -107,7 +107,7 @@ The generator without its form: the account's profile, open on the saved setup w
   - How-To: the four main steps as one line of numbered links under the title (number in Anta, `text-brand`; a vertical list on phones), no cards. "Set it on LinkedIn" covers the LinkedIn app and the computer, the reader's device first
   - Legal: the summary as a plain list (title on the left, text on the right, thin lines between rows), no icons or boxes
 - **Banner strip** (home, `BannerStrip`): banners sliding slowly in a loop, `max-w-7xl`, fading at both ends, 480px wide each (280px on phones). "Banners of the week" with each member's username under their banner, or "Example banners" (a link to the gallery, no usernames) while fewer than 6 members showcase theirs, or when too few of their images load (same height). The banners are not links.
-  It starts once the page is loaded, and stops on hover, on keyboard focus and with the small pause button next to the heading. With reduced motion it stands still and is swiped by hand
+  It starts once the page is loaded, and stops on hover, on keyboard focus and while pressed. With reduced motion it stands still and is swiped by hand
 - **Powered-by card** (home sponsors, Sponsors page): the sponsor image fills the card edge to edge, "Powered by" is a tab cut out of the top-left corner (page background color, inverted corners, no card border), hover = blue ring
 - **Icons**: `lucide-react`
 

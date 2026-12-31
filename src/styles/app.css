@@ -321,8 +321,8 @@
 .banner-strip-track[data-moving] {
   animation: banner-strip linear infinite;
 
-  &[data-paused],
-  :focus-visible > & {
+  .banner-strip:active > &,
+  .banner-strip:focus-visible > & {
     animation-play-state: paused;
   }
 
