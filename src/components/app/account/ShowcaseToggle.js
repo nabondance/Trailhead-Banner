@@ -4,23 +4,27 @@ import { useState } from 'react';
 import { Lock } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 
-async function save(enabled) {
+async function send(method, body) {
   try {
     const response = await fetch('/api/account/showcase', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled }),
+      method,
+      ...(body && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
     });
-    const { error, message, ...saved } = await response.json();
-    return response.ok ? saved : { error: message ?? error };
+    const { error, message, ...state } = await response.json();
+    if (response.ok && typeof state.enabled === 'boolean') return { state };
+    return { error: message ?? error };
   } catch {
-    return { error: 'Could not save. Check your connection and try again.' };
+    return {};
   }
 }
 
-/** Shows the member's banner on the home page, or not. `shown`: an image of it is there. `locked`: profile not verified. */
-export default function ShowcaseToggle({ enabled, shown, locked }) {
-  const [state, setState] = useState({ enabled, shown });
+/**
+ * Shows the member's banner on the home page, or not. `empty`: on, with nothing to show yet. `locked`: profile not
+ * verified.
+ */
+export default function ShowcaseToggle({ enabled, empty, locked }) {
+  // null: could not be read
+  const [state, setState] = useState({ enabled, empty });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,18 +32,17 @@ export default function ShowcaseToggle({ enabled, shown, locked }) {
     if (saving) return;
     setSaving(true);
     setError('');
-    setState({ enabled: next, shown: false });
-    const answer = await save(next);
+    setState({ enabled: next, empty: false });
+    const answer = await send('POST', { enabled: next });
+    // It may be saved all the same: only the server knows
+    const saved = answer.state ?? (await send('GET')).state;
+    setState(saved ?? null);
+    if (!saved) setError(answer.error ?? "We couldn't check if it is on. Reload the page.");
+    else if (saved.enabled !== next) setError(answer.error ?? 'Could not save your choice. Please try again.');
     setSaving(false);
-    if (answer.error) {
-      setError(answer.error);
-      setState(state);
-    } else {
-      setState(answer);
-    }
   };
 
-  const on = Boolean(state.enabled) && !locked;
+  const on = Boolean(state?.enabled) && !locked;
   return (
     <section className='rounded-xl border bg-card p-5'>
       <label
@@ -53,7 +56,7 @@ export default function ShowcaseToggle({ enabled, shown, locked }) {
             id='showcase'
             aria-describedby='showcase-about'
             checked={on}
-            disabled={locked}
+            disabled={locked || !state}
             aria-busy={saving || undefined}
             onCheckedChange={change}
           />
@@ -65,7 +68,7 @@ export default function ShowcaseToggle({ enabled, shown, locked }) {
       </p>
       <p role='status' className='mt-3 text-sm empty:hidden'>
         {on && saving && 'Adding your banner…'}
-        {on && !saving && !state.shown && 'Nothing to show yet: make a banner without your own image.'}
+        {on && state.empty && 'Nothing to show yet: make a banner without your own image.'}
       </p>
       <p role='alert' className='mt-3 text-sm text-destructive empty:hidden'>
         {error}

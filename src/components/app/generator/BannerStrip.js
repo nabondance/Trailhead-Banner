@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Pause, Play } from 'lucide-react';
 import FadingBlurImage from '@/components/app/FadingBlurImage';
 import usePageLoaded from '@/components/app/usePageLoaded';
@@ -11,7 +12,7 @@ const SECONDS_PER_BANNER = 14;
 // Fewer are not as wide as the strip, and the loop would show a gap
 const FEWEST = 3;
 
-function Banner({ src, alt, username, preview, hold, onError }) {
+function Banner({ src, alt, username, caption, preview, hold, onError }) {
   return (
     <li className='w-70 shrink-0 pr-4 box-content sm:w-120 sm:pr-5'>
       <div className='relative aspect-[4/1] overflow-hidden rounded-lg border bg-muted'>
@@ -28,8 +29,8 @@ function Banner({ src, alt, username, preview, hold, onError }) {
           className={`size-full object-cover ${hold ? 'max-md:hidden' : ''}`}
         />
       </div>
-      {username && (
-        <p aria-hidden='true' className='mt-2 truncate text-sm text-muted-foreground'>
+      {caption && (
+        <p aria-hidden='true' className='mt-2 h-5 truncate text-sm text-muted-foreground'>
           {username}
         </p>
       )}
@@ -38,31 +39,46 @@ function Banner({ src, alt, username, preview, hold, onError }) {
 }
 
 /**
- * Banners sliding slowly in a loop, under a heading (`children`). It starts once the page is loaded. With reduced motion,
- * it stands still and is scrolled by hand.
- * @param {{ banners: { src: string, alt: string, username?: string, preview?: string }[] }} props
+ * Banners sliding slowly in a loop: those of `members`, or the gallery `examples` when there are none, or when too few of
+ * their images load. It starts once the page is loaded. With reduced motion, it stands still and is scrolled by hand.
+ * @param {{ members: { src: string, username: string }[], examples: { src: string, alt: string, preview: string }[] }} props
  */
-export default function BannerStrip({ banners, children }) {
+export default function BannerStrip({ members, examples }) {
   const loaded = usePageLoaded();
   const [paused, setPaused] = useState(false);
   // The cached page can still list a banner whose image was deleted
   const [missing, setMissing] = useState([]);
-  const shown = banners.filter(({ src }) => !missing.includes(src));
-  if (shown.length < FEWEST) return null;
+  const present = members.filter(({ src }) => !missing.includes(src));
+  const withMembers = present.length >= FEWEST;
+  const shown = withMembers ? present : examples;
 
   const items = shown.map((banner) => (
     <Banner
       key={banner.src}
       {...banner}
+      {...(withMembers && {
+        alt: `LinkedIn banner of ${banner.username}`,
+        onError: () => setMissing((current) => [...current, banner.src]),
+      })}
+      // The examples keep the place of the usernames they replace
+      caption={members.length > 0}
       hold={!loaded}
-      onError={() => setMissing((current) => [...current, banner.src])}
     />
   ));
   return (
     <section aria-labelledby='banner-strip-title' className='mx-auto mt-20 w-full max-w-7xl text-center'>
       <div className='relative mx-auto w-fit'>
         <h2 id='banner-strip-title' className='text-xl font-semibold'>
-          {children}
+          {withMembers ? (
+            'Banners of the week'
+          ) : (
+            <Link
+              href='/gallery'
+              className='relative rounded-sm underline decoration-primary underline-offset-4 outline-none after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring'
+            >
+              Example banners
+            </Link>
+          )}
         </h2>
         <Button
           variant='ghost'

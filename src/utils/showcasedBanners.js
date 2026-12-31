@@ -1,5 +1,6 @@
 import { createHash } from 'crypto';
 import { cacheLife, unstable_cache } from 'next/cache';
+import { SHOWN_DAYS } from './account/showcase';
 import { supabase } from './supabaseUtils';
 
 const READ_TIMEOUT_MS = 5000;
@@ -14,17 +15,27 @@ function currentWeek() {
 }
 
 const fetchMembers = async () => {
-  const { data, error } = await supabase
-    .from('showcased_banners')
-    .select('user_id, th_user_id, image_url, image_updated_at, profiles!inner(trailhead_username, th_user_id)')
-    .eq('enabled', true)
-    .eq('hidden', false)
-    .not('image_url', 'is', null)
-    .not('profiles.th_verified_at', 'is', null)
-    // Called during static builds too: a hung request must not stall the deploy
-    .abortSignal(AbortSignal.timeout(READ_TIMEOUT_MS));
+  // Called during static builds too: a hung request must not stall the deploy
+  const signal = AbortSignal.timeout(READ_TIMEOUT_MS);
+  const shownSince = new Date();
+  shownSince.setUTCDate(shownSince.getUTCDate() - SHOWN_DAYS);
+  const [showcased, blocked] = await Promise.all([
+    supabase
+      .from('showcased_banners')
+      .select('user_id, th_user_id, image_url, profiles!inner(trailhead_username, th_user_id)')
+      .eq('enabled', true)
+      .not('image_url', 'is', null)
+      .gt('image_updated_at', shownSince.toISOString())
+      .not('profiles.th_verified_at', 'is', null)
+      .abortSignal(signal),
+    supabase.from('showcase_blocked').select('th_user_id').abortSignal(signal),
+  ]);
+  const error = showcased.error ?? blocked.error;
   if (error) throw new Error(error.message);
-  const members = data.filter(({ th_user_id, profiles }) => profiles.th_user_id === th_user_id);
+  const isBlocked = new Set(blocked.data.map(({ th_user_id }) => th_user_id));
+  const members = showcased.data.filter(
+    ({ th_user_id, profiles }) => profiles.th_user_id === th_user_id && !isBlocked.has(th_user_id)
+  );
   if (members.length < MIN_MEMBERS) return [];
 
   // The same pick for everyone all week, another one the next
@@ -36,10 +47,7 @@ const fetchMembers = async () => {
       .sort((a, b) => (a.order < b.order ? -1 : 1))
       .slice(0, MAX_MEMBERS)
       // Public from here on: nothing else about the account
-      .map(({ member }) => ({
-        username: member.profiles.trailhead_username,
-        src: `${member.image_url}?v=${Date.parse(member.image_updated_at)}`,
-      }))
+      .map(({ member }) => ({ username: member.profiles.trailhead_username, src: member.image_url }))
   );
 };
 // A failure throws, so it is never kept

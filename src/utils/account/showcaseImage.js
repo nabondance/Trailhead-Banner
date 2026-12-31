@@ -1,4 +1,4 @@
-import { put } from '@vercel/blob';
+import { del, put } from '@vercel/blob';
 import { createTimingTracker } from '@/banner/api/shared';
 import { drawStandardBanner } from '@/banner/api/standardBanner';
 import { repeatRequest } from '@/utils/bannerSetup';
@@ -7,11 +7,12 @@ import { within } from './within';
 import {
   BLOB_MS,
   canShowcase,
-  deleteShowcaseFile,
+  deleteShowcaseFiles,
   readShowcase,
-  removeShowcaseImage,
+  setShowcaseImage,
   showcasePath,
-  showcaseRows,
+  SHOWN_DAYS,
+  stopShowcase,
 } from './showcase';
 
 const SHOWN_BACKGROUNDS = ['library', 'procedural', 'monochromatic'];
@@ -36,54 +37,51 @@ async function drawForShowcase(options, { username, thUserId }) {
   return Buffer.from(imageUrl.split(',')[1], 'base64');
 }
 
-/**
- * Puts the account's newest banner on the home page when the showcase is on, or takes the previous one off when this one
- * can't be shown.
- * @param {{ userId: string|null, thUserId: string|undefined, options: Object }} banner - `options`: those of the banner
- *   API, or a `banners` row's `thb_options`
- * @returns {Promise<boolean>} whether this banner is there now
- */
-export async function refreshShowcase({ userId, thUserId, options }) {
-  if (!userId || !thUserId || !canShowcase()) return false;
-  const startedAt = new Date();
-  const showcase = await readShowcase(userId);
-  if (showcase?.thUserId !== thUserId) return false;
-  const { imageId } = showcase;
-
-  const image = await drawForShowcase(options, showcase);
-  if (!image) {
-    await removeShowcaseImage(userId, imageId);
-    return false;
-  }
-
-  // Turned off, or a newer banner is already there
-  const current = await readShowcase(userId);
-  if (current?.imageId !== imageId || new Date(current.updatedAt) > startedAt) return false;
-
-  let file;
+/** Uploads the image, then shows it if the showcase still wants it. Else, its file is deleted. */
+async function publish(userId, showcase, startedAt, image) {
+  const path = showcasePath(showcase.folder, startedAt);
+  let shown = false;
   try {
-    file = await within(BLOB_MS, (abortSignal) =>
-      put(showcasePath(imageId), image, {
+    const { url } = await within(BLOB_MS, (abortSignal) =>
+      put(path, image, {
         access: 'public',
         contentType: 'image/webp',
-        allowOverwrite: true,
         cacheControlMaxAge: 60,
+        // Whatever goes wrong, no file stays longer than it can be shown
+        ttlDays: SHOWN_DAYS,
         abortSignal,
       })
     );
-  } catch (error) {
-    // Blob may have stored it without answering in time
-    await removeShowcaseImage(userId, imageId);
-    throw error;
+    const current = await readShowcase(userId);
+    shown = Boolean(current?.usable && !current.blocked) && (await setShowcaseImage(userId, showcase, startedAt, url));
+    return shown;
+  } finally {
+    // Also when Blob did not answer in time: it may have stored it
+    if (!shown) await within(BLOB_MS, (abortSignal) => del(path, { abortSignal }));
   }
-  const { data, error } = await showcaseRows()
-    .update({ image_url: file.url, image_updated_at: startedAt.toISOString() })
-    .eq('user_id', userId)
-    .eq('image_id', imageId)
-    .eq('enabled', true)
-    .select('user_id');
-  if (error) throw new Error(error.message);
-  // Turned off or account deleted during the upload: their deletion may have missed this file
-  if (data.length === 0) await deleteShowcaseFile(imageId);
-  return data.length > 0;
+}
+
+/**
+ * Puts the account's newest banner on the home page when the showcase is on, or takes the previous one off when this one
+ * can't be shown. Also finishes a removal that failed earlier.
+ * @param {{ userId: string|null, thUserId: string|undefined, options: Object }} banner - `options`: those of the banner
+ *   API, or a `banners` row's `thb_options`
+ */
+export async function refreshShowcase({ userId, thUserId, options }) {
+  if (!userId || !canShowcase()) return;
+  const startedAt = new Date();
+  const showcase = await readShowcase(userId);
+  if (!showcase) return;
+  if (!showcase.usable) {
+    await stopShowcase(userId);
+    return;
+  }
+  // A banner of someone else's profile changes nothing
+  if (!showcase.blocked && showcase.thUserId !== thUserId) return;
+
+  const image = showcase.blocked ? null : await drawForShowcase(options, showcase);
+  const changed = image
+    ? await publish(userId, showcase, startedAt, image)
+    : await setShowcaseImage(userId, showcase, startedAt, null);
+  if (changed) await deleteShowcaseFiles(showcase.folder, startedAt);
 }

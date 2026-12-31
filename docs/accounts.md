@@ -61,7 +61,8 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `POST /api/account/notice`                      | Hides the out of date notice (JSON `{ banner, seen }`: the date of the last banner and the changes shown) until there is more to say. `400` invalid. Rate limit `account`                                                                                                                                                                          |
 | `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
 | `POST /api/account/sponsor`                     | Checks the GitHub sponsorship now. Returns `{ sponsor, checked }`, `sponsor` `{ monthly, oneTime }` (dollars or null) or null. The rest is as for the star                                                                                                                                                                                         |
-| `POST /api/account/showcase`                    | Shows the last banner of the verified profile on the home page, or stops (JSON `{ enabled }`). Returns `{ enabled, shown }`, `shown` false when there is nothing to show yet. `400` invalid, `403` not verified, `503` not available. Rate limit `account`                                                                                         |
+| `GET /api/account/showcase`                     | What the toggle shows: `{ enabled, empty }`, `empty` when it is on with nothing to show yet. Rate limit `account`                                                                                                                                                                                                                                  |
+| `POST /api/account/showcase`                    | Shows the last banner of the verified profile on the home page, or stops (JSON `{ enabled }`). Returns the same as `GET`. `400` invalid. To turn it on: `403` not verified, `503` not available. Rate limit `account`                                                                                                                              |
 | `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
 | `/api/account/backgrounds/<id>`                 | One kept image. `GET`: the JPEG, cached by the browser for 30 days when `?v=` is its current version. `PUT` `{ image }`: another image under the same id. `DELETE`. `404` when gone. Rate limit `account`                                                                                                                                          |
 
@@ -184,21 +185,29 @@ RLS, owner only: a user can read their own rows except `url` (column grants), an
 
 ### `showcased_banners`
 
-One row per account that turned "Showcase your banner" on once. Turned off, the row stays.
+One row per account that has "Showcase your banner" on. Turned off, the row goes once its files are deleted.
 
-| Column             | Type        | Written by                                                                           |
-| ------------------ | ----------- | ------------------------------------------------------------------------------------ |
-| `user_id`          | uuid, PK    | server (FK `profiles`, cascade on delete)                                            |
-| `th_user_id`       | text        | server: the verified profile when the toggle was turned on                           |
-| `image_id`         | uuid        | server: the name of the public file; a new one each time the image is removed        |
-| `image_url`        | text        | server: the file in Blob, null when there is nothing to show                         |
-| `image_updated_at` | timestamptz | server: when the drawing of the image started, null when there is nothing to show    |
-| `enabled`          | boolean     | server: the toggle                                                                   |
-| `hidden`           | boolean     | by hand in Supabase: `true` keeps the account off the home page, whatever the toggle |
-| `created_at`       | timestamptz | default                                                                              |
+| Column             | Type        | Written by                                                              |
+| ------------------ | ----------- | ----------------------------------------------------------------------- |
+| `user_id`          | uuid, PK    | server (FK `profiles`, cascade on delete)                               |
+| `th_user_id`       | text        | server: the verified profile when the toggle was turned on              |
+| `enabled`          | boolean     | server: the toggle. False: files still to delete                        |
+| `folder`           | uuid        | default: the folder of the account's files in Blob                      |
+| `image_url`        | text        | server: the file shown, null when there is nothing to show              |
+| `image_updated_at` | timestamptz | server: when the last change started (a drawing, a removal, the toggle) |
+| `created_at`       | timestamptz | default                                                                 |
 
-RLS, owner only: a user can read their own row except `image_id`, `image_url` and `hidden` (column grants), and write none. `anon` has no access.
-Without this table, the site works and the toggle answers with an error.
+### `showcase_blocked`
+
+The Trailhead profiles kept off the home page, whatever account claims them.
+
+| Column       | Type        | Written by          |
+| ------------ | ----------- | ------------------- |
+| `th_user_id` | text, PK    | by hand in Supabase |
+| `created_at` | timestamptz | default             |
+
+RLS, server only: users and `anon` have no access to these two tables.
+Without them, the site works and turning the toggle on answers with an error.
 
 ## Profile verification
 
@@ -263,13 +272,15 @@ Deleting the account in the settings deletes its images first, and once more aft
 - **What is shown**: the newest banner of the verified profile, when its background is from the library, procedural or a solid color. A newest banner with an uploaded, kept or linked image takes the previous one off
 - **Never the user's file**: the server draws the banner again from its options cleaned by `readSetup()`, at half size, and checks that the profile drawn is the verified one. No image given in a request can reach the home page
 - **When**: when the toggle is turned on, and after each banner of that profile made while signed in, after the response
-- **File**: `showcase/<image_id>.webp` in Blob, replaced in place, cached for a minute. When the image is removed, `image_id` changes, so a drawing still going on can't bring it back
-- **Off**: with the toggle, when another profile is claimed, when another account verifies the profile, and when the account is deleted. The file is deleted each time
-- A user deleted from the Supabase dashboard leaves the file in Blob, where nothing shows it: delete `showcase/<image_id>.webp` by hand
+- **File**: each drawing has its own, `showcase/<folder>/<start time>-<random>.webp`. Once uploaded, it is shown only if the showcase is still on for this profile and nothing newer changed it; then the older files are deleted. Otherwise the drawing deletes its own. Files expire after 180 days
+- **Off**: with the toggle, when another profile is claimed, when another account verifies the profile, and when the account is deleted. The files are deleted each time
+- **When Blob fails**: the showcase is off all the same, and the row stays with `enabled` false. The files are deleted on the next banner made while signed in, change of the toggle or visit of `/account/trailhead`. Only the deletion of the account stops there, to try again
+- **Blocked**: the files are deleted on the next banner or change of the toggle. The user is not told
+- A user deleted from the Supabase dashboard leaves the file in Blob, where nothing shows it, until it expires
 - The row has no environment, like `progress_snapshots`: a banner made while signed in on a preview site replaces the one on the live site
 
 `getShowcasedMembers()` (`src/utils/showcasedBanners.js`) gives the home page at most 12 members a week, the same for everyone: they are sorted by a hash of the week (from Monday, UTC) and the account. Below 6 members, it gives none.
-It checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it.
+It leaves out blocked profiles and banners older than 180 days, checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it. With fewer than 3 images left, the page shows the gallery examples in the same space.
 
 ## GitHub star
 
