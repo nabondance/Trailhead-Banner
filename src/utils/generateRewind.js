@@ -1,7 +1,7 @@
 const { createCanvas, loadImage } = require('@napi-rs/canvas');
 const path = require('path');
 const crypto = require('crypto');
-const { filterDataByYear, generateRewindSummary } = require('./rewindUtils');
+import { filterDataByYear, generateRewindSummary } from './rewindUtils';
 import { getAgentblazerStyle, drawGeometricElements, drawStylizedText } from './drawUtils.js';
 import { rankAccentColor } from '../banner/procedural/color.js';
 const FontUtils = require('./fontUtils');
