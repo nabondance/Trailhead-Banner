@@ -10,7 +10,7 @@ export const metadata = pageMetadata({
   imageAlt: 'Trailhead Banner – LinkedIn Banner for Salesforce Trailblazers',
 });
 
-const UPDATED = 'December 31, 2026';
+const UPDATED = 'January 1, 2027';
 
 const SECTIONS = [
   { id: 'terms', label: 'Terms and Conditions' },
@@ -135,8 +135,8 @@ export default function LegalPage() {
         </ul>
         <p>
           We never see your password, and a private sponsorship stays private. To check the star, we may send your
-          GitHub username to GitHub. The code that verifies your Trailhead profile is deleted after 15 minutes at most.
-          The photo shown over your banner never leaves your browser.
+          GitHub username to GitHub. The code that verifies your Trailhead profile is deleted 15 minutes after its last
+          use. The photo shown over your banner never leaves your browser.
         </p>
         <p>
           <strong>Showcase your banner</strong> is off unless you turn it on in{' '}

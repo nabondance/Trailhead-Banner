@@ -1,7 +1,7 @@
 import { generateStandardBanner } from '../renderers/standardBanner';
 import { fetchSfdxHardisBadgeBundle } from '../../utils/sfdxHardisBadgeUtils';
 import { buildStandardQueries } from './queryBuilder';
-import { fetchUserData } from './shared';
+import { fetchUserData, getStampsWarnings } from './shared';
 import { validateUsername } from './validators';
 import '../../utils/fonts.js'; // Register fonts with @napi-rs/canvas
 
@@ -105,7 +105,7 @@ export async function drawStandardBanner(options, { timings, preview = false, un
     imageUrl: result.bannerUrl,
     imageHash: result.hash,
     certificationsCoveredOn: result.certificationsCoveredOn,
-    warnings: [...(result.warnings || []), ...getCommunityWarnings(failedQueries)],
+    warnings: [...(result.warnings || []), ...getCommunityWarnings(failedQueries), ...getStampsWarnings(failedQueries)],
     watermark,
     failedQueries,
     cacheSummary,

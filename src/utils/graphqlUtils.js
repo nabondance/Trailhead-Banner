@@ -2,11 +2,11 @@ import axios from 'axios';
 import RedisCacheUtils from './redisCacheUtils.js';
 
 // Community stats can take 5 to 10s or more for very active members, and a slower
-// banner beats one without them: optional queries (the Trailblazer Community API,
-// see queryBuilder) wait as long as required ones. After several network/HTTP
-// failures in a row their endpoint is skipped for a minute, so a dead or hanging
-// API doesn't slow down every banner. One slow user must not trip it, hence the
-// threshold. State is per warm serverless instance.
+// banner beats one without them: optional queries (see queryBuilder) wait as long
+// as required ones. After several network/HTTP failures in a row their endpoint is
+// skipped for a minute, so a dead or hanging API doesn't slow down every banner.
+// One slow user must not trip it, hence the threshold. State is per warm
+// serverless instance.
 // The sfdx-hardis badge lookup uses the same breaker (sfdxHardisBadgeUtils).
 const QUERY_TIMEOUT_MS = 15000;
 const OPTIONAL_OUTAGE_THRESHOLD = 3;

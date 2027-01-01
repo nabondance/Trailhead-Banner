@@ -22,7 +22,7 @@ A free tool first. The home page is a field, a button and the result, like Have 
 | Action (logo blue)  | `primary`                      | `#009edb`             | `#009edb`            | Buttons, switches, selected states                                            |
 | Text on action      | `primary-foreground`           | `#04131d`             | `#04131d`            | Button labels: ink, never white                                               |
 | Purple, text        | `brand`, `ring`                | `#8a00c4`             | `#bf49f0`            | Purple text and icons, the focus ring                                         |
-| Purple, decoration  | `logo`                         | `#8a00c4`             | `#8a00c4`            | Dots, logo glow, marker highlight                                             |
+| Purple, decoration  | `logo`                         | `#8a00c4`             | `#8a00c4`            | Dots, logo glow                                                               |
 | Third color (coral) | `highlight`                    | `#ff7a59`             | `#ff7a59`            | Small accents only: "New" chip, icon tiles, the GitHub star and sponsor heart |
 | Rewind accent       | `rewind`                       | `#247b47`             | `#2e9e5b`            | The Rewind page only (the green of the globe's "2026")                        |
 | Lines               | `border` / `input`             | `#d6e3ec` / `#c3d5e2` | white 9% / white 16% | Dividers, card and field borders                                              |
@@ -43,7 +43,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 - **Inter** (`font-sans`, the default): all body text, forms, buttons
 - **Anta** (`font-brand`): the brand name, the whole header, page titles, the counter number, release versions (the 404 is the same font, drawn in dots). Never for body text or small labels
 - Page titles: Anta, `text-4xl` on phones, `text-5xl` from `sm`, `text-balance` (no lone last word). Section headings: Inter, `font-medium` or `font-semibold`
-- Key buttons (Download, Save and generate): `h-11 px-6 text-base font-semibold`. The Generate button has its own look (see Generator pages). Other buttons: the shadcn default size
+- Key buttons (Download): `h-11 px-6 text-base font-semibold`. The Generate button has its own look (see Generator pages). Other buttons: the shadcn default size
 
 ## 4. Layout
 
@@ -59,7 +59,7 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 ### Generator pages (home, company, Rewind)
 
-- **Field + action**: input and primary button on one line, same height (`h-15`, stacked on phones), both with the usual `rounded-lg`. The field takes a username or a profile URL
+- **Field + action**: input and primary button on one line, same height (`h-15` on the home page, `h-11` on Rewind, stacked on phones), both with the usual `rounded-lg`. On the company page, the button is under the field. The field takes a username or a profile URL
 - **Generate button** (`GenerateButton`, in the forms, and at `h-11` next to a banner that is out of date): logo blue, the label in Anta in the center, the dots of the page margins on both sides in ink, as close to its edges as to each other. They thin out toward the label, around a rounded shape and never above, below or behind it, and come closer once there is something to generate.
   At rest they breathe, one slow breath going from the sides to the label. A wave crosses them at each key, they swell under the mouse, and waves keep crossing the button while it is busy. Still with reduced motion. The dots are in the page before the script, so the button never shows without them. The one button with dots, the others stay plain
 - **Quick backgrounds** (`QuickBackgrounds`, home and company): five backgrounds, one click each, four from the library (the current one and favorites first) and one procedural, then an outlined "Customize" button that opens every option. Three per row on phones. Plain grey until the visitor's favorites are known, so the pictures never change after they show.
@@ -106,7 +106,7 @@ The generator without its form: the account's profile, open on the saved setup w
 - **Buttons that open another site** (sign-in, Connect): on click the logo becomes a spinner and the label "Opening Google…", and further clicks do nothing until the page changes
 - **Announcements**: three displays, chosen per announcement: a **bar** under the header (outages, anything that must be seen), a **chip** above the title (launches), a **card** above the title (longer text, its first line as the title). Stored in the nullable `display` column of the `announcement` table; when empty, chip for `info` and `success`, bar for `warning` and `error`
 - **Page header** (content pages): the Anta title alone. No eyebrow (the small purple line above a title) unless it says something the title and the menu don't: the year on Rewind ("Trailhead Rewind 2026"). No intro sentence when the title says enough: explanatory lines under titles read as filler. Keep a line only when it carries a fact ("Last updated …")
-- **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the logo purple that sweeps under it, then fades in about 2.5 s
+- **Content pages** (How-To, Legal): a sticky "On this page" table of contents (on phones, a bar that sticks under the header). A link to a section lands it below the header (`scroll-margin-top`), and its heading gets a **marker**: a highlighter stroke in the `brand` purple that sweeps under it, then fades in about 2.5 s
   - How-To: the four main steps as one line of numbered links under the title (number in Anta, `text-brand`; a vertical list on phones), no cards. "Set it on LinkedIn" covers the LinkedIn app and the computer, the reader's device first
   - Legal: the summary as a plain list (title on the left, text on the right, thin lines between rows), no icons or boxes
 - **Banner strip** (home, `BannerStrip`): banners sliding slowly in a loop, `max-w-7xl`, fading at both ends, 480px wide each (280px on phones), one every 11 seconds. Each visit starts at a random banner.
@@ -122,10 +122,10 @@ The generator without its form: the account's profile, open on the saved setup w
   Signed out, the favorite heart stays visible and opens a sign-in popover. Signed in, it fills in `brand` and an All / Favorites filter shows up; a card whose heart is removed stays until the filter is used again
 - **Releases**: the newest release sits in the timeline like the others, with its version larger in Anta and a "Latest" pill (`text-brand`, thin purple border) to its right; no card or band. Grey bullets. Releases without new features as one compact line; year pills on the timeline
 - **Login**: the sign-in card alone, centered (`max-w-sm`): logo, "Sign in to Trailhead Banner", one line on what an account keeps, the Google and GitHub buttons, the privacy line. No slogan, list of benefits or example banner
-- **Account**: a user space at `max-w-7xl` with its own sidebar (on phones, a row of five icons with labels), no side dots. The sidebar holds links only: the name, the Trailhead username and the email are in the header's account menu.
+- **Account**: a user space at `max-w-7xl` with its own sidebar (on phones, a row of five icons with labels), no side dots. The sidebar holds the links and "Sign out": the name, the Trailhead username and the email are in the header's account menu.
   It marks the current page like the phone menu: a grey row with dark text, no bar. Deleting the account is a full-width row at the bottom with type-to-confirm
 - **Rewind**: a seasonal look in both themes between the usual header and footer: a night sky with snow in dark, a plain pale winter sky with snow in light (no colored patches). Accent `rewind`; the legend icons are lucide icons in `text-rewind`
-- **QR code**: event mode, without the site header and footer: the centered card and a small "← Trailhead Banner" link. The QR grows with the screen; printing keeps only the card (QR 14 cm wide, white page, one page)
+- **QR code**: event mode, without the site header and footer: the centered card and a small "← Trailhead Banner" link. The QR grows with the screen; printing keeps only the card (QR 12 cm wide, white page, one page)
 - **404**: a big "404" drawn in `text-brand` dots (the Anta glyphs on a grid, each dot twinkling), the title "Page not found", one "Make a banner" button.
   The dots twinkle over the whole page instead of the side dots; the button has no drawn edge, only a cloud of dots that snaps onto its outline on hover and bursts on click. It still shows a focus ring, and Ctrl, Cmd or middle click opens a new tab without the burst
 
