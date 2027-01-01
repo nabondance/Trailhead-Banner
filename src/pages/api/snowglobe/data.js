@@ -142,6 +142,7 @@ export default async function handler(req, res) {
     const rankData = responseMap.GET_TRAILBLAZER_RANK.data?.data?.profile?.trailheadStats || {};
     const certificationsData = responseMap.GET_USER_CERTIFICATIONS?.data?.data?.profile?.credential || {};
     const stampsData = responseMap.GET_STAMPS?.data?.data?.earnedStamps || {};
+    const stampsUnavailable = failedQueries.includes('GET_STAMPS');
 
     const yearlyData = filterDataByYear({ certificationsData, stampsData }, year);
 
@@ -154,7 +155,8 @@ export default async function handler(req, res) {
     ]
       .map((date) => new Date(date).getUTCFullYear())
       .filter((y) => Number.isFinite(y) && y >= 2010 && y <= year);
-    const firstAchievementYear = achievementYears.length ? Math.min(...achievementYears) : null;
+    // unknown without the stamps: an earlier one may be missing
+    const firstAchievementYear = achievementYears.length && !stampsUnavailable ? Math.min(...achievementYears) : null;
     // items Trailhead gives no logo for are left out
     const items = getCombinedAchievements(yearlyData)
       .filter((a) => a.logoUrl)
@@ -170,7 +172,7 @@ export default async function handler(req, res) {
     const complete =
       artwork.every((a) => a.path || a.permanent) &&
       !failedQueries.includes('GET_TRAILHEAD_BADGES_SUPERBADGE') &&
-      !failedQueries.includes('GET_STAMPS');
+      !stampsUnavailable;
 
     // Agentblazer rank earned that year tumbles with the rest — artwork comes
     // from the repo (the API's imageUrl is an HTML page, not an image)
@@ -228,7 +230,8 @@ export default async function handler(req, res) {
       agentblazerTitle: agentblazer?.title || null,
       totals: {
         certifications: yearlyData.certifications.length,
-        stamps: yearlyData.stamps.length,
+        // null = could not be loaded, unlike 0
+        stamps: stampsUnavailable ? null : yearlyData.stamps.length,
       },
     };
 

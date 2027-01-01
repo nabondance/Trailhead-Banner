@@ -577,6 +577,11 @@ export default function SnowGlobePage({
 
       {data && !loading && webglOk !== false && (
         <section ref={resultRef} className='snowglobe-result'>
+          {data.totals?.stamps === null && (
+            <div className='warning-message' role='status'>
+              <p>Stamps are unavailable right now, so this globe is missing them. Try again later.</p>
+            </div>
+          )}
           <div className={`snowglobe-box${globeReady ? '' : ' is-building'}`} aria-busy={!globeReady}>
             {!globeReady && (
               <div className='snowglobe-building'>

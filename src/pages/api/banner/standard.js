@@ -4,7 +4,7 @@ import SupabaseUtils from '../../../utils/supabaseUtils';
 import { getMaintenanceInfoMessages } from '../../../utils/certificationMaintenanceUtils';
 import { validateUsername, validateContentLength } from '../../../banner/api/validators';
 import { buildStandardQueries } from '../../../banner/api/queryBuilder';
-import { fetchUserData, createTimingTracker, handleBannerError } from '../../../banner/api/shared';
+import { fetchUserData, createTimingTracker, getStampsWarnings, handleBannerError } from '../../../banner/api/shared';
 import { fetchSfdxHardisBadgeBundle } from '../../../utils/sfdxHardisBadgeUtils';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import '../../../utils/fonts.js'; // Register fonts with @napi-rs/canvas
@@ -32,11 +32,6 @@ function getCommunityWarnings(failedQueries = []) {
   return [
     `Trailblazer Community data is unavailable right now, so ${missing.join(' and ')} could not be loaded. Try again later.`,
   ];
-}
-
-function getStampsWarnings(failedQueries = []) {
-  if (!failedQueries.includes('GET_STAMPS')) return [];
-  return ['Stamps are unavailable right now, so they could not be loaded. Try again later.'];
 }
 
 export default async function handler(req, res) {
