@@ -21,7 +21,7 @@ async function getAccount() {
   );
 }
 
-// Prerendered, except the account slot: `account` is a promise, sent when the page is requested. null: no slot
+// Prerendered, except the account slot: `account` is a promise, sent when the page is requested. null: asked by the browser
 export default function SiteHeader({ account = getAccount() }) {
   return (
     <header className='sticky top-0 z-40 border-b bg-background/85 font-brand backdrop-blur'>

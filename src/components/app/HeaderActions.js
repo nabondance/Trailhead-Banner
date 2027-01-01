@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Menu, Moon, Sun } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import AccountMenu from './AccountMenu';
+import useAccount from './useAccount';
 import useLateModule from './useLateModule';
 import useThemeToggle from './useThemeToggle';
 
@@ -19,7 +20,8 @@ function AccountSlot({ account, className, children }) {
   return user ? <AccountMenu user={user} className={className} /> : children(signInHref(path));
 }
 
-export function DesktopActions({ account }) {
+export function DesktopActions({ account: known }) {
+  const account = useAccount(known);
   const { mounted, dark, toggle } = useThemeToggle();
   return (
     <div className='ml-auto hidden items-center gap-2 font-sans md:flex'>
@@ -43,7 +45,8 @@ export function DesktopActions({ account }) {
   );
 }
 
-export function PhoneActions({ account }) {
+export function PhoneActions({ account: known }) {
+  const account = useAccount(known);
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const [panel, want] = useLateModule(loadPhonePanel);
