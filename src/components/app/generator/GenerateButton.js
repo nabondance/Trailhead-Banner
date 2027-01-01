@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 const STEP = 7;
 const MAX_RADIUS = 2.3;
 const LABEL_GAP = 10;
+const LABEL_RADIUS = 16;
 const BREATH_SECONDS = 4.5;
 const POINTER_REACH = 44;
 const WAVE_SECONDS = 1.2;
@@ -34,6 +35,13 @@ const restSize = ({ edge, chance }, reach, closeness) => {
   return near ** 0.9 * between((near ** 0.6 - chance) * 6);
 };
 
+// From 0 near the text to 1 away from it. The dots thin out at random around a rounded shape, as they do from the sides
+const clearOf = (text, x, y, width, height, chance) => {
+  const beyond = Math.max(0, Math.abs(x - width / 2) - text.offsetWidth / 2 + LABEL_GAP);
+  const distance = Math.hypot(beyond, (y - height / 2) * 0.6) - LABEL_RADIUS;
+  return between((distance - chance * 14) / 5);
+};
+
 // The same grid from both sides, never behind the label
 function makeDots(width, height, label) {
   const columns = Math.floor((width - STEP) / STEP);
@@ -41,14 +49,14 @@ function makeDots(width, height, label) {
   const left = (width - columns * STEP) / 2;
   const top = (height - rows * STEP) / 2;
   const labelLeft = label.offsetLeft - LABEL_GAP;
-  const labelRight = label.offsetLeft + label.offsetWidth + LABEL_GAP;
   const dots = [];
   for (let i = 0; i <= columns; i++)
     for (let j = 0; j <= rows; j++) {
       const x = left + i * STEP;
       const y = top + j * STEP;
-      if (x > labelLeft && x < labelRight && Math.abs(y - height / 2) < label.offsetHeight / 2) continue;
-      dots.push({ x, y, ...(i <= columns - i ? makeDot('left', i, j) : makeDot('right', columns - i, j)) });
+      const dot = i <= columns - i ? makeDot('left', i, j) : makeDot('right', columns - i, j);
+      const [clear, clearBusy] = [...label.children].map((text) => clearOf(text, x, y, width, height, dot.chance));
+      if (clear || clearBusy) dots.push({ ...dot, x, y, clear, clearBusy });
     }
   return { dots, reach: Math.min(REACHES.findLast(({ from }) => width >= from).reach, labelLeft) };
 }
@@ -156,7 +164,7 @@ export default function GenerateButton({
       ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = getComputedStyle(button).color;
       for (const dot of dots) {
-        const radius = MAX_RADIUS * sizeOf(dot, now);
+        const radius = MAX_RADIUS * sizeOf(dot, now) * (state.busy ? dot.clearBusy : dot.clear);
         if (radius < 0.3) continue;
         ctx.beginPath();
         ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
@@ -244,7 +252,7 @@ export default function GenerateButton({
       </span>
       <canvas ref={canvasRef} aria-hidden='true' className='pointer-events-none absolute top-0 left-0' />
       {/* Both labels take the same space: the dots don't move while busy */}
-      <span ref={labelRef} className='relative grid text-center *:col-start-1 *:row-start-1'>
+      <span ref={labelRef} className='relative grid justify-items-center *:col-start-1 *:row-start-1'>
         <span className={busy ? 'invisible' : ''}>Generate banner</span>
         <span className={busy ? '' : 'invisible'}>Generating…</span>
       </span>
