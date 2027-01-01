@@ -1,8 +1,8 @@
 import { createServerClient, parseCookieHeader, serializeCookieHeader } from '@supabase/ssr';
 import { isAuthRetryableFetchError } from '@supabase/supabase-js';
-import { enforceRateLimit } from '../rateLimit';
+import { checkRateLimit, enforceRateLimit } from '../rateLimit';
 import { authCookieOptions, isAuthConfigured, supabaseAnonKey, supabaseUrl } from './env';
-import { needsRefresh } from './session';
+import { hasAuthCookie, needsRefresh } from './session';
 
 /**
  * Session-aware Supabase client for Pages Router API routes. A token refresh
@@ -16,6 +16,8 @@ export function createSupabaseApiClient(req, res) {
     cookies: {
       getAll: () => parseCookieHeader(req.headers.cookie ?? ''),
       setAll(cookiesToSet, headers) {
+        // Too late to send them. Supabase still accepts the refresh token that the browser keeps
+        if (res.headersSent) return;
         const previous = res.getHeader('Set-Cookie') ?? [];
         res.setHeader('Set-Cookie', [
           ...(Array.isArray(previous) ? previous : [String(previous)]),
@@ -25,6 +27,28 @@ export function createSupabaseApiClient(req, res) {
       },
     },
   });
+}
+
+// An outage or a rate limit at Supabase Auth says nothing about the session
+const isUnanswered = (error) => isAuthRetryableFetchError(error) || error?.status === 429 || error?.status >= 500;
+
+/**
+ * The signed-in user of an API request that goes on without one, null when signed out. Throws when it can't be told.
+ * Like requireApiUser, call it before writing the response.
+ */
+export async function findApiUser(req, res) {
+  const cookies = parseCookieHeader(req.headers.cookie ?? '');
+  if (!hasAuthCookie(cookies)) return null;
+  if ((await needsRefresh(cookies)) && !(await checkRateLimit(req, 'auth')).allowed) {
+    throw new Error('Too many session refreshes');
+  }
+  const { data, error } = (await createSupabaseApiClient(req, res)?.auth.getUser()) ?? {};
+  if (isUnanswered(error)) {
+    // auth-js drops the session on a 429, which says nothing about it: the browser keeps its cookies
+    if (!res.headersSent) res.removeHeader('Set-Cookie');
+    throw new Error(error.message);
+  }
+  return data?.user ?? null;
 }
 
 /**
@@ -43,10 +67,9 @@ export async function requireApiUser(req, res) {
   const { data, error } = supabase ? await supabase.auth.getUser() : {};
   const user = data?.user ?? null;
   if (!user) {
-    // An outage or a rate limit at Supabase Auth says nothing about the session, unless the refresh it refused
-    // already took the session cookies away
+    // Unless the refresh it refused already took the session cookies away
     const signedOut = [res.getHeader('Set-Cookie') ?? []].flat().some((cookie) => /;\s*Max-Age=0/i.test(cookie));
-    if (!signedOut && (isAuthRetryableFetchError(error) || error?.status === 429 || error?.status >= 500)) {
+    if (!signedOut && isUnanswered(error)) {
       res.status(503).json({ error: 'Accounts are not available right now. Please try again.' });
     } else {
       res.status(401).json({ error: 'Your session has ended. Sign in again.' });

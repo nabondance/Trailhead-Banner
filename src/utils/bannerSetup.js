@@ -48,6 +48,8 @@ export const DEFAULT_SETUP = {
   certificationSort: 'date',
   certificationSortOrder: 'descendant',
   certificationAlignment: 'center',
+  certificationsClearOfPhoto: false,
+  displayWatermark: true,
 };
 
 const oneOf =

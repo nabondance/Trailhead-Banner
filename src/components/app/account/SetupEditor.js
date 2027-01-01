@@ -10,7 +10,7 @@ import { useLiveSession } from '@/components/app/renewSession';
 import { KEPT_AFTER_MS } from './OutdatedNotice';
 
 /** "My banner": the generator on the account's profile, open on its saved setup. */
-export default function SetupEditor({ username, saved, setup }) {
+export default function SetupEditor({ username, saved, setup, watermark }) {
   const router = useRouter();
   const [options, set] = useOptions(() => toForm(setup));
   const [open, setOpen] = useState(true);
@@ -18,6 +18,7 @@ export default function SetupEditor({ username, saved, setup }) {
     username,
     options,
     live: true,
+    watermark,
     savedAtFirst: saved,
     // The generator may be in this tab's cache with the previous setup
     onSaved: () => router.refresh(),
@@ -49,6 +50,7 @@ export default function SetupEditor({ username, saved, setup }) {
       onOpenChange={setOpen}
       live
       signedIn
+      watermark={watermark}
     />
   );
 }

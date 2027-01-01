@@ -1,11 +1,12 @@
 'use client';
 
-import { Suspense, use, useContext, useState } from 'react';
+import { Suspense, use, useContext, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Building2, UserRound } from 'lucide-react';
+import { Building2, MoveRight, UserRound } from 'lucide-react';
+import { LINKEDIN_PLACEMENTS } from '@/banner/linkedInPlacements';
+import { Button } from '@/components/ui/button';
 import { Seg, SwitchRow } from './controls';
 import { LinkedInPhotoContext } from './LinkedInPhotoContext';
-import { LINKEDIN_PLACEMENTS } from './linkedInPlacements';
 
 const PLACES = [
   { value: 'desktop', label: 'Desktop' },
@@ -71,12 +72,17 @@ export function LinkedInPhoto({ place, size, logo, className = '' }) {
   );
 }
 
-/** `value` is null while the photo is hidden, else 'desktop' or 'phone'. */
-export function LinkedInPhotoToggle({ value, onChange, company, className }) {
+/**
+ * `value` is null while the photo is hidden, else 'desktop' or 'phone'. `onClear` is set while the photo covers
+ * certifications that can be moved.
+ */
+export function LinkedInPhotoToggle({ value, onChange, company, onClear, className }) {
+  const row = useRef(null);
   return (
-    // From `sm` the choice opens on the left of the switch, which stays under the pointer
+    // From `sm` the choice opens on the left of the switch, which stays under the pointer. The margin is for the photo
     <div
-      className={`flex min-h-9 items-center justify-between gap-3 sm:flex-row-reverse sm:justify-start ${className}`}
+      ref={row}
+      className={`flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:ml-[31%] sm:flex-row-reverse sm:justify-start ${className}`}
     >
       <SwitchRow
         label={company ? 'Show page logo' : 'Show LinkedIn photo'}
@@ -85,6 +91,19 @@ export function LinkedInPhotoToggle({ value, onChange, company, className }) {
       />
       {value && (
         <Seg label={company ? 'Logo position' : 'Photo position'} value={value} onChange={onChange} options={PLACES} />
+      )}
+      {onClear && (
+        <Button
+          variant='outline'
+          onClick={() => {
+            // The button goes away: the focus stays in its row
+            row.current.querySelector('[role="switch"]').focus({ preventScroll: true });
+            onClear();
+          }}
+          className='max-sm:h-11 max-sm:w-full'
+        >
+          <MoveRight /> Move certifications clear of it
+        </Button>
       )}
     </div>
   );

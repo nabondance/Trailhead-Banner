@@ -8,6 +8,7 @@ Full reference for the banner rendering system: component contract, templates fo
 src/banner/
 ├── api/               # Request validation, query selection and data fetching for the API routes
 ├── bannerSizes.js     # Canvas size, background fit and fade zones per banner type
+├── linkedInPlacements.js  # Where LinkedIn draws the profile photo or page logo over the banner
 ├── components/        # Reusable components
 │   ├── index.js       # The shared components as namespaces (the company ones are imported directly)
 │   ├── background.js
@@ -218,6 +219,10 @@ const layout = {
   spacing: 5,
 };
 ```
+
+**Clear of the LinkedIn photo**: with `certificationsClearOfPhoto` (off by default), `clearOfPhotoMargin()` looks for the smallest space to leave on the left so that the photo covers no logo, with the alignment applied to what is left. The photo is round and low, so logos above it can stay over its side.
+One setting covers the computer and the phone: the photo of both is avoided. Only the certifications move: the top bar is above the photo.
+The renderers also return `certificationsCoveredOn`, the devices (`desktop`, `phone`) where the photo covers a certification logo. The banner and preview APIs pass it on, and the page offers to move the certifications.
 
 ## Common Pitfalls
 

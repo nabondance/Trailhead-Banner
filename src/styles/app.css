@@ -310,6 +310,39 @@
   }
 }
 
+/* Banners sliding on the home page (src/components/app/generator/BannerStrip.js): two copies of the list, moved by the
+   width of one */
+.banner-strip {
+  --fade: clamp(1.5rem, 8vw, 6rem);
+
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+}
+
+.banner-strip-track[data-moving] {
+  animation: banner-strip linear infinite;
+
+  .banner-strip:active > &,
+  .banner-strip:focus-visible > & {
+    animation-play-state: paused;
+  }
+
+  @media (hover: hover) {
+    .banner-strip:hover > & {
+      animation-play-state: paused;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes banner-strip {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @keyframes section-marker {
   0% {
     opacity: 1;

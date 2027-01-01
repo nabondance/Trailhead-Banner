@@ -47,7 +47,8 @@ function filterCertifications(certifications, options = {}) {
  * Prepare certifications for rendering
  * @param {Object} certificationsData - Certifications data from API
  * @param {Object} options - Component options
- * @param {Object} layout - Layout constraints { availableWidth, availableHeight, spacing }
+ * @param {Object} layout - Layout constraints { availableWidth, availableHeight, spacing }, and to keep clear of the
+ *   LinkedIn photo { startY, clearMargin }: see clearOfPhotoMargin, `clearMargin` takes its `logosFrom`
  * @returns {Promise<Object>} Prepared certification data
  */
 async function prepareCertifications(certificationsData, options = {}, layout) {
@@ -264,13 +265,19 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
   // Calculate layout
   let certifDesign = null;
   if (certificationsLogos.length > 0) {
-    certifDesign = calculateCertificationsDesign(
-      certificationsLogos.map(({ logo }) => logo),
-      layout.availableWidth,
-      layout.availableHeight,
-      layout.spacing ?? 5,
-      options.certificationAlignment
-    );
+    const designFrom = (margin) => {
+      const design = calculateCertificationsDesign(
+        certificationsLogos.map(({ logo }) => logo),
+        layout.availableWidth - margin,
+        layout.availableHeight,
+        layout.spacing ?? 5,
+        options.certificationAlignment
+      );
+      return { ...design, logoLineStartX: design.logoLineStartX.map((x) => x + margin) };
+    };
+    const boxesFrom = (margin) =>
+      getCertificationBoxes({ logos: certificationsLogos, layout: designFrom(margin) }, 0, layout.startY);
+    certifDesign = designFrom(layout.clearMargin?.(boxesFrom) ?? 0);
   }
 
   timer.end('total');
@@ -289,6 +296,35 @@ async function prepareCertifications(certificationsData, options = {}, layout) {
     warnings,
     timings: timer.get(),
   };
+}
+
+/**
+ * Where each certification goes on the canvas
+ * @param {Object} prepared - Prepared certification data from prepareCertifications()
+ * @param {number} startX - Starting X position
+ * @param {number} startY - Starting Y position
+ * @returns {Array<{x: number, y: number, width: number, height: number}>} One box per logo, in order
+ */
+function getCertificationBoxes({ logos, layout }, startX, startY) {
+  if (!layout) return [];
+
+  const certifSpacing = layout.spacing ?? 5;
+  let currentY = startY;
+  let currentLine = 0;
+  let currentX = startX + (layout.logoLineStartX[currentLine] ?? 0);
+
+  return logos.map((_, i) => {
+    const box = { x: currentX, y: currentY, width: layout.logoWidth, height: layout.logoHeight };
+    currentX += layout.logoWidth + certifSpacing;
+
+    // Move to the next row if the current row is full
+    if ((i + 1) % layout.maxLogosPerLine === 0) {
+      currentLine++;
+      currentX = startX + (layout.logoLineStartX[currentLine] ?? 0);
+      currentY += layout.logoHeight + certifSpacing;
+    }
+    return box;
+  });
 }
 
 /**
@@ -315,16 +351,12 @@ async function renderCertifications(ctx, prepared, startX, startY) {
     return timer.end('render').get();
   }
 
-  const certifSpacing = layout.spacing ?? 5;
-
   const showCertCount = prepared.showCertCount ?? false;
-
-  let currentY = startY;
-  let currentLine = 0;
-  let currentX = startX + (layout.logoLineStartX[currentLine] ?? 0);
+  const boxes = getCertificationBoxes(prepared, startX, startY);
 
   for (let i = 0; i < logos.length; i++) {
     const { logo, retired, count, countBadgeImage } = logos[i];
+    const { x: currentX, y: currentY } = boxes[i];
 
     // Set transparency for retired certifications
     if (retired) {
@@ -343,15 +375,6 @@ async function renderCertifications(ctx, prepared, startX, startY) {
       ctx.globalAlpha = 1.0;
       ctx.drawImage(countBadgeImage, badgeCX - badgeRadius, badgeCY - badgeRadius, badgeRadius * 2, badgeRadius * 2);
     }
-
-    currentX += layout.logoWidth + certifSpacing;
-
-    // Move to the next row if the current row is full
-    if ((i + 1) % layout.maxLogosPerLine === 0) {
-      currentLine++;
-      currentX = startX + (layout.logoLineStartX[currentLine] ?? 0);
-      currentY += layout.logoHeight + certifSpacing;
-    }
   }
 
   // Reset transparency
@@ -369,4 +392,4 @@ function getCertificationsWarnings(prepared) {
   return prepared?.warnings || [];
 }
 
-export { prepareCertifications, renderCertifications, getCertificationsWarnings };
+export { prepareCertifications, renderCertifications, getCertificationBoxes, getCertificationsWarnings };

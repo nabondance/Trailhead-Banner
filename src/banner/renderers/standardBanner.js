@@ -13,6 +13,7 @@ import {
   SfdxHardisBadge,
 } from '../components/index.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
+import { clearOfPhotoMargin, devicesCovering } from '../linkedInPlacements.js';
 import { encodePng } from '../../utils/pngUtils.js';
 
 /**
@@ -52,9 +53,11 @@ function toPreview(canvas) {
  * @param {Object} options - Generation options
  * @param {Object} [output]
  * @param {boolean} [output.preview] - Half-size WebP instead of the full PNG
- * @returns {Promise<Object>} Banner result { bannerUrl, warnings, hash, timings }
+ * @param {boolean} [output.watermark] - Decided by the server, never read from `options`: those are the request's body
+ * @returns {Promise<Object>} Banner result { bannerUrl, warnings, hash, timings, certificationsCoveredOn }: the last one
+ *   lists the devices where the LinkedIn photo covers a certification
  */
-async function generateStandardBanner(data, options = {}, { preview = false } = {}) {
+async function generateStandardBanner(data, options = {}, { preview = false, watermark = true } = {}) {
   const startTime = Date.now();
   const warnings = [];
   const timings = {};
@@ -71,10 +74,15 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   const topLogoHeight = CANVAS_HEIGHT * TOP_PART_RATIO * 0.9;
 
   // Prepare certifications (needs layout constraints)
+  const certifYPosition = CANVAS_HEIGHT * TOP_PART_RATIO + 20;
   const certLayout = {
     availableWidth: CANVAS_WIDTH,
     availableHeight: CANVAS_HEIGHT * BOTTOM_PART_RATIO * 0.95,
     spacing: 5,
+    startY: certifYPosition,
+    clearMargin: options.certificationsClearOfPhoto
+      ? (logosFrom) => clearOfPhotoMargin('standard', logosFrom, { width: CANVAS_WIDTH, height: CANVAS_HEIGHT })
+      : undefined,
   };
   // Awaited with the superbadges below: their logos are downloaded while the other components load
   const certificationsPromise = Certifications.prepareCertifications(data.certificationsData, options, certLayout);
@@ -98,7 +106,7 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
       RankLogo.prepareRankLogo(data.rankData, options, CANVAS_HEIGHT),
       Agentblazer.prepareAgentblazer(data.agentblazerData, options),
       MvpRibbon.prepareMvpRibbon(data.mvpData),
-      Watermark.prepareWatermark(),
+      watermark ? Watermark.prepareWatermark() : null,
       Stamps.prepareStamps(data.stampsData, options, { logoHeight: topLogoHeight }),
       SfdxHardisBadge.prepareSfdxHardisBadge(data.sfdxHardisBadgeBundle, options, {
         logoHeight: topLogoHeight,
@@ -190,7 +198,6 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   }
 
   // 5. Certifications (bottom area)
-  const certifYPosition = CANVAS_HEIGHT * TOP_PART_RATIO + 20;
   const certificationsRenderTiming = await Certifications.renderCertifications(
     ctx,
     certificationsPrep,
@@ -214,9 +221,9 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   await MvpRibbon.renderMvpRibbon(ctx, mvpRibbonPrep, CANVAS_WIDTH);
 
   // 8. Watermark (bottom-right corner)
-  await Watermark.renderWatermark(ctx, watermarkPrep, CANVAS_WIDTH, CANVAS_HEIGHT);
+  if (watermarkPrep) await Watermark.renderWatermark(ctx, watermarkPrep, CANVAS_WIDTH, CANVAS_HEIGHT);
   timings.mvp_ribbon_load_ms = mvpRibbonPrep.timings?.load_ms;
-  timings.watermark_load_ms = watermarkPrep.timings?.load_ms;
+  timings.watermark_load_ms = watermarkPrep?.timings?.load_ms;
 
   // ============================================================
   // PHASE 3: COLLECT WARNINGS AND ENCODE
@@ -250,7 +257,13 @@ async function generateStandardBanner(data, options = {}, { preview = false } = 
   console.log('Image hash:', hash);
   console.log('Timings:', JSON.stringify(timings, null, 2));
 
-  return { bannerUrl, warnings, hash, timings };
+  const certificationsCoveredOn = devicesCovering(
+    'standard',
+    Certifications.getCertificationBoxes(certificationsPrep, 0, certifYPosition),
+    canvas
+  );
+
+  return { bannerUrl, warnings, hash, timings, certificationsCoveredOn };
 }
 
 export { generateStandardBanner };

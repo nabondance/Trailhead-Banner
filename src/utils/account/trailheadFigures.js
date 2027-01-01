@@ -1,8 +1,17 @@
 import { getHighestAgentblazerRankPerYear } from '../dataUtils';
+import { isCountedCertification } from '../imageUtils';
 
 // The figures the account overview shows and the progress snapshots keep: counted the same way in both
 
-export const countCertifications = (certifications) => certifications.filter(({ status }) => !status?.expired).length;
+/** Neither expired nor retired, like a banner with the default options. */
+export const countCertifications = (certifications) =>
+  certifications.filter((certification) => isCountedCertification(certification)).length;
+
+/** Same for the certifications saved with a banner (`th_certif`), which only keep the title of their status. */
+export const countSavedCertifications = (certifications) =>
+  countCertifications(
+    certifications.map(({ status }) => ({ status: { title: status, expired: status === 'Expired' } }))
+  );
 
 /** As saved with a banner (`th_nb_sb`): Trailhead can list one without its award. Undefined when not loaded. */
 export const countSuperbadges = (edges) => edges?.filter((edge) => edge?.node?.award).length;

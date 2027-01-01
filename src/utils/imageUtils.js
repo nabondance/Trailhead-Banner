@@ -113,9 +113,9 @@ const sortCertifications = (certifications, sortOption, sortOrder) => {
   return certifications;
 };
 
-// One rule for the certification grid and the Certifications counter, so both count the same ones
-const isCountedCertification = (cert, { includeExpired, includeRetired }) =>
-  (includeExpired || cert.status.expired === false) && (includeRetired || cert.status.title !== 'Retired');
+// One rule for the certification grid, the Certifications counter and the account's figures, so all count the same ones
+const isCountedCertification = (cert, { includeExpired, includeRetired } = {}) =>
+  (includeExpired || cert.status?.expired === false) && (includeRetired || cert.status?.title !== 'Retired');
 
 const getCountersConfig = (options = {}) => {
   const counter = options.counterOrder?.length || 0;

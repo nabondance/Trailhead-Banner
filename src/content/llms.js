@@ -95,7 +95,7 @@ A generated banner (1584×396px) includes the following elements:
 - **sfdx-hardis training badge**: Highest verified Cloudity course badge, when earned (not a certification)
 - **MVP ribbon**: Top-right corner ribbon for Salesforce MVP/All-Star MVP holders
 - **Background**: One of ${backgroundCount} Salesforce/Trailblazer themed library images, an uploaded image or image URL, a solid colour, or one of ${proceduralCount} procedural styles generated from the username and Trailhead data
-- **Watermark**: Trailhead Banner branding (bottom-right corner)
+- **Watermark**: Trailhead Banner branding (bottom-right corner). Sponsors can remove it from their own banner
 
 ## How To Use
 
@@ -115,6 +115,8 @@ A generated banner (1584×396px) includes the following elements:
 
 Under the banner, "Show LinkedIn photo" draws the profile photo where LinkedIn places it, with a Desktop and a Phone position ("Show page logo" on the company banner). It works without an account, with a neutral silhouette. It is a preview in the browser: the downloaded PNG does not include it, and the positions are approximate.
 
+The option "Keep clear of my photo" ("Keep clear of the page logo" on the company banner), in the Certifications tab, keeps the certifications to the right of the photo. It is off by default. When the photo shown covers a certification, the button "Move certifications clear of it" turns the option on.
+
 ## Optional Account
 
 Signing in with Google or GitHub is free and never required to make or download a banner. An account:
@@ -123,7 +125,8 @@ Signing in with Google or GitHub is free and never required to make or download 
 - Keeps the latest banner, says when it is out of date (new rank, certifications, superbadges or badges on Trailhead) and regenerates it in one click
 - Shows progress over time (badges, superbadges, certifications, rank): one point per day with a banner of the user's own profile made while signed in, charts from two days on. Users who verify that the Trailhead profile is theirs (a temporary code in its company name) also get the days of the banners made for it before
 - Keeps 2 own background images for the personal banner, or 5 when the user connects GitHub and stars the project
-- Shows in Settings whether the connected GitHub account sponsors the project, and at which level
+- Can show the latest banner on the home page, with the Trailhead username: opt-in ("Showcase your banner"), for verified Trailhead profiles, never with the user's own image
+- Shows in Settings whether the connected GitHub account sponsors the project, and at which level. Sponsors who verified their Trailhead profile can remove the watermark from their own banner
 - Keeps favorite backgrounds, picked with the heart in the Gallery
 - Shows the banner changing live with the options in My banner
 - Can be deleted at any time in Settings, with everything saved in it

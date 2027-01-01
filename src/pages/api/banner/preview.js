@@ -1,6 +1,9 @@
+import { waitUntil } from '@vercel/functions';
 import { isStandardDataCached, normalizeStandardOptions } from '../../../banner/api/validators';
 import { createTimingTracker, handleBannerError, sendInvalidUsername } from '../../../banner/api/shared';
 import { drawStandardBanner } from '../../../banner/api/standardBanner';
+import { checkSponsor } from '../../../utils/account/githubSponsor';
+import { readWatermarkAccess } from '../../../utils/account/watermark';
 import { requireApiUser } from '../../../utils/auth/apiClient';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 
@@ -28,10 +31,16 @@ export default async function handler(req, res) {
     if (!(await isStandardDataCached(options)) && !(await enforceRateLimit(req, res, 'standard'))) return;
 
     timings.start('total');
-    const { invalid, unavailable, imageUrl } = await drawStandardBanner(options, { timings, preview: true });
+    const access = options.displayWatermark === false ? await readWatermarkAccess(() => user) : null;
+    const { invalid, unavailable, imageUrl, certificationsCoveredOn } = await drawStandardBanner(options, {
+      timings,
+      preview: true,
+      unmarkedFor: access?.thUserId,
+    });
     timings.end('total');
+    if (access?.outdated) waitUntil(checkSponsor(user));
     if (invalid) return sendInvalidUsername(res, { invalid, unavailable });
-    return res.status(200).json({ imageUrl, timings: timings.get() });
+    return res.status(200).json({ imageUrl, certificationsCoveredOn, timings: timings.get() });
   } catch (error) {
     return handleBannerError(error, res, 'banner preview', { username: options.username });
   }

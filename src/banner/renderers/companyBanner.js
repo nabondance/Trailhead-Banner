@@ -4,6 +4,7 @@ import * as CompanyLogo from '../components/companyLogo.js';
 import * as CompanyAgentblazer from '../components/companyAgentblazer.js';
 import * as CompanySfdxHardisBadge from '../components/companySfdxHardisBadge.js';
 import { BANNER_SIZES } from '../bannerSizes.js';
+import { clearOfPhotoMargin, devicesCovering } from '../linkedInPlacements.js';
 import { buildCompanyProceduralData } from '../procedural/index.js';
 import { encodePng } from '../../utils/pngUtils.js';
 
@@ -69,7 +70,8 @@ function buildSuperbadgeData(companySuperbadges, options) {
  * @param {Object} aggregated - Output from companyDataUtils.aggregateCompanyData()
  * @param {Object} options - Generation options
  * @param {string} [teamHash] - Stable team identifier, seeds the procedural background
- * @returns {Promise<Object>} { bannerUrl, warnings, timings }
+ * @returns {Promise<Object>} { bannerUrl, warnings, timings, certificationsCoveredOn }: the last one lists the devices
+ *   where the page logo covers a certification
  */
 async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   const startTime = Date.now();
@@ -104,6 +106,10 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
     availableWidth: CANVAS_WIDTH,
     availableHeight: CANVAS_HEIGHT - certifYPosition - 6,
     spacing: 5,
+    startY: certifYPosition,
+    clearMargin: options.certificationsClearOfPhoto
+      ? (logosFrom) => clearOfPhotoMargin('company', logosFrom, { width: CANVAS_WIDTH, height: CANVAS_HEIGHT })
+      : undefined,
   };
   const certOptions = {
     ...options,
@@ -251,7 +257,13 @@ async function generateCompanyBanner(aggregated, options = {}, teamHash) {
   console.log('Warnings:', warnings);
   console.log('Timings:', JSON.stringify(timings, null, 2));
 
-  return { bannerUrl, warnings, timings };
+  const certificationsCoveredOn = devicesCovering(
+    'company',
+    Certifications.getCertificationBoxes(certificationsPrep, 0, certifYPosition),
+    canvas
+  );
+
+  return { bannerUrl, warnings, timings, certificationsCoveredOn };
 }
 
 export { generateCompanyBanner };

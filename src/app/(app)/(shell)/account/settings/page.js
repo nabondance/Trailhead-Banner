@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { after } from 'next/server';
 import { Check, Gift, Heart, LogOut, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,6 +16,7 @@ import { checkStar } from '@/utils/account/githubStar';
 import { BASE_LIMIT, STARRED_LIMIT } from '@/utils/account/keptBackgroundLimit';
 import { getProfile } from '@/utils/account/profile';
 import { REPO, REPO_URL, SPONSORS_URL } from '@/utils/account/repo';
+import { watermarkPerk } from '@/utils/account/watermarkPerk';
 import { displayUser, requireUser } from '@/utils/auth/currentUser';
 import { pageMetadata } from '@/utils/seoUtils';
 
@@ -51,6 +53,40 @@ function sponsorStatus({ githubUsername, sponsor, sponsorCheckedAt }) {
   }
   if (!githubUsername) return 'Connect GitHub to show your sponsorship here.';
   return sponsorCheckedAt ? 'Not a sponsor.' : 'Not checked yet.';
+}
+
+// How to get to the perk of the sponsors, once sponsor
+const PERK_STEPS = {
+  verify: ['/account/trailhead', 'Verify your Trailhead profile to use it'],
+  ready: ['/account/banner', 'Turn it on in My banner'],
+};
+
+function SponsorPerk({ perk }) {
+  const [href, step] = PERK_STEPS[perk] ?? [];
+  return (
+    <>
+      <PerkIcon earned={perk === 'ready'} />
+      <p>
+        Your own banner without the watermark
+        {step && (
+          <Link
+            href={href}
+            className='relative block w-fit text-xs underline decoration-primary underline-offset-4 max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-inset-y-3.5'
+          >
+            {step}
+          </Link>
+        )}
+      </p>
+    </>
+  );
+}
+
+function PerkIcon({ earned }) {
+  return earned ? (
+    <Check className='size-5 shrink-0 text-success' />
+  ) : (
+    <Gift className='size-5 shrink-0 text-muted-foreground' />
+  );
 }
 
 function GitHubPanel({ title, icon, href, linkText, status, kind, found, githubLinked, children }) {
@@ -152,11 +188,7 @@ export default async function SettingsPage({ searchParams }) {
               found={profile.hasStarred}
               githubLinked={Boolean(profile.githubUsername)}
             >
-              {profile.hasStarred ? (
-                <Check className='size-5 shrink-0 text-success' />
-              ) : (
-                <Gift className='size-5 shrink-0 text-muted-foreground' />
-              )}
+              <PerkIcon earned={profile.hasStarred} />
               <p>
                 Keep {STARRED_LIMIT} background images instead of {BASE_LIMIT}
               </p>
@@ -171,9 +203,7 @@ export default async function SettingsPage({ searchParams }) {
               found={Boolean(profile.sponsor)}
               githubLinked={Boolean(profile.githubUsername)}
             >
-              <Gift className='size-5 shrink-0 text-muted-foreground' />
-              <p className='flex-1'>Extra features for sponsors</p>
-              <span className='text-xs text-muted-foreground'>Coming soon</span>
+              <SponsorPerk perk={watermarkPerk(profile)} />
             </GitHubPanel>
           </>
         )}

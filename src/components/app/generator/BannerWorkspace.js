@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Bookmark, Check, Copy, Maximize2, RotateCcw } from 'lucide-react';
+import { Bookmark, Check, Copy, Download, Maximize2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -10,7 +10,7 @@ import BannerReveal from '@/components/BannerReveal';
 import BannerViewer from '@/components/app/BannerViewer';
 import { LINK } from './controls';
 import CustomizeToggle from './CustomizeToggle';
-import { BusyLabel } from './feedback';
+import GenerateButton from './GenerateButton';
 import { LinkedInPhoto, LinkedInPhotoToggle } from './LinkedInPhoto';
 import { SaveButton, usePngFile } from './SaveButton';
 import { scrollBackToBanner, useCovering, useScrollToBanner, useSteadyScroll } from './useSteadyScroll';
@@ -83,6 +83,8 @@ function Picture({ src, generated, size, title, tag, pending, place, logo }) {
  * - `generated`: `src` is the full-size banner, made with the options on screen. It can be downloaded; otherwise the key
  *   button is "Generate banner"
  * - `tag`, `pending`: the small label on the image, with a spinner
+ * - `coveredOn`: where the LinkedIn photo covers a certification of `src` ('desktop', 'phone'), when they can be
+ *   moved: the button for it calls `onClear` with the options to change
  *
  * `setup` ({ saved, saving, onSave }) adds the button that keeps the options in the account, `actions` more buttons once
  * the banner is generated, `steps` the content of "How to set it on LinkedIn". The options show when `open`, and
@@ -98,6 +100,7 @@ export default function BannerWorkspace({
   busy,
   drawing,
   onGenerate,
+  onClear,
   setup,
   actions,
   steps,
@@ -125,6 +128,8 @@ export default function BannerWorkspace({
   useSteadyScroll(page, card, open);
   useCovering(page, bannerCard, open && Boolean(banner));
   const ready = Boolean(banner?.generated);
+  // The banner's place says what is going on: its buttons are there, off until it comes
+  const waiting = busy && !banner?.src;
   const file = usePngFile(ready ? banner.src : null, fileName);
 
   const copy = async () => {
@@ -140,21 +145,25 @@ export default function BannerWorkspace({
   };
 
   const photoToggle = (className) => (
-    <LinkedInPhotoToggle value={place} onChange={setPlace} company={logo !== undefined} className={className} />
+    <LinkedInPhotoToggle
+      value={place}
+      onChange={setPlace}
+      company={logo !== undefined}
+      onClear={banner.coveredOn?.includes(place) ? () => onClear({ certificationsClearOfPhoto: true }) : undefined}
+      className={className}
+    />
   );
 
   const generateButton = (className) => (
-    <Button
-      size='lg'
+    <GenerateButton
+      input={bodyProps.options}
+      busy={busy}
       onClick={() => {
         setStatus('');
         onGenerate();
       }}
-      aria-disabled={busy}
-      className={`h-11 px-6 text-base font-semibold aria-disabled:cursor-default ${className}`}
-    >
-      <BusyLabel busy={busy}>Generate banner</BusyLabel>
-    </Button>
+      className={`h-11 text-lg ${className}`}
+    />
   );
 
   const setupButton = (className) =>
@@ -170,7 +179,7 @@ export default function BannerWorkspace({
         className={`h-11 px-4 ${className}`}
       >
         {setup.saved ? <Check className='text-success' /> : <Bookmark />}{' '}
-        {setup.saved ? 'Setup saved' : ready ? 'Save setup' : 'Save and generate'}
+        {setup.saved ? 'Setup saved' : ready || waiting ? 'Save setup' : 'Save and generate'}
       </Button>
     );
 
@@ -179,8 +188,12 @@ export default function BannerWorkspace({
     <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${className}`}>
       {ready ? (
         <SaveButton src={banner.src} file={file} fileName={fileName} onStatus={setStatus} />
+      ) : waiting ? (
+        <Button size='lg' disabled className='h-11 px-6 text-base font-semibold max-sm:w-full'>
+          <Download /> Download
+        </Button>
       ) : (
-        generateButton('max-sm:w-full')
+        generateButton('w-full sm:w-64')
       )}
       {steps && (
         // Kept on phones after a change: a shorter row would move the option from under the finger
@@ -189,7 +202,7 @@ export default function BannerWorkspace({
           size='lg'
           disabled={!ready || !file}
           onClick={copy}
-          className={`h-11 px-4 ${ready ? '' : 'sm:hidden'}`}
+          className={`h-11 px-4 ${ready || waiting ? '' : 'sm:hidden'}`}
         >
           {copied ? <Check /> : <Copy />} {copied ? 'Copied' : 'Copy'}
         </Button>
@@ -222,7 +235,7 @@ export default function BannerWorkspace({
             <section
               ref={bannerCard}
               aria-label={title}
-              className={`group/banner ${CARD} max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 ${open ? 'sticky top-16 z-20 sm:top-20' : ''}`}
+              className={`group/banner ${CARD} max-sm:-mx-4 max-sm:rounded-none max-sm:border-x-0 max-sm:py-3 ${open ? 'sticky top-16 z-20 sm:top-20' : 'relative'}`}
             >
               {banner.src ? (
                 <Picture {...banner} size={size} title={title} place={place} logo={logo} />
@@ -297,7 +310,7 @@ export default function BannerWorkspace({
               >
                 <RotateCcw className='size-3.5' /> Reset <span className='max-sm:hidden'>to defaults</span>
               </button>
-              {!ready && generateButton('px-5 sm:hidden')}
+              {!ready && !waiting && generateButton('w-52 sm:hidden')}
               {!banner && setupButton('max-sm:w-full')}
               {!banner && (
                 <p role='status' className='w-full text-right text-sm text-muted-foreground empty:hidden'>

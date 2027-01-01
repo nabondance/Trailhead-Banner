@@ -1,13 +1,16 @@
-import { Suspense } from 'react';
+import { Fragment, Suspense } from 'react';
+import { after } from 'next/server';
 import { BadgeCheck } from 'lucide-react';
 import AccountHeader from '@/components/app/account/AccountHeader';
 import FreshVisit from '@/components/app/FreshVisit';
 import Panel from '@/components/app/account/Panel';
+import ShowcaseToggle from '@/components/app/account/ShowcaseToggle';
 import TrailheadSnapshot, { ProfileUnavailable, SnapshotSkeleton } from '@/components/app/account/TrailheadSnapshot';
 import UsernameForm from '@/components/app/account/UsernameForm';
 import VerifyProfile from '@/components/app/account/VerifyProfile';
 import { requireUser } from '@/utils/auth/currentUser';
 import { getProfile } from '@/utils/account/profile';
+import { readShowcase, stopShowcase, toggleState } from '@/utils/account/showcase';
 import { readCode } from '@/utils/account/verification';
 import { within } from '@/utils/account/within';
 import { pageMetadata } from '@/utils/seoUtils';
@@ -35,12 +38,26 @@ const readPendingCode = (userId, thUserId) =>
     return null;
   });
 
+// Read apart from the profile: without its table, the page still works
+async function readToggle(userId) {
+  try {
+    const showcase = await readShowcase(userId);
+    // Files left by a removal that failed
+    if (showcase && !showcase.usable) after(() => stopShowcase(userId));
+    return toggleState(showcase);
+  } catch (error) {
+    console.error('[Account] Showcase read failed:', error.message);
+    return toggleState(null);
+  }
+}
+
 export const instant = false;
 
 export default async function TrailheadProfilePage() {
   const user = await requireUser('/account/trailhead');
   const profile = await getProfile(user.id);
   const pendingCode = profile?.thUserId && !profile.verified ? await readPendingCode(user.id, profile.thUserId) : null;
+  const showcase = profile?.thUserId && (await readToggle(user.id));
   return (
     <FreshVisit>
       <AccountHeader title='Trailhead profile' />
@@ -51,7 +68,10 @@ export default async function TrailheadProfilePage() {
               <UsernameForm username={profile.username} />
             </Panel>
             {profile.thUserId && (
-              <VerifyProfile key={profile.thUserId} pendingCode={pendingCode} verified={profile.verified} />
+              <Fragment key={profile.thUserId}>
+                <VerifyProfile pendingCode={pendingCode} verified={profile.verified} />
+                <ShowcaseToggle {...showcase} locked={!profile.verified} />
+              </Fragment>
             )}
           </div>
         ) : (

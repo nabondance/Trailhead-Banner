@@ -32,7 +32,7 @@ const STYLES = PROCEDURAL_STYLES.map((style) => ({ value: style.id, label: style
 
 function Library({ options, set, shape, sample }) {
   const current = banners.find((b) => b.src === options.backgroundLibraryUrl);
-  const favorites = useContext(FavoritesContext);
+  const favorites = useContext(FavoritesContext) ?? [];
   const isFavorite = (b) => favorites.includes(b.src);
   const sorted = [
     ...favorites.map((src) => banners.find((b) => b.src === src)),

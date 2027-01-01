@@ -86,9 +86,11 @@ export default function PhonePanel({ account, open, onOpenChange, button }) {
             </MenuLink>
           ))}
         </nav>
-        <Suspense>
-          <AccountLinks account={account} />
-        </Suspense>
+        {account && (
+          <Suspense>
+            <AccountLinks account={account} />
+          </Suspense>
+        )}
         <div className='mt-auto border-t pt-2'>
           <button
             type='button'

@@ -140,8 +140,8 @@ export default function HowToPage() {
           <section id='personalize-banner'>
             <h2>Customize it</h2>
             <p>
-              Open <strong>Customize your banner</strong> under the field: background, counters, rank, superbadges,
-              stamps and certifications each have their own tab. Generate again to see the result.
+              Open <strong>Customize</strong> under the field: background, counters, rank, superbadges, stamps and
+              certifications each have their own tab. Generate again to see the result.
             </p>
           </section>
 
@@ -149,7 +149,7 @@ export default function HowToPage() {
             <h2>Use your own background</h2>
             <ol>
               <li>
-                In <strong>Customize your banner</strong>, open the <strong>Background</strong> tab.
+                In <strong>Customize</strong>, open the <strong>Background</strong> tab.
               </li>
               <li>
                 Pick <strong>Upload</strong> or <strong>URL</strong>.
@@ -166,7 +166,8 @@ export default function HowToPage() {
             <h2>Set it on LinkedIn</h2>
             <p>
               Turn on <strong>Show LinkedIn photo</strong> under your banner to see what your profile photo will cover,
-              on a computer and in the app. The photo is not in the banner you download.
+              on a computer and in the app. The photo is not in the banner you download. If it covers certifications,
+              click <strong>Move certifications clear of it</strong>.
             </p>
             <div className='flex flex-col gap-8 sm:flex-col-reverse [&_h3]:mt-0'>
               <div>
@@ -208,8 +209,8 @@ export default function HowToPage() {
                 checked right away: found, private or not found.
               </li>
               <li>
-                Optional: in <strong>Customize your banner</strong>, add your company logo, or turn on the CSV export of
-                the team data.
+                Optional: in <strong>Customize</strong>, add your company logo, or turn on the CSV export of the team
+                data.
               </li>
               <li>
                 Click <strong>Generate banner</strong>, then <strong>Download</strong>.
@@ -253,12 +254,18 @@ export default function HowToPage() {
                 in your Trailhead company name for a minute.
               </li>
               <li>
+                Once your profile is verified, turn on <strong>Showcase your banner</strong> there to let your latest
+                banner appear on the home page, with your username. Banners with your own image are not shown.
+              </li>
+              <li>
                 Keep your own background images: 2, or 5 if you star the project on GitHub. Connect GitHub in{' '}
                 <a href='/account/settings'>Settings</a>, then click <strong>Check again</strong> after you star it.
               </li>
               <li>
-                If you <a href='/sponsors'>sponsor the project</a> on GitHub, Settings shows your sponsorship once
-                GitHub is connected.
+                If you <a href='/sponsors'>sponsor the project</a> on GitHub, you can remove the watermark from your own
+                banner. Connect GitHub in <a href='/account/settings'>Settings</a>, verify your{' '}
+                <a href='/account/trailhead'>Trailhead profile</a>, then turn it on in the Background options of My
+                banner.
               </li>
               <li>
                 Tap the heart on a background in the <a href='/gallery'>Gallery</a> to keep it in your favorites.

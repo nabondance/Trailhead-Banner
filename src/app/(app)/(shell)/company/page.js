@@ -19,7 +19,7 @@ export default async function CompanyPage() {
       title="Your team's banner"
       subtitle='The certifications, superbadges and Agentblazer levels of your team.'
     >
-      <LateFavoritesProvider favorites={getLateProfile((profile) => profile.favorites)}>
+      <LateFavoritesProvider favorites={getLateProfile((profile) => profile.favorites ?? null)}>
         <CompanyGenerator count={await getGenerationCount('company_banners')} />
       </LateFavoritesProvider>
     </GeneratorPage>

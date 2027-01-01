@@ -23,8 +23,9 @@ import { validateImageFile } from '@/utils/imageValidation';
 import BackgroundTab from './BackgroundTab';
 import BannerWorkspace from './BannerWorkspace';
 import CountLine from './CountLine';
-import CustomizeToggle from './CustomizeToggle';
 import { ItemPicker, LINK, Seg, SwitchRow, UploadZone } from './controls';
+import GenerateButton from './GenerateButton';
+import QuickBackgrounds from './QuickBackgrounds';
 import { BannerPlaceholder, Disclosure, GenerationError } from './feedback';
 import { AgentblazerMode, CertificationsTab, SuperbadgesTab } from './tabs';
 import TeamInput from './TeamInput';
@@ -57,6 +58,7 @@ const DEFAULTS = {
   certificationSort: 'count',
   certificationSortOrder: 'descendant',
   certificationAlignment: 'center',
+  certificationsClearOfPhoto: false,
   displayLastXCertifications: false,
   lastXCertifications: '',
   displaySuperbadges: true,
@@ -238,6 +240,7 @@ const TABS = [
         {...props}
         sorts={SORTS}
         expiredInfo='Counts certifications even after their expiry date. Expired ones appear in grayscale'
+        photo='the page logo'
       />
     ),
   },
@@ -309,7 +312,7 @@ export default function CompanyGenerator({ count }) {
   // Leaving the page stops the fetch loop and the render call
   useEffect(() => () => run.current?.abort(), []);
 
-  const generate = async (usernames, signal) => {
+  const generate = async (usernames, options, signal) => {
     if (missingBackground(options)) throw new UserFacingError('Add a background image first.');
     let request;
     try {
@@ -365,7 +368,8 @@ export default function CompanyGenerator({ count }) {
     setGenerated((n) => n + 1);
   };
 
-  const start = async () => {
+  // `changes`: options just changed, which the form doesn't hold yet
+  const start = async (changes) => {
     if (busy) return;
     const usernames = add(splitUsernames(draft));
     setDraft('');
@@ -388,7 +392,7 @@ export default function CompanyGenerator({ count }) {
     const { signal } = run.current;
     try {
       forgetRevealed();
-      await generate(usernames, signal);
+      await generate(usernames, { ...options, ...changes }, signal);
     } catch (error) {
       if (signal.aborted) return;
       console.error('Error generating the company banner:', error);
@@ -450,19 +454,15 @@ export default function CompanyGenerator({ count }) {
           {listError}
         </p>
         {!result && !busy && (
-          <Button
-            type='submit'
-            size='lg'
-            // Keeps the focus in the field: leaving it adds a line above, which would move the button from under the click
-            onMouseDown={(e) => e.preventDefault()}
-            className='h-11 w-full px-8 text-base font-semibold sm:w-auto'
-          >
-            Generate banner
-          </Button>
+          <div className='flex justify-center'>
+            <GenerateButton ready={team.length > 0 || Boolean(draft)} input={team.length} />
+          </div>
         )}
       </form>
 
-      {!started && <CustomizeToggle open={open} onOpenChange={setOpen} />}
+      {!started && (
+        <QuickBackgrounds options={options} set={set} open={open} onOpenChange={setOpen} className='max-w-xl' />
+      )}
 
       <p role='status' className='sr-only'>
         {busy ? 'Generating your banner' : result ? 'Your banner is ready' : ''}
@@ -475,6 +475,8 @@ export default function CompanyGenerator({ count }) {
                 src: busy ? null : result.imageUrl,
                 generated: !busy && upToDate,
                 tag: upToDate ? '' : 'Before your changes',
+                coveredOn:
+                  !busy && upToDate && !options.certificationsClearOfPhoto ? result.certificationsCoveredOn : [],
                 placeholder: busy && (
                   <BannerPlaceholder
                     size={SIZE}
@@ -490,7 +492,11 @@ export default function CompanyGenerator({ count }) {
             busy={busy}
             drawing={busy}
             onGenerate={start}
-            steps={result && <LinkedInCompanySteps />}
+            onClear={(changes) => {
+              set(changes);
+              start(changes);
+            }}
+            steps={started && <LinkedInCompanySteps />}
             actions={
               result?.csvData && (
                 <Button variant='outline' size='lg' onClick={exportCsv} className='h-11 px-4'>

@@ -5,7 +5,7 @@ Reference guide for user accounts: Supabase Auth with Google and GitHub, cookie 
 ## Rules
 
 - **Auth never gates the core loop.** Typing a username, generating and downloading a banner stays anonymous.
-- **Auth never slows or blocks banner generation.** The proxy skips every API route. `/api/banner/standard` only reads the session after the response is sent, to attribute the banner (see `banners`).
+- **Auth never slows or blocks banner generation.** The proxy skips every API route. `/api/banner/standard` only reads the session after the response is sent, to attribute the banner (see `banners`). The one exception: a request that asks for no watermark reads it before drawing, for 2 seconds at most (see [Banner without the watermark](#banner-without-the-watermark)).
 - **OAuth only** (Google, GitHub). No passwords, no email login: the Email provider is disabled in Supabase Auth.
 - **The browser never holds the service role key.** Signed-in reads and writes use the anon key with the user's session, under RLS.
 
@@ -51,16 +51,18 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `GET /auth/callback`                            | Exchanges the code for a session cookie, then redirects to `next`                                                                                                                                                                                                                                                                                  |
 | `POST /auth/link`                               | Adds Google or GitHub (form field `provider`) as a sign-in method of the signed-in account ("Connect" in the settings), then goes through `/auth/callback?link=<provider>` like a sign-in                                                                                                                                                          |
 | `POST /auth/signout`                            | Signs out and redirects to `/`. The browser's session cookies always go, even when Supabase can't be asked                                                                                                                                                                                                                                         |
-| `GET /api/account/me`                           | The signed-in user, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                                                                                                 |
+| `GET /api/account/me`                           | The signed-in user, what the header shows of them, their `profiles` row and when the session expires (renewed if needed), `401` when signed out. Rate limit `account` (60/min/IP)                                                                                                                                                                  |
 | `POST /api/account/trailhead`                   | Claims a Trailhead username (JSON `{ username }`, looked up on Trailhead without cache): `400` bad format, `415` not JSON, `422` unknown or private profile, `503` Trailhead unavailable. Rate limit `account`                                                                                                                                     |
 | `/api/account/verification`                     | `POST`: a code to add to the claimed Trailhead profile, `{ code }`. `PUT`: looks for it there, `{ verified }`. `410` code expired, `422` not found or private profile, `429` checked too often, `503` Trailhead unavailable. Rate limit `account`                                                                                                  |
-| `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its `profiles`, `progress_snapshots` and `account_backgrounds` rows; its `banners` rows stay, with `user_id` set to null. Its latest banner and its background images are deleted from Blob. Clears the session cookies. Rate limit `account` |
+| `POST /api/account/delete`                      | Deletes the signed-in account for good (JSON `{ confirm: 'delete' }`): the auth user, and by cascade its rows in the tables below; its `banners` rows stay, with `user_id` set to null. Its latest banner, its background images and its showcased banner are deleted from Blob in the same call. Clears the session cookies. Rate limit `account` |
 | `POST /api/account/favorites`                   | Keeps a library background in the account, or drops it (JSON `{ background, favorite }`, `background` a `src` of `banners.json`). Returns the saved list, newest first. Rate limit `account`                                                                                                                                                       |
 | `POST /api/account/setup`                       | Keeps a banner setup in place of the previous one (JSON `{ setup }`), `null` clears it. The other `preferences` stay. Returns the setup as saved. Rate limit `account`                                                                                                                                                                             |
 | `GET /api/account/latest-banner`                | The image of the last banner made of the claimed profile (PNG): `404` when none is kept, `502` when Blob does not give it (8 seconds at most). Rate limit `account`                                                                                                                                                                                |
 | `POST /api/account/notice`                      | Hides the out of date notice (JSON `{ banner, seen }`: the date of the last banner and the changes shown) until there is more to say. `400` invalid. Rate limit `account`                                                                                                                                                                          |
 | `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
 | `POST /api/account/sponsor`                     | Checks the GitHub sponsorship now. Returns `{ sponsor, checked }`, `sponsor` `{ monthly, oneTime }` (dollars or null) or null. The rest is as for the star                                                                                                                                                                                         |
+| `GET /api/account/showcase`                     | What the toggle shows: `{ enabled, empty }`, `empty` when it is on with nothing to show yet. Rate limit `account`                                                                                                                                                                                                                                  |
+| `POST /api/account/showcase`                    | Shows the last banner of the verified profile on the home page, or stops (JSON `{ enabled }`). Returns the same as `GET`. `400` invalid. To turn it on: `403` not verified, `503` not available. Rate limit `account`                                                                                                                              |
 | `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
 | `/api/account/backgrounds/<id>`                 | One kept image. `GET`: the JPEG, cached by the browser for 30 days when `?v=` is its current version. `PUT` `{ image }`: another image under the same id. `DELETE`. `404` when gone. Rate limit `account`                                                                                                                                          |
 
@@ -75,9 +77,10 @@ The account pages (`/account`, `/account/banner`, `/account/favorites`, `/accoun
 With Cache Components (`cacheComponents` in `next.config.mjs`), the pages are prerendered and served from the CDN; only what depends on the visitor is rendered on each request:
 
 - **Header**: the account slot (`AccountSlot`, in `Suspense`, in a space as wide as "Sign in")
-- **Home**: the form (`PersonalGenerator`), over an inert copy of the signed-out one
+- **Home**: the form (`PersonalGenerator`), over an inert copy of the signed-out one. The banner strip (`Showcase`) is the same for everyone, so it is prerendered
 - **Company, Gallery, Rewind**: favorites or username, as a promise that the client component reads with `useSettled()`
 - **Account pages, login, personal Rewind links**: the whole page (`instant = false`)
+- **404**: nothing. Vercel serves this page as a file, which Next only makes when all of it is prerendered: the browser fills the account slot from `/api/account/me` (`useAccount`)
 
 Never read the session in a `'use cache'` function: its result is shared between visitors.
 
@@ -151,13 +154,13 @@ The total and the days include banners made for other profiles (a colleague's); 
 
 One row per account, Trailhead profile and UTC day: the figures behind "Your progress".
 
-| Column                                                        | Type     | Written by                                                  |
-| ------------------------------------------------------------- | -------- | ----------------------------------------------------------- |
-| `user_id`                                                     | uuid, PK | `/api/banner/standard` (FK `auth.users`, cascade on delete) |
-| `th_user_id`                                                  | text, PK | `/api/banner/standard`                                      |
-| `taken_on`                                                    | date, PK | `/api/banner/standard`, the UTC day                         |
-| `badges`, `superbadges`, `certifications`, `points`, `trails` | integer  | `/api/banner/standard`; certifications not expired          |
-| `rank`, `agentblazer`                                         | text     | `/api/banner/standard`; the level's title                   |
+| Column                                                        | Type     | Written by                                                         |
+| ------------------------------------------------------------- | -------- | ------------------------------------------------------------------ |
+| `user_id`                                                     | uuid, PK | `/api/banner/standard` (FK `auth.users`, cascade on delete)        |
+| `th_user_id`                                                  | text, PK | `/api/banner/standard`                                             |
+| `taken_on`                                                    | date, PK | `/api/banner/standard`, the UTC day                                |
+| `badges`, `superbadges`, `certifications`, `points`, `trails` | integer  | `/api/banner/standard`; certifications neither expired nor retired |
+| `rank`, `agentblazer`                                         | text     | `/api/banner/standard`; the level's title                          |
 
 Written after the response with the service role (`src/utils/account/recordProgress.js`), only for the claimed profile, and only the figures that banner loaded: a missing one stays null, or as an earlier banner of the day left it.
 Once the account verifies its profile, the banners made for it before, by anyone, are added too (`src/utils/account/pastProgress.js`): live site only, one row per day, and a day that already has a row stays as it is.
@@ -181,6 +184,32 @@ One row per background image a user keeps.
 
 RLS, owner only: a user can read their own rows except `url` (column grants), and write none. `anon` has no access.
 
+### `showcased_banners`
+
+One row per account that has "Showcase your banner" on. Turned off, the row goes once its files are deleted.
+
+| Column             | Type        | Written by                                                              |
+| ------------------ | ----------- | ----------------------------------------------------------------------- |
+| `user_id`          | uuid, PK    | server (FK `profiles`, cascade on delete)                               |
+| `th_user_id`       | text        | server: the verified profile when the toggle was turned on              |
+| `enabled`          | boolean     | server: the toggle. False: files still to delete                        |
+| `folder`           | uuid        | default: the folder of the account's files in Blob                      |
+| `image_url`        | text        | server: the file shown, null when there is nothing to show              |
+| `image_updated_at` | timestamptz | server: when the last change started (a drawing, a removal, the toggle) |
+| `created_at`       | timestamptz | default                                                                 |
+
+### `showcase_blocked`
+
+The Trailhead profiles kept off the home page, whatever account claims them. A row stays when the account is deleted, as the Legal page says.
+
+| Column       | Type        | Written by          |
+| ------------ | ----------- | ------------------- |
+| `th_user_id` | text, PK    | by hand in Supabase |
+| `created_at` | timestamptz | default             |
+
+RLS, server only: users and `anon` have no access to these two tables.
+Without them, the site works and turning the toggle on answers with an error.
+
 ## Profile verification
 
 Anyone can claim any username. On `/account/trailhead`, a user can prove the profile is theirs: Trailhead has no login for other sites, so they add a code to the company name of their profile, one of the few fields it shows publicly (`VerifyProfile`, `src/utils/account/verification.js`).
@@ -189,6 +218,7 @@ Anyone can claim any username. On `/account/trailhead`, a user can prove the pro
 - `PUT` reads the profile from Trailhead, never from the cache, and checks that its `id` is still `th_user_id` and that the company name contains the code. An edit shows there within seconds. One check at a time per account, 3 seconds apart, on top of the `account` limit
 - Then the past banners are added to the progress, `th_verified_at` is set, and the code is deleted. A failure on the way leaves the code valid, to check again
 - One verified owner per Trailhead profile: a new proof takes it from the previous account, which keeps the progress it has
+- The showcase is off after a verification, for both accounts (see [Showcase](#showcase))
 
 ## Generator when signed in
 
@@ -205,7 +235,7 @@ The Rewind page opens with the claimed username in its field.
 
 `/account` and the home page say what changed on the claimed profile since its last banner: a new rank, certifications, superbadges, other badges (`bannerNews.js` and `outdatedBanner.js` in `src/utils/account/`).
 
-- Only what that banner shows is compared. Lower counts and expired certifications are not news
+- Only what that banner shows is compared. Lower counts and expired certifications are not news, nor are retired ones unless that banner includes them
 - A certification counts when the banner did not have it and it is dated at most 7 days before the banner: it can reach Trailhead late
 - No extra Trailhead call. The home page uses the answers of `warmBannerData()` and the cache, so it shows no notice without Redis. `/account` uses the data its overview reads
 - What a new banner would read from the cache comes first, so regenerating always clears the notice. It can then appear up to 30 minutes after the change
@@ -236,6 +266,23 @@ The account pages wait at most 2 seconds for Blob, then show without the image.
 
 Deleting the account in the settings deletes its images first, and once more after, for a banner that was being made meanwhile. A user deleted from the Supabase dashboard leaves theirs until it expires.
 
+## Showcase
+
+"Showcase your banner" on `/account/trailhead`, for verified profiles only, is the one opt-in to have a banner on the home page (`showcase.js` and `showcaseImage.js` in `src/utils/account/`).
+
+- **What is shown**: the newest banner of the verified profile, when its background is from the library, procedural or a solid color. A newest banner with an uploaded, kept or linked image takes the previous one off
+- **Never the user's file**: the server draws the banner again from its options cleaned by `readSetup()`, at half size, and checks that the profile drawn is the verified one. No image given in a request can reach the home page
+- **When**: when the toggle is turned on, and after each banner of that profile made while signed in, after the response
+- **File**: each drawing has its own, `showcase/<folder>/<start time>-<random>.webp`. Once uploaded, it is shown only if the showcase is still on for this profile and nothing newer changed it; then the older files are deleted. Otherwise the drawing deletes its own. Files expire after 90 days
+- **Off**: with the toggle, when another profile is claimed, when another account verifies the profile, and when the account is deleted. The files are deleted each time
+- **When Blob fails**: the showcase is off all the same, and the row stays with `enabled` false. The files are deleted on the next banner made while signed in, change of the toggle or visit of `/account/trailhead`. Only the deletion of the account stops there, to try again
+- **Blocked**: the files are deleted on the next banner or change of the toggle. The user is not told
+- A user deleted from the Supabase dashboard leaves the file in Blob, where nothing shows it, until it expires
+- The row has no environment, like `progress_snapshots`: a banner made while signed in on a preview site replaces the one on the live site
+
+`getShowcasedMembers()` (`src/utils/showcasedBanners.js`) gives the home page at most 12 members a week, the same for everyone: they are sorted by a hash of the week (from Monday, UTC) and the account. Below 6 members, the strip shows the gallery examples after them.
+It leaves out blocked profiles and banners older than 90 days, checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it.
+
 ## GitHub star
 
 An account whose linked GitHub user starred the repository can keep 5 background images instead of 2 (`src/utils/account/githubStar.js`). Nobody is asked for a GitHub permission.
@@ -247,7 +294,7 @@ An account whose linked GitHub user starred the repository can keep 5 background
 
 ## GitHub Sponsors
 
-The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). It gives nothing more yet: `sponsor_monthly` and `sponsor_one_time` are there for later perks.
+The settings show whether the account's linked GitHub user sponsors nabondance, and at which level (`src/utils/account/githubSponsor.js`). Any level gives a [banner without the watermark](#banner-without-the-watermark).
 
 - Source: the sponsorships nabondance receives, past and private ones included, read with `GITHUB_TOKEN` and kept 10 minutes in Redis for all accounts. GitHub only gives them to a classic token of nabondance with the `read:user` scope. Without it, nothing is checked
 - A monthly sponsorship counts while GitHub says it is active, a one-time payment for a year. An account can have both; with several of the same kind, the highest amount counts
@@ -255,8 +302,20 @@ The settings show whether the account's linked GitHub user sponsors nabondance, 
 - Organizations that sponsor are ignored
 - When GitHub hides a sponsorship from the token and the user is not among the others, there is no answer: the stored one stays
 - Private sponsors: the list never leaves the server, and only the account itself sees its sponsorship
-- Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`)
+- Checked at the same times as the star, with the same rules when GitHub doesn't answer or the GitHub account changes (`githubCheck.js`). An answer older than 24 hours is also checked again after a banner or a preview that asked for no watermark
 - The Sponsors page does not use it: its list is `src/data/sponsors.json`, by hand
+
+## Banner without the watermark
+
+A sponsor can remove the "thb.nabondance.me" watermark from their own banner: "Remove the watermark", at the end of the Background tab, off by default and kept in the setup (`displayWatermark: false`).
+
+- The server decides for each banner and each preview (`readWatermarkAccess()` in `src/utils/account/watermark.js`): signed in, sponsor, profile verified, and the Trailhead user ID of the banner is the verified one. Otherwise the watermark stays, and `/api/banner/standard` says so in one warning
+- `displayWatermark` in the request only asks. The renderer never reads it: the decision reaches it apart from the options, which are the body of the request
+- Only a request that asks reads the session before drawing. A failure, or no answer in 2 seconds, keeps the watermark and never fails the banner
+- That request refreshes an expired session itself (`findApiUser()`), unlike the others, and its user is reused to attribute the banner: once refreshed, the cookie of the request is out of date
+- When the sponsorship ends, the watermark is back after the next check: one banner can still go without it. The option is then locked, and the saved choice stays in the setup without effect
+- The company banner and the banners of other profiles always have it
+- The pages show the option on My banner and, signed in, on the home page. It is locked, with a link to what is missing, until `watermarkPerk()` says `ready`
 
 ## Own background images
 
@@ -270,7 +329,7 @@ After each change, files of the account without a row and older than 10 minutes 
 
 ## LinkedIn photo
 
-"Show LinkedIn photo" draws the provider's photo over the banner, in the browser only. The shell layout gives it as a promise (`LinkedInPhotoContext`), so no page waits for it. The positions are in `src/components/app/generator/linkedInPlacements.js`.
+"Show LinkedIn photo" draws the provider's photo over the banner, in the browser only. The shell layout gives it as a promise (`LinkedInPhotoContext`), so no page waits for it. The positions are in `src/banner/linkedInPlacements.js`, shared with the banner renderers.
 
 ## Profile photo
 
