@@ -90,17 +90,15 @@ export default function BannerStrip({ members, examples }) {
             </Link>
           )}
         </h2>
-        {membersOnly && (
-          <Hint about='Banners of the week'>
-            <p>
-              Yours can be here too: verify your Trailhead profile in your account, then turn on{' '}
-              <Link href='/account/trailhead' prefetch={false} className={LINK}>
-                Showcase your banner
-              </Link>
-              .
-            </p>
-          </Hint>
-        )}
+        <Hint about='Your banner here'>
+          <p>
+            Yours can be here too: verify your Trailhead profile in your account, then turn on{' '}
+            <Link href='/account/trailhead' prefetch={false} className={LINK}>
+              Showcase your banner
+            </Link>
+            .
+          </p>
+        </Hint>
       </div>
       {/* Its own background: the page's dots never sit behind a username or a fading banner */}
       <div className='mt-6 bg-background has-[[role=group]:focus-visible]:rounded-lg has-[[role=group]:focus-visible]:ring-2 has-[[role=group]:focus-visible]:ring-ring'>
