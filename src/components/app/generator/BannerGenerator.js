@@ -223,7 +223,7 @@ export default function BannerGenerator({ count, start, outdated }) {
               enterKeyHint='go'
               data-lpignore='true'
               data-form-type='other'
-              className={`block h-15 w-full resize-none overflow-hidden rounded-[10px] border bg-card py-[17px] pr-11 pl-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 ${border ?? 'border-input'}`}
+              className={`block h-15 w-full resize-none overflow-hidden rounded-lg border bg-card py-[17px] pr-11 pl-4 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 ${border ?? 'border-input'}`}
             />
             <span aria-hidden='true' className='pointer-events-none absolute top-[22px] right-4 [&_svg]:size-4'>
               {icon}

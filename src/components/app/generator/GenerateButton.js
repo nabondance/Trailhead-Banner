@@ -1,26 +1,40 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { hash, REDUCED_MOTION, sizeCanvas } from '@/components/app/dotCanvas';
 import { Button } from '@/components/ui/button';
 
 const STEP = 7;
 const MAX_RADIUS = 2.3;
 const LABEL_GAP = 10;
-const CORNER = 10;
+const BREATH_SECONDS = 4.5;
 const POINTER_REACH = 44;
 const WAVE_SECONDS = 1.2;
 
 const between = (value) => Math.max(0, Math.min(1, value));
 const bump = (distance, width) => Math.exp(-((distance / width) ** 2));
 
-const outsideCorner = (x, y, width, height) => {
-  const dx = Math.max(CORNER - x, x - width + CORNER);
-  const dy = Math.max(CORNER - y, y - height + CORNER);
-  return dx > 0 && dy > 0 && Math.hypot(dx, dy) > CORNER - 2.5;
+// How far the dots go from each side, in px, by width of the button
+const REACHES = [
+  { from: 0, reach: 54, className: '@min-[310px]:hidden' },
+  { from: 310, reach: 72, className: 'hidden @min-[310px]:block @min-[350px]:hidden' },
+  { from: 350, reach: 90, className: 'hidden @min-[350px]:block' },
+];
+const SIDES = ['left', 'right'];
+
+const closenessOf = (ready) => (ready ? 1.1 : 0.9);
+const makeDot = (side, column, row) => ({
+  column,
+  edge: 5 + column * STEP,
+  chance: hash(side === 'left' ? column + 1 : -column - 1, row + 1),
+});
+// Thinned out at random toward the label
+const restSize = ({ edge, chance }, reach, closeness) => {
+  const near = between(1 - edge / (reach * closeness));
+  return near ** 0.9 * between((near ** 0.6 - chance) * 6);
 };
 
-// The same grid on both sides, thinned out at random toward the label and never behind it
+// The same grid from both sides, never behind the label
 function makeDots(width, height, label) {
   const columns = Math.floor((width - STEP) / STEP);
   const rows = Math.floor((height - STEP) / STEP);
@@ -33,17 +47,52 @@ function makeDots(width, height, label) {
     for (let j = 0; j <= rows; j++) {
       const x = left + i * STEP;
       const y = top + j * STEP;
-      const onLabel = x > labelLeft && x < labelRight && Math.abs(y - height / 2) < label.offsetHeight / 2;
-      if (onLabel || outsideCorner(x, y, width, height)) continue;
-      dots.push({ x, y, edge: Math.min(x, width - x) / labelLeft, chance: hash(i + 1, j + 1) });
+      if (x > labelLeft && x < labelRight && Math.abs(y - height / 2) < label.offsetHeight / 2) continue;
+      dots.push({ x, y, ...(i <= columns - i ? makeDot('left', i, j) : makeDot('right', columns - i, j)) });
     }
-  return dots;
+  return { dots, reach: Math.min(REACHES.findLast(({ from }) => width >= from).reach, labelLeft) };
 }
+
+// Where `makeDots` starts its grid, for any size of the button. In a transform: `left` and `top` lose the half pixels
+const gridStart = (size) => `(${STEP / 2}px + mod(${size}, ${STEP}px) / 2)`;
+const gridFrom = (side) =>
+  `translate(calc(${side === 'left' ? 1 : -1} * ${gridStart('100cqw')}), calc(${gridStart('100cqh')}))`;
+
+// One path per size of dot, to keep the page light
+function restPaths(side, reach, closeness) {
+  const paths = {};
+  for (let column = 0; column * STEP < reach * closeness; column++)
+    for (let row = 0; row < 8; row++) {
+      const radius = (MAX_RADIUS * restSize(makeDot(side, column, row), reach, closeness)).toFixed(1);
+      const x = side === 'left' ? column * STEP : 1 - column * STEP;
+      if (radius >= 0.3) paths[radius] = `${paths[radius] ?? ''}M${x} ${row * STEP}h.01`;
+    }
+  return Object.entries(paths);
+}
+
+// The dots as the canvas first draws them, in the page itself: the button never shows without them while it loads
+const FirstDots = memo(function FirstDots({ ready }) {
+  return REACHES.map(({ reach, className }) =>
+    SIDES.map((side) => (
+      <svg
+        key={`${reach}-${side}`}
+        stroke='currentColor'
+        strokeLinecap='round'
+        className={`absolute top-0 size-px overflow-visible ${side === 'left' ? 'left-0' : 'right-0'} ${className}`}
+        style={{ transform: gridFrom(side) }}
+      >
+        {restPaths(side, reach, closenessOf(ready)).map(([radius, d]) => (
+          <path key={radius} strokeWidth={2 * radius} d={d} />
+        ))}
+      </svg>
+    ))
+  );
+});
 
 /**
  * The main action of the generator pages, with the dots of the page margins on both sides of its label. They come closer
  * to it once there is something to generate (`ready`) and again under the mouse, and a wave crosses them each time
- * `input` changes. While `busy`, waves keep crossing the button. It submits its form, or calls `onClick`.
+ * `input` changes. At rest they breathe. While `busy`, waves keep crossing the button. It submits its form, or calls `onClick`.
  */
 export default function GenerateButton({
   ready = true,
@@ -53,6 +102,7 @@ export default function GenerateButton({
   className = 'h-15 w-full text-xl sm:w-72 md:w-80',
 }) {
   const canvasRef = useRef(null);
+  const firstDotsRef = useRef(null);
   const labelRef = useRef(null);
   const field = useRef(null);
 
@@ -64,16 +114,21 @@ export default function GenerateButton({
     const reduced = matchMedia(REDUCED_MOTION);
     const state = { ready: false, busy: false, pointer: null, pulses: [], ripple: null };
     let dots = [];
+    let reach = 0;
     let width = 0;
     let height = 0;
     let hover = 0;
-    let filled = null;
+    let closeness = null;
+    let breath = 0;
+    let visible = false;
     let raf = 0;
 
-    const sizeOf = ({ x, y, edge, chance }, now) => {
+    const sizeOf = (dot, now) => {
+      const { x, y, column, chance } = dot;
       if (state.busy && !reduced.matches) return between(Math.sin(x / 22 - now * 5 + chance * 1.2) * 0.9);
-      const near = between(1 - edge / (0.9 + 0.2 * filled + 0.45 * hover));
-      let size = near ** 0.9 * between((near ** 0.6 - chance) * 6);
+      // Each breath starts at the sides and travels to the label
+      const air = breath * Math.sin((now * 2 * Math.PI) / BREATH_SECONDS - column * 0.14);
+      let size = restSize(dot, reach, closeness + 0.45 * hover + 0.2 * air) * (1 + 0.18 * air);
       for (const start of state.pulses) size = Math.max(size, bump(x - (now - start) * 420, 24) * 0.7);
       if (state.ripple) {
         const travelled = (now - state.ripple.start) * 420;
@@ -89,11 +144,12 @@ export default function GenerateButton({
     const draw = (ms) => {
       const now = ms / 1000;
       const hoverTarget = button.matches(':hover, :focus-visible') ? 1 : 0;
-      const filledTarget = state.ready ? 1 : 0;
+      const closenessTarget = closenessOf(state.ready);
       const towards = (value, target, speed) =>
         reduced.matches || Math.abs(target - value) < 0.01 ? target : value + (target - value) * speed;
       hover = towards(hover, hoverTarget, 0.14);
-      filled = filled === null ? filledTarget : towards(filled, filledTarget, 0.1);
+      closeness = closeness === null ? closenessTarget : towards(closeness, closenessTarget, 0.1);
+      breath = reduced.matches ? 0 : towards(breath, 1, 0.03);
       state.pulses = state.pulses.filter((start) => now - start < WAVE_SECONDS);
       if (state.ripple && now - state.ripple.start > WAVE_SECONDS) state.ripple = null;
 
@@ -106,14 +162,9 @@ export default function GenerateButton({
         ctx.arc(dot.x, dot.y, radius, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Nothing runs at rest
-      const moving =
-        hover !== hoverTarget ||
-        filled !== filledTarget ||
-        state.pulses.length > 0 ||
-        state.ripple ||
-        (state.busy && !reduced.matches);
-      raf = moving ? requestAnimationFrame(draw) : 0;
+      firstDotsRef.current.hidden = true;
+      const settling = hover !== hoverTarget || closeness !== closenessTarget;
+      raf = visible && (settling || !reduced.matches) ? requestAnimationFrame(draw) : 0;
     };
     const redraw = () => {
       raf ||= requestAnimationFrame(draw);
@@ -138,13 +189,19 @@ export default function GenerateButton({
       width = button.clientWidth;
       height = button.clientHeight;
       sizeCanvas(canvas, width, height);
-      dots = makeDots(width, height, label);
+      ({ dots, reach } = makeDots(width, height, label));
       redraw();
     });
     observer.observe(button);
     observer.observe(label);
+    const onScreen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) redraw();
+    });
+    onScreen.observe(button);
     return () => {
       observer.disconnect();
+      onScreen.disconnect();
       cancelAnimationFrame(raf);
     };
   }, []);
@@ -180,8 +237,11 @@ export default function GenerateButton({
         onClick?.();
       }}
       aria-disabled={busy}
-      className={`relative overflow-hidden rounded-[10px] font-brand font-normal hover:bg-primary aria-disabled:cursor-default ${className}`}
+      className={`relative overflow-hidden font-brand font-normal hover:bg-primary aria-disabled:cursor-default ${className}`}
     >
+      <span ref={firstDotsRef} aria-hidden='true' className='pointer-events-none absolute inset-0 @container-size'>
+        <FirstDots ready={ready} />
+      </span>
       <canvas ref={canvasRef} aria-hidden='true' className='pointer-events-none absolute top-0 left-0' />
       {/* Both labels take the same space: the dots don't move while busy */}
       <span ref={labelRef} className='relative grid text-center *:col-start-1 *:row-start-1'>

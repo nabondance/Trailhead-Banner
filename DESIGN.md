@@ -59,9 +59,9 @@ Use the Tailwind names (`bg-primary`, `text-brand`, `bg-logo`, `text-muted-foreg
 
 ### Generator pages (home, company, Rewind)
 
-- **Field + action**: input and primary button on one line, same height (`h-15`, stacked on phones). The field takes a username or a profile URL
+- **Field + action**: input and primary button on one line, same height (`h-15`, stacked on phones), both with the usual `rounded-lg`. The field takes a username or a profile URL
 - **Generate button** (`GenerateButton`, in the forms, and at `h-11` next to a banner that is out of date): logo blue, the label in Anta in the center, the dots of the page margins on both sides in ink. They thin out toward the label, never behind it, and come closer once there is something to generate.
-  A wave crosses them at each key, they swell under the mouse, and waves keep crossing the button while it is busy. Still with reduced motion. The one button with dots, the others stay plain
+  At rest they breathe, one slow breath going from the sides to the label. A wave crosses them at each key, they swell under the mouse, and waves keep crossing the button while it is busy. Still with reduced motion. The dots are in the page before the script, so the button never shows without them. The one button with dots, the others stay plain
 - **Quick backgrounds** (`QuickBackgrounds`, home and company): five backgrounds, one click each, four from the library (the current one and favorites first) and one procedural, then an outlined "Customize" button that opens every option. Three per row on phones. Plain grey until the visitor's favorites are known, so the pictures never change after they show. Once the options are open, only the button stays, full width
 - **Username check**: an icon inside the field (check, lock for private, alert for not found) and a message below; a private profile gets a "Make it public" link to `/how-to#make-profile-public`
 - **Counter**: one line above the form, "Already **45,130** banners generated, and counting". The number in Anta and `text-brand` (Rewind: `text-rewind`), its digits rolling like an odometer when it changes; the words in muted Inter.
