@@ -5,7 +5,7 @@ import { Minus, Plus } from 'lucide-react';
 import Cropper from 'react-easy-crop';
 import { Button } from '@/components/ui/button';
 
-const ZOOM_HEADROOM = 3;
+const MAX_ZOOM = 3;
 
 /**
  * Crop of an uploaded background to the banner's shape. `crop` is { upload, area, skipped, position, zoom }; `onChange`
@@ -15,9 +15,7 @@ export default function BannerCropper({ src, size, crop, onChange }) {
   const aspectRatio = size.width / size.height;
   const containerRef = useRef(null);
   const [width, setWidth] = useState(0);
-  const [minZoom, setMinZoom] = useState(1);
   const cropSize = { width, height: Math.round(width / aspectRatio) };
-  const zoom = Math.max(crop.zoom, minZoom);
 
   // react-easy-crop needs the crop size in pixels to fill the box
   useEffect(() => {
@@ -25,19 +23,6 @@ export default function BannerCropper({ src, size, crop, onChange }) {
     observer.observe(containerRef.current);
     return () => observer.disconnect();
   }, []);
-
-  // The image always covers the crop area: no empty bars
-  useEffect(() => {
-    let stale = false;
-    const image = new Image();
-    image.onload = () => {
-      if (!stale) setMinZoom(Math.max(1, aspectRatio / (image.naturalWidth / image.naturalHeight)));
-    };
-    image.src = src;
-    return () => {
-      stale = true;
-    };
-  }, [src, aspectRatio]);
 
   // Not onCropComplete: it stays silent when only the position changes from outside (Reset crop)
   const onCropAreaChange = useCallback((_, area) => onChange({ area }), [onChange]);
@@ -58,10 +43,11 @@ export default function BannerCropper({ src, size, crop, onChange }) {
             key={crop.upload}
             image={src}
             crop={crop.position}
-            zoom={zoom}
+            zoom={crop.zoom}
             aspect={aspectRatio}
-            minZoom={minZoom}
-            maxZoom={minZoom * ZOOM_HEADROOM}
+            // At zoom 1, the image covers the crop area whatever its shape: no empty bars
+            objectFit='cover'
+            maxZoom={MAX_ZOOM}
             cropSize={cropSize}
             onCropChange={(position) => onChange({ position })}
             onZoomChange={(value) => onChange({ zoom: value })}
@@ -74,10 +60,10 @@ export default function BannerCropper({ src, size, crop, onChange }) {
           <Minus className='size-4' />
           <input
             type='range'
-            min={minZoom}
-            max={minZoom * ZOOM_HEADROOM}
+            min={1}
+            max={MAX_ZOOM}
             step={0.01}
-            value={zoom}
+            value={crop.zoom}
             disabled={crop.skipped}
             onChange={(e) => onChange({ zoom: Number(e.target.value) })}
             aria-label='Zoom'

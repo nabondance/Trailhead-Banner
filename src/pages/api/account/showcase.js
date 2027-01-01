@@ -2,6 +2,7 @@ import { getLastOwnBanner } from '../../../utils/account/accountData';
 import { canShowcase, readShowcase, startShowcase, stopShowcase, toggleState } from '../../../utils/account/showcase';
 import { refreshShowcase } from '../../../utils/account/showcaseImage';
 import { requireAccountRequest } from '../../../utils/auth/apiClient';
+import { enforceRateLimit } from '../../../utils/rateLimit';
 
 export const config = { api: { bodyParser: { sizeLimit: '16kb' } } };
 
@@ -24,6 +25,8 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Say if it is on or off' });
   }
   if (enabled && !canShowcase()) return res.status(503).json({ error: 'The showcase is not available' });
+  // Turning it on draws a banner
+  if (enabled && !(await enforceRateLimit(req, res, 'standard'))) return;
 
   try {
     if (req.method === 'POST' && enabled) {
