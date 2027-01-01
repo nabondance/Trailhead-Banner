@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import FadingBlurImage from '@/components/app/FadingBlurImage';
 import usePageLoaded from '@/components/app/usePageLoaded';
+import { Hint, LINK } from './controls';
 
 const SIZES = '(max-width: 639px) 280px, 480px';
 const SECONDS_PER_BANNER = 14;
@@ -76,18 +77,31 @@ export default function BannerStrip({ members, examples }) {
   ));
   return (
     <section aria-labelledby='banner-strip-title' className='mx-auto mt-20 w-full max-w-7xl text-center'>
-      <h2 id='banner-strip-title' className='text-xl font-semibold'>
-        {membersOnly ? (
-          'Banners of the week'
-        ) : (
-          <Link
-            href='/gallery'
-            className='relative rounded-sm underline decoration-primary underline-offset-4 outline-none after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring'
-          >
-            Example banners
-          </Link>
+      <div className='flex items-center justify-center gap-2'>
+        <h2 id='banner-strip-title' className='text-xl font-semibold'>
+          {membersOnly ? (
+            'Banners of the week'
+          ) : (
+            <Link
+              href='/gallery'
+              className='relative rounded-sm underline decoration-primary underline-offset-4 outline-none after:absolute after:inset-x-0 after:-inset-y-2 focus-visible:ring-2 focus-visible:ring-ring'
+            >
+              Example banners
+            </Link>
+          )}
+        </h2>
+        {membersOnly && (
+          <Hint about='Banners of the week'>
+            <p>
+              Yours can be here too: verify your Trailhead profile in your account, then turn on{' '}
+              <Link href='/account/trailhead' prefetch={false} className={LINK}>
+                Showcase your banner
+              </Link>
+              .
+            </p>
+          </Hint>
         )}
-      </h2>
+      </div>
       {/* Its own background: the page's dots never sit behind a username or a fading banner */}
       <div className='mt-6 bg-background has-[[role=group]:focus-visible]:rounded-lg has-[[role=group]:focus-visible]:ring-2 has-[[role=group]:focus-visible]:ring-ring'>
         <div

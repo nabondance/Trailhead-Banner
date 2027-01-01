@@ -20,7 +20,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 
 export const LINK = 'font-medium text-foreground underline decoration-primary underline-offset-4';
 
-function Hint({ about, children }) {
+export function Hint({ about, children }) {
   return (
     <Popover>
       <PopoverTrigger
