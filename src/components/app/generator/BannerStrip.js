@@ -1,15 +1,26 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import FadingBlurImage from '@/components/app/FadingBlurImage';
 import usePageLoaded from '@/components/app/usePageLoaded';
 import { Hint, LINK } from './controls';
 
 const SIZES = '(max-width: 639px) 280px, 480px';
-const SECONDS_PER_BANNER = 14;
+const SECONDS_PER_BANNER = 11;
 // With fewer, the examples come after them
 const ENOUGH_MEMBERS = 6;
+
+// Where the loop starts, 0 to 1: drawn in the browser, since the page is prerendered, the same for everyone
+let visitTurn;
+const readTurn = () => (visitTurn ??= Math.random());
+const noTurn = () => 0;
+const neverChanges = () => () => {};
+
+const turned = (list, turn) => {
+  const start = Math.floor(turn * list.length);
+  return [...list.slice(start), ...list.slice(0, start)];
+};
 
 function Banner({ src, alt, username, caption, preview, hold, early, onError }) {
   return (
@@ -40,11 +51,13 @@ function Banner({ src, alt, username, caption, preview, hold, early, onError }) 
 
 /**
  * Banners sliding slowly in a loop: those of `members`, followed by the gallery `examples` while there are fewer than
- * ENOUGH_MEMBERS. It starts once the page is loaded. With reduced motion, it stands still and is scrolled by hand.
+ * ENOUGH_MEMBERS. Each visit starts at a random one, since few people stay until the last. It starts once the page is
+ * loaded. With reduced motion, it stands still and is scrolled by hand.
  * @param {{ members: { src: string, username: string }[], examples: { src: string, alt: string, preview: string }[] }} props
  */
 export default function BannerStrip({ members, examples }) {
   const loaded = usePageLoaded();
+  const turn = useSyncExternalStore(neverChanges, readTurn, noTurn);
   // The cached page can still list a banner whose image was deleted
   const [missing, setMissing] = useState([]);
   const strip = useRef(null);
@@ -58,9 +71,9 @@ export default function BannerStrip({ members, examples }) {
     observer.observe(strip.current);
     return () => observer.disconnect();
   }, [loaded]);
-  const present = members.filter(({ src }) => !missing.includes(src));
+  const present = turned(members, turn).filter(({ src }) => !missing.includes(src));
   const membersOnly = present.length >= ENOUGH_MEMBERS;
-  const shown = membersOnly ? present : [...present, ...examples];
+  const shown = membersOnly ? present : [...present, ...turned(examples, turn)];
 
   const items = shown.map((banner) => (
     <Banner
