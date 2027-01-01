@@ -26,7 +26,7 @@ const SIDES = ['left', 'right'];
 const closenessOf = (ready) => (ready ? 1.1 : 0.9);
 const makeDot = (side, column, row) => ({
   column,
-  edge: 5 + column * STEP,
+  edge: column * STEP,
   chance: hash(side === 'left' ? column + 1 : -column - 1, row + 1),
 });
 // Thinned out at random toward the label
@@ -42,29 +42,25 @@ const clearOf = (text, x, y, width, height, chance) => {
   return between((distance - chance * 14) / 5);
 };
 
-// The same grid from both sides, never behind the label
+// A grid from each side, as far from it as from the top and bottom. Where the two meet, behind the label, there are no dots
 function makeDots(width, height, label) {
-  const columns = Math.floor((width - STEP) / STEP);
-  const rows = Math.floor((height - STEP) / STEP);
-  const left = (width - columns * STEP) / 2;
-  const top = (height - rows * STEP) / 2;
-  const labelLeft = label.offsetLeft - LABEL_GAP;
+  const margin = (STEP + (height % STEP)) / 2;
   const dots = [];
-  for (let i = 0; i <= columns; i++)
-    for (let j = 0; j <= rows; j++) {
-      const x = left + i * STEP;
-      const y = top + j * STEP;
-      const dot = i <= columns - i ? makeDot('left', i, j) : makeDot('right', columns - i, j);
-      const [clear, clearBusy] = [...label.children].map((text) => clearOf(text, x, y, width, height, dot.chance));
-      if (clear || clearBusy) dots.push({ ...dot, x, y, clear, clearBusy });
-    }
-  return { dots, reach: Math.min(REACHES.findLast(({ from }) => width >= from).reach, labelLeft) };
+  for (const side of SIDES)
+    for (let column = 0; margin + column * STEP < width / 2; column++)
+      for (let row = 0; margin + row * STEP < height; row++) {
+        const dot = makeDot(side, column, row);
+        const x = side === 'left' ? margin + dot.edge : width - margin - dot.edge;
+        const y = margin + row * STEP;
+        const [clear, clearBusy] = [...label.children].map((text) => clearOf(text, x, y, width, height, dot.chance));
+        if (clear || clearBusy) dots.push({ ...dot, x, y, clear, clearBusy });
+      }
+  const room = label.offsetLeft - LABEL_GAP;
+  return { dots, reach: Math.min(REACHES.findLast(({ from }) => width >= from).reach, room) };
 }
 
-// Where `makeDots` starts its grid, for any size of the button. In a transform: `left` and `top` lose the half pixels
-const gridStart = (size) => `(${STEP / 2}px + mod(${size}, ${STEP}px) / 2)`;
-const gridFrom = (side) =>
-  `translate(calc(${side === 'left' ? 1 : -1} * ${gridStart('100cqw')}), calc(${gridStart('100cqh')}))`;
+// The margin of `makeDots`, for any height
+const MARGIN = `calc((${STEP}px + mod(100cqh, ${STEP}px)) / 2)`;
 
 // One path per size of dot, to keep the page light
 function restPaths(side, reach, closeness) {
@@ -87,7 +83,7 @@ const FirstDots = memo(function FirstDots({ ready }) {
         stroke='currentColor'
         strokeLinecap='round'
         className={`absolute top-0 size-px overflow-visible ${side === 'left' ? 'left-0' : 'right-0'} ${className}`}
-        style={{ transform: gridFrom(side) }}
+        style={{ transform: `translate(${side === 'left' ? MARGIN : `calc(-1 * ${MARGIN})`}, ${MARGIN})` }}
       >
         {restPaths(side, reach, closenessOf(ready)).map(([radius, d]) => (
           <path key={radius} strokeWidth={2 * radius} d={d} />
