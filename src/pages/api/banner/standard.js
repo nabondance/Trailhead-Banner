@@ -4,7 +4,7 @@ import SupabaseUtils from '../../../utils/supabaseUtils';
 import { getMaintenanceInfoMessages } from '../../../utils/certificationMaintenanceUtils';
 import { validateUsername, validateContentLength } from '../../../banner/api/validators';
 import { buildStandardQueries } from '../../../banner/api/queryBuilder';
-import { fetchUserData, createTimingTracker, handleBannerError } from '../../../banner/api/shared';
+import { fetchUserData, createTimingTracker, getStampsWarnings, handleBannerError } from '../../../banner/api/shared';
 import { fetchSfdxHardisBadgeBundle } from '../../../utils/sfdxHardisBadgeUtils';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import '../../../utils/fonts.js'; // Register fonts with @napi-rs/canvas
@@ -121,7 +121,11 @@ export default async function handler(req, res) {
     timings.add('image_generation_breakdown', result.timings);
 
     const imageUrl = result.bannerUrl;
-    const warnings = [...(result.warnings || []), ...getCommunityWarnings(failedQueries)];
+    const warnings = [
+      ...(result.warnings || []),
+      ...getCommunityWarnings(failedQueries),
+      ...getStampsWarnings(failedQueries),
+    ];
     const imageHash = result.hash;
 
     // Collect info messages
