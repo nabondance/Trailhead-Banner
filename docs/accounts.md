@@ -280,7 +280,7 @@ Deleting the account in the settings deletes its images first, and once more aft
 - A user deleted from the Supabase dashboard leaves the file in Blob, where nothing shows it, until it expires
 - The row has no environment, like `progress_snapshots`: a banner made while signed in on a preview site replaces the one on the live site
 
-`getShowcasedMembers()` (`src/utils/showcasedBanners.js`) gives the home page at most 12 members a week, the same for everyone: they are sorted by a hash of the week (from Monday, UTC) and the account. Below 6 members, the strip shows the gallery examples after them.
+`getShowcasedMembers()` (`src/utils/showcasedBanners.js`) gives the home page at most 12 members a week, the same for everyone: they are sorted by a hash of the week (from Monday, UTC) and the account. Below 6 members, the strip shows the gallery examples after them. The browser starts the strip at a random banner on each visit, so the last ones are seen too.
 It leaves out blocked profiles and banners older than 90 days, checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it.
 
 ## GitHub star
