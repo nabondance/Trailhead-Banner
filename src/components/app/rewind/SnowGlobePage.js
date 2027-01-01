@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { CircleAlert, Smartphone, Snowflake } from 'lucide-react';
 import CountLine from '@/components/app/generator/CountLine';
+import { Notice } from '@/components/app/generator/feedback';
 import { loadMuxer, recordGlobeVideo, RECORD_SECONDS } from '@/components/snowglobe/recording';
 import { Button } from '@/components/ui/button';
 import { downloadBlob } from '@/utils/downloadUtils';
@@ -492,6 +493,13 @@ export default function SnowGlobePage({
                 </>
               )}
             </p>
+            {data?.totals?.stamps === null && (
+              <div role='status' className='mx-auto mt-4 max-w-[560px]'>
+                <Notice tone='warning' title='Stamps are unavailable right now'>
+                  This globe is missing them. Try again later.
+                </Notice>
+              </div>
+            )}
             {/* 4:5 portrait, LinkedIn's vertical feed format (downloads are 2160×2700). On phones the globe
                 follows the screen height, so the actions stay on the first screen */}
             <div

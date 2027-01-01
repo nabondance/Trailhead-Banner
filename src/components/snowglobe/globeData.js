@@ -2,8 +2,10 @@
 
 /* A quiet year: no certification, stamp or Agentblazer rank in the Rewind
    year (from the real totals, so artwork that failed to load doesn't turn a
-   busy year into a quiet one). The globe then holds a fir tree. */
+   busy year into a quiet one; a null stamps total means they failed to load,
+   so the year can't be called quiet). The globe then holds a fir tree. */
 function isQuietYear({ achievements, totals } = {}) {
+  if (totals?.stamps === null) return false;
   return !achievements?.length && !((totals?.certifications || 0) + (totals?.stamps || 0));
 }
 

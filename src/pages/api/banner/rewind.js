@@ -2,7 +2,7 @@ import { waitUntil } from '@vercel/functions';
 import SupabaseUtils from '../../../utils/supabaseUtils';
 import { generateRewind } from '../../../utils/generateRewind';
 import { buildRewindQueries } from '../../../banner/api/queryBuilder';
-import { fetchUserData, createTimingTracker, handleBannerError } from '../../../banner/api/shared';
+import { fetchUserData, createTimingTracker, getStampsWarnings, handleBannerError } from '../../../banner/api/shared';
 import { validateUsername } from '../../../banner/api/validators';
 import { enforceRateLimit } from '../../../utils/rateLimit';
 import '../../../utils/fonts.js'; // Register fonts with @napi-rs/canvas
@@ -79,7 +79,10 @@ export default async function handler(req, res) {
   try {
     // Build and fetch GraphQL queries
     const queries = buildRewindQueries(username);
-    const { responseMap, cacheSummary, timingBreakdown, totalTime } = await fetchUserData(queries, username);
+    const { responseMap, failedQueries, cacheSummary, timingBreakdown, totalTime } = await fetchUserData(
+      queries,
+      username
+    );
     timings.set('graphql_queries_ms', totalTime);
     timings.set('graphql_breakdown', timingBreakdown);
     timings.set('cache_summary', cacheSummary);
@@ -101,7 +104,7 @@ export default async function handler(req, res) {
     // Extract the data from the responses with validation
     const rankData = rankResponse.data?.data?.profile?.trailheadStats || {};
     const certificationsData = certificationsResponse.data?.data?.profile?.credential || {};
-    const stampsData = stampsResponse.data?.data?.earnedStamps || {};
+    const stampsData = stampsResponse?.data?.data?.earnedStamps || {};
     const agentblazerData = agentblazerResponse.data?.data?.profile?.trailheadStats || {};
 
     // Validate essential data is present
@@ -135,7 +138,7 @@ export default async function handler(req, res) {
     }
 
     const imageUrl = generateRewindResult.imageUrl;
-    const warnings = generateRewindResult.warnings || [];
+    const warnings = [...(generateRewindResult.warnings || []), ...getStampsWarnings(failedQueries)];
     const rewindSummary = generateRewindResult.rewindSummary;
     const yearlyData = generateRewindResult.yearlyData;
 
