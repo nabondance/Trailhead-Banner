@@ -11,17 +11,21 @@ import useThemeToggle from './useThemeToggle';
 
 const loadPhonePanel = () => import('./PhonePanel');
 
+// From the 404, the only page that doesn't know the account
+const HOME = '/';
+
 const signInHref = (path) => (path === '/login' ? '/login' : `/login?next=${encodeURIComponent(path)}`);
 
-/** The avatar menu, or `children` (given the sign-in address) when signed out. */
-function AccountSlot({ account, className, children }) {
+/** The avatar menu, or `children` (given the sign-in address) when signed out. `back`: where to go once signed in. */
+function AccountSlot({ account, back, className, children }) {
   const path = usePathname();
   const user = use(account);
-  return user ? <AccountMenu user={user} className={className} /> : children(signInHref(path));
+  return user ? <AccountMenu user={user} className={className} /> : children(signInHref(back ?? path));
 }
 
 export function DesktopActions({ account: known }) {
   const account = useAccount(known);
+  const back = known ? undefined : HOME;
   const { mounted, dark, toggle } = useThemeToggle();
   return (
     <div className='ml-auto hidden items-center gap-2 font-sans md:flex'>
@@ -31,7 +35,7 @@ export function DesktopActions({ account: known }) {
       <div className='flex h-8 min-w-16 items-center justify-end'>
         {account && (
           <Suspense>
-            <AccountSlot account={account}>
+            <AccountSlot account={account} back={back}>
               {(href) => (
                 <Button variant='outline' size='sm' nativeButton={false} render={<a href={href} />}>
                   Sign in
@@ -47,6 +51,7 @@ export function DesktopActions({ account: known }) {
 
 export function PhoneActions({ account: known }) {
   const account = useAccount(known);
+  const back = known ? undefined : HOME;
   const [open, setOpen] = useState(false);
   const button = useRef(null);
   const [panel, want] = useLateModule(loadPhonePanel);
@@ -55,7 +60,7 @@ export function PhoneActions({ account: known }) {
       <div className='flex min-w-18 justify-end'>
         {account && (
           <Suspense>
-            <AccountSlot account={account} className='size-11 justify-center'>
+            <AccountSlot account={account} back={back} className='size-11 justify-center'>
               {(href) => (
                 <Button
                   variant='outline'
