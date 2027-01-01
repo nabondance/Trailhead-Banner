@@ -62,7 +62,7 @@ An expired access token gives `null`: the banner is then not linked to the accou
 | `POST /api/account/star`                        | Checks the GitHub star now. Returns `{ starred, checked }`, `checked` false when GitHub gave no answer. `429` within 10 seconds of the previous check. Rate limit `account`                                                                                                                                                                        |
 | `POST /api/account/sponsor`                     | Checks the GitHub sponsorship now. Returns `{ sponsor, checked }`, `sponsor` `{ monthly, oneTime }` (dollars or null) or null. The rest is as for the star                                                                                                                                                                                         |
 | `GET /api/account/showcase`                     | What the toggle shows: `{ enabled, empty }`, `empty` when it is on with nothing to show yet. Rate limit `account`                                                                                                                                                                                                                                  |
-| `POST /api/account/showcase`                    | Shows the last banner of the verified profile on the home page, or stops (JSON `{ enabled }`). Returns the same as `GET`. `400` invalid. To turn it on: `403` not verified, `503` not available. Rate limit `account`                                                                                                                              |
+| `POST /api/account/showcase`                    | Shows the last banner of the verified profile on the home page, or stops (JSON `{ enabled }`). Returns the same as `GET`. `400` invalid. To turn it on: `403` not verified, `503` not available. Rate limit `account`, and `standard` to turn it on                                                                                                |
 | `POST /api/account/backgrounds`                 | Keeps one more background image (JSON `{ image }`, a data URL of exactly 1584 x 396). `201` `{ image: { id, version } }`, `400` invalid image, `409` at the limit. Rate limit `account`                                                                                                                                                            |
 | `/api/account/backgrounds/<id>`                 | One kept image. `GET`: the JPEG, cached by the browser for 30 days when `?v=` is its current version. `PUT` `{ image }`: another image under the same id. `DELETE`. `404` when gone. Rate limit `account`                                                                                                                                          |
 
@@ -224,7 +224,7 @@ Anyone can claim any username. On `/account/trailhead`, a user can prove the pro
 
 `getGeneratorStart()` (`src/utils/generatorStart.js`) decides how the home page opens: the claimed username and the saved setup, then what the link asks for (`?bg=`, `?procedural=`, `?preset=` from the gallery; unknown values are ignored). A background replaces only the background of the saved setup.
 
-While the page renders, and without delaying it, `warmBannerData()` puts the Trailhead data of that username in the Redis cache, so the first banner is faster. It runs on each visit rather than at sign-in: a session lasts for weeks, the cache 15 to 30 minutes.
+While the page renders, and without delaying it, `warmBannerData()` puts the Trailhead data of that username in the Redis cache, so the first banner is faster. It runs on a visit, at most every 5 minutes, rather than at sign-in: a session lasts for weeks, the cache 15 to 30 minutes.
 
 A visitor who follows "Sign in to keep this setup" leaves with the setup in `sessionStorage`. Back on the generator, it fills the form and is saved if the account has no setup yet.
 "Sign in to keep this image", under an uploaded background, brings back the setup without saving it. Both links bring the uploaded image back too, as the cropper showed it, ready for "Keep in my account".
@@ -281,7 +281,7 @@ Deleting the account in the settings deletes its images first, and once more aft
 - The row has no environment, like `progress_snapshots`: a banner made while signed in on a preview site replaces the one on the live site
 
 `getShowcasedMembers()` (`src/utils/showcasedBanners.js`) gives the home page at most 12 members a week, the same for everyone: they are sorted by a hash of the week (from Monday, UTC) and the account. Below 6 members, the strip shows the gallery examples after them.
-It leaves out blocked profiles and banners older than 90 days, checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it.
+It leaves out blocked profiles and images drawn more than 90 days ago, checks again that the profile is verified and the same, and only the username and the image leave the server. It is cached, so a banner can stay listed for a few minutes after it is removed: its image is gone, and the page drops it.
 
 ## GitHub star
 
