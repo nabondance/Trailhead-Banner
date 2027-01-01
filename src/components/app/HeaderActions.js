@@ -27,15 +27,17 @@ export function DesktopActions({ account }) {
         {mounted && (dark ? <Sun /> : <Moon />)}
       </Button>
       <div className='flex h-8 min-w-16 items-center justify-end'>
-        <Suspense>
-          <AccountSlot account={account}>
-            {(href) => (
-              <Button variant='outline' size='sm' nativeButton={false} render={<a href={href} />}>
-                Sign in
-              </Button>
-            )}
-          </AccountSlot>
-        </Suspense>
+        {account && (
+          <Suspense>
+            <AccountSlot account={account}>
+              {(href) => (
+                <Button variant='outline' size='sm' nativeButton={false} render={<a href={href} />}>
+                  Sign in
+                </Button>
+              )}
+            </AccountSlot>
+          </Suspense>
+        )}
       </div>
     </div>
   );
@@ -48,20 +50,22 @@ export function PhoneActions({ account }) {
   return (
     <div className='-mr-3 ml-auto flex items-center gap-1 md:hidden'>
       <div className='flex min-w-18 justify-end'>
-        <Suspense>
-          <AccountSlot account={account} className='size-11 justify-center'>
-            {(href) => (
-              <Button
-                variant='outline'
-                nativeButton={false}
-                render={<a href={href} />}
-                className='relative px-3 font-sans after:absolute after:-inset-y-[7px] after:inset-x-0'
-              >
-                Sign in
-              </Button>
-            )}
-          </AccountSlot>
-        </Suspense>
+        {account && (
+          <Suspense>
+            <AccountSlot account={account} className='size-11 justify-center'>
+              {(href) => (
+                <Button
+                  variant='outline'
+                  nativeButton={false}
+                  render={<a href={href} />}
+                  className='relative px-3 font-sans after:absolute after:-inset-y-[7px] after:inset-x-0'
+                >
+                  Sign in
+                </Button>
+              )}
+            </AccountSlot>
+          </Suspense>
+        )}
       </div>
       <Button
         ref={button}

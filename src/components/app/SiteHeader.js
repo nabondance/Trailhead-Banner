@@ -21,9 +21,8 @@ async function getAccount() {
   );
 }
 
-// Prerendered, except the account slot: `account` is a promise, sent when the page is requested
-export default function SiteHeader() {
-  const account = getAccount();
+// Prerendered, except the account slot: `account` is a promise, sent when the page is requested. null: no slot
+export default function SiteHeader({ account = getAccount() }) {
   return (
     <header className='sticky top-0 z-40 border-b bg-background/85 font-brand backdrop-blur'>
       <div className='mx-auto flex h-16 max-w-7xl items-center gap-8 px-4 max-sm:gap-2'>

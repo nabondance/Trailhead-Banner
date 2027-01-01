@@ -80,6 +80,7 @@ With Cache Components (`cacheComponents` in `next.config.mjs`), the pages are pr
 - **Home**: the form (`PersonalGenerator`), over an inert copy of the signed-out one. The banner strip (`Showcase`) is the same for everyone, so it is prerendered
 - **Company, Gallery, Rewind**: favorites or username, as a promise that the client component reads with `useSettled()`
 - **Account pages, login, personal Rewind links**: the whole page (`instant = false`)
+- **404**: nothing. Its header has no account slot: Vercel serves this page as a file, which Next only makes when all of it is prerendered
 
 Never read the session in a `'use cache'` function: its result is shared between visitors.
 
