@@ -76,6 +76,7 @@ export const QUERY_MAP = {
   GET_STAMPS: {
     query: GET_STAMPS,
     url: 'https://mobile.api.trailhead.com/graphql',
+    optional: true,
     buildVariables: (username, params) => ({
       slug: username,
       first: params.first || 10,
@@ -141,7 +142,7 @@ export function buildStandardQueries(username, options) {
  * Fixed query set for year-in-review functionality
  *
  * @param {string} username - Trailhead username
- * @returns {Array<{name: string, query: string, variables: Object, url: string}>} Array of GraphQL queries
+ * @returns {Array<{name: string, query: string, variables: Object, url: string, optional?: boolean}>} Array of GraphQL queries
  */
 export function buildRewindQueries(username) {
   return [
@@ -162,6 +163,7 @@ export function buildRewindQueries(username) {
       query: QUERY_MAP.GET_STAMPS.query,
       variables: QUERY_MAP.GET_STAMPS.buildVariables(username, { first: 100 }),
       url: QUERY_MAP.GET_STAMPS.url,
+      optional: QUERY_MAP.GET_STAMPS.optional,
     },
     {
       name: 'GET_AGENTBLAZER_RANK',

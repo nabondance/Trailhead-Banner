@@ -52,6 +52,11 @@ export function sendInvalidUsername(res, { invalid, unavailable }) {
   return res.status(400).json({ error: invalid, validationError: true });
 }
 
+export function getStampsWarnings(failedQueries = []) {
+  if (!failedQueries.includes('GET_STAMPS')) return [];
+  return ['Stamps are unavailable right now, so they could not be loaded. Try again later.'];
+}
+
 /**
  * Handle errors consistently across banner endpoints
  * Returns appropriate HTTP status codes and user-friendly messages
