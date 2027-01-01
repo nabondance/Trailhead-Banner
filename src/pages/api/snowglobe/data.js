@@ -163,12 +163,14 @@ export default async function handler(req, res) {
     const achievements = items
       .map((a, i) => ({ type: a.type, name: a.name, logoUrl: artwork[i].path }))
       .filter((a) => a.logoUrl);
-    // Shown either way, but saved only when complete: a logo or the superbadge
-    // count that failed to load (Trailhead or the cache briefly down) would
-    // otherwise stay missing on the personal link. A logo that can never load
+    // Shown either way, but saved only when complete: a logo, the stamps or the
+    // superbadge count that failed to load (Trailhead or the cache briefly down)
+    // would otherwise stay missing on the personal link. A logo that can never load
     // (gone, not a raster image) doesn't block the save: it is just left out
     const complete =
-      artwork.every((a) => a.path || a.permanent) && !failedQueries.includes('GET_TRAILHEAD_BADGES_SUPERBADGE');
+      artwork.every((a) => a.path || a.permanent) &&
+      !failedQueries.includes('GET_TRAILHEAD_BADGES_SUPERBADGE') &&
+      !failedQueries.includes('GET_STAMPS');
 
     // Agentblazer rank earned that year tumbles with the rest — artwork comes
     // from the repo (the API's imageUrl is an HTML page, not an image)

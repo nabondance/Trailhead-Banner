@@ -34,6 +34,11 @@ function getCommunityWarnings(failedQueries = []) {
   ];
 }
 
+function getStampsWarnings(failedQueries = []) {
+  if (!failedQueries.includes('GET_STAMPS')) return [];
+  return ['Stamps are unavailable right now, so they could not be loaded. Try again later.'];
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -121,7 +126,11 @@ export default async function handler(req, res) {
     timings.add('image_generation_breakdown', result.timings);
 
     const imageUrl = result.bannerUrl;
-    const warnings = [...(result.warnings || []), ...getCommunityWarnings(failedQueries)];
+    const warnings = [
+      ...(result.warnings || []),
+      ...getCommunityWarnings(failedQueries),
+      ...getStampsWarnings(failedQueries),
+    ];
     const imageHash = result.hash;
 
     // Collect info messages

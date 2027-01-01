@@ -101,7 +101,7 @@ export default async function handler(req, res) {
     // Extract the data from the responses with validation
     const rankData = rankResponse.data?.data?.profile?.trailheadStats || {};
     const certificationsData = certificationsResponse.data?.data?.profile?.credential || {};
-    const stampsData = stampsResponse.data?.data?.earnedStamps || {};
+    const stampsData = stampsResponse?.data?.data?.earnedStamps || {};
     const agentblazerData = agentblazerResponse.data?.data?.profile?.trailheadStats || {};
 
     // Validate essential data is present
